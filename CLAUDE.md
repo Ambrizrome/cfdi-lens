@@ -35,6 +35,14 @@ docs/PLAN.md section 14.
   abstractions or options for future milestones. If you notice something that belongs to a later
   milestone, add one line to the 'Deferred' list at the end of the next audit report and move on.
 
+## Commits
+- Work on a branch named after the milestone (for example m1-reader). The user merges it.
+- After each finished step or each fixed audit finding, commit locally, but only if
+  `.venv/bin/pytest -q` and `.venv/bin/ruff check .` both pass.
+- One logical change per commit. Conventional Commits, English messages.
+- Never push, amend, force, or rewrite history. Never commit .env, data/real/ or secrets.
+- If tests fail and you cannot fix them, stop and report; do not commit.
+
 ## Localization
 - The product audience is Mexican PYMES, so user-facing product text is in Spanish (Mexico).
 - Spanish product text may live only in: `src/cfdi_mcp/instructions.py` (server instructions),
