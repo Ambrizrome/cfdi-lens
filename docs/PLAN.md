@@ -206,9 +206,9 @@ Research done by a secondary source and NOT yet confirmed by us:
    in the README until verified.
 
 ## 14. Milestones
-Current: M0
+Current: M1
 
-- M0: setup and hello world. Verify the SDK, register the server in Claude Code, try `mcp dev`.
+- M0 (done 2026-12-01): setup and hello world. SDK verified, server registered in Claude Code, `mcp dev` tried.
 - M1: loader with satcfdi, `list_invoices`, `get_invoice`, synthetic generator, eval scaffold.
 - M2: `summarize_period`, `find_duplicates`, `ar_aging` with credit notes and 1:N payments.
 - M3: trust layer (`check_efos`, `check_cfdi_status`) after items 2 to 4 of section 13 are verified.
