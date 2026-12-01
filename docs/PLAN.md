@@ -41,8 +41,9 @@ bank reconciliation.
 - `satcfdi` for CFDI parsing and (to verify) status and 69-B helpers
 - `Decimal` for all money. `defusedxml` for any XML parsed outside satcfdi.
 - HTTP client for the two SAT endpoints (httpx or what satcfdi already uses), pytest, ruff
+- Target MCP spec version: 2026-07-28 (stateless; no initialize handshake or sessions)
 
-Verified API: `MCPServer(name, instructions=..., version=...)`, `@mcp.tool()`, `mcp.run("stdio")`.
+Verified API: `MCPServer(name, instructions=..., version=...)`, `@mcp.tool()`, `mcp.run("stdio")`. [verified 2026-11-30, mcp 2.3.0]
 
 ## 4. Suggested layout
 Indented on purpose (no nested code fences in this file).
@@ -51,17 +52,19 @@ Indented on purpose (no nested code fences in this file).
       server.py        MCPServer instance, tool registration, entry point
       instructions.py  Spanish server instructions (product layer)
       messages.py      Spanish warnings and notes returned by tools (product layer)
+      prompts.py       Spanish MCP prompts (product layer)
       loader.py        folder scan + satcfdi parsing -> internal models
       models.py        dataclasses / pydantic models
       store.py         in-memory index of invoices by UUID
       receivables.py   balance and aging logic (pure functions, easy to test)
       trust/
+        hosts.py       ALLOWED_HOSTS constant (section 7)
         efos.py        69-B CSV download, cache, lookup
         status.py      SAT status service client (SOAP), cache, throttling
       tools/           one module per tool
     scripts/generate_synthetic.py
     data/synthetic/    generated XML + expected.json (ground truth) + fake 69-B CSV
-    evals/             agent eval questions (Spanish) and runner
+    evals/             agent eval questions and runner (Spanish product text lives here)
     tests/
     docs/PLAN.md
 
@@ -117,7 +120,18 @@ check_cfdi_status:
 - Local cache per UUID with a date, conservative request rate with exponential backoff,
   timeouts, and a hard cap of requests per call.
 
-Both features use fixed hosts only (no user-supplied URLs). Tests never touch the network.
+Allowed hosts:
+| Host | Use | Status |
+|------|-----|--------|
+| consultaqr.facturaelectronica.sat.gob.mx | check_cfdi_status (SOAP status service) | [reported], verify in section 13 item 2 |
+| omawww.sat.gob.mx | check_efos (69-B CSV download) | [reported], verify in section 13 item 3 |
+
+- Both features use only these fixed hosts (no user-supplied URLs).
+- The code keeps them in an `ALLOWED_HOSTS` constant in `src/cfdi_mcp/trust/hosts.py`.
+  A test fails if any other host is contacted.
+- All HTTP goes through a single client module that enforces ALLOWED_HOSTS (implemented in M3).
+- The reported 69-B CSV URL uses plain http; see section 8.
+- Tests never touch the network.
 
 ## 8. Security
 - Read only under `CFDI_DATA_DIR`. Reject path traversal and symlinks that escape the folder.
@@ -136,15 +150,18 @@ Not legal advice; to be confirmed with a professional. Principles:
   date and list cut-off date.
 - Never use evaluative labels such as "empresa fantasma" or "facturera".
 - Distinguish the four statuses. Presunto is not a final resolution; Desvirtuado and
-  Sentencia Favorable are not adverse.
+  Sentencia Favorable are not adverse. Status names are [reported], see section 13 item 3.
 - Always add that the result is informative, based on open data, and needs accountant review.
 The exact Spanish text lives in `messages.py`.
 
 ## 10. Localization (decision: Scenario A)
-- Spanish only in the product layer: server `instructions`, warnings and notes returned by tools,
-  MCP prompts, eval questions, `README.es.md`.
+- Spanish only in the product layer, which lives only in:
+  `src/cfdi_mcp/instructions.py` (server instructions), `src/cfdi_mcp/messages.py` (warnings and
+  notes returned by tools), `src/cfdi_mcp/prompts.py` (MCP prompts), `evals/` (eval questions),
+  and `README.es.md`.
 - English everywhere else: code, comments, docstrings, identifiers, JSON keys, tool descriptions
   (keeping Spanish domain terms), CLAUDE.md, hooks, main README.
+- Any doc inside evals/ is in English; only eval questions and cases are in Spanish.
 - Critical warnings must also appear in tool results, because not every client shows server
   instructions to the model.
 
@@ -189,6 +206,8 @@ Research done by a secondary source and NOT yet confirmed by us:
    in the README until verified.
 
 ## 14. Milestones
+Current: M0
+
 - M0: setup and hello world. Verify the SDK, register the server in Claude Code, try `mcp dev`.
 - M1: loader with satcfdi, `list_invoices`, `get_invoice`, synthetic generator, eval scaffold.
 - M2: `summarize_period`, `find_duplicates`, `ar_aging` with credit notes and 1:N payments.
@@ -198,3 +217,12 @@ Research done by a secondary source and NOT yet confirmed by us:
 ## 15. Decisions pending
 Project name (check GitHub and PyPI availability), license (MIT vs Apache-2.0),
 whether to keep the TypeScript competitor in mind for positioning.
+
+## 16. Decision log
+Append-only: add new entries at the end, never edit earlier ones.
+
+- 2026-11-30: Scope S2+ (reader + receivables + trust layer). Reason: enough depth to show MCP design, evals and tax domain without e.firma or bank data.
+- 2026-11-30: Use satcfdi instead of a custom parser. Reason: mature CFDI 4.0 support; a custom parser adds risk and maintenance.
+- 2026-11-30: Never handle e.firma. Reason: credentials are high-risk and keep the project read-only and local.
+- 2026-11-30: Project-level .mcp.json. Reason: the server registration is versioned with the repo and reproducible for contributors.
+- 2026-11-30: Independent read-only auditor subagent. Reason: a reviewer with no stake in the code and no edit tools catches problems the author misses.

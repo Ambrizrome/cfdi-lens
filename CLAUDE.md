@@ -4,13 +4,15 @@ Open-source, read-only MCP server that helps Mexican small businesses (PYMES)
 analyze CFDI 4.0 invoices (XML) and check counterparties against public SAT data.
 
 ## Status
-Planning phase. Scope: S2+ (reader + receivables aging + SAT trust layer). See docs/PLAN.md.
+Scope: S2+ (reader + receivables aging + SAT trust layer). Current status and milestones:
+docs/PLAN.md section 14.
 
 ## Hard rules
 - The server is READ-ONLY. Never add tools that modify, delete, or send data.
 - Use SYNTHETIC data only. Never create, request, or commit real invoices or bank data.
 - Never read or edit `.env` or anything under `data/real/`.
-- Code, comments, docstrings, identifiers, JSON keys, and docs are in English. See Localization.
+- Code, comments, docstrings, identifiers, JSON keys, and docs are in English, except
+  `README.es.md`. See Localization.
 - Tools compute numbers deterministically in code. The LLM only explains results.
 
 ## MCP spec
@@ -19,21 +21,27 @@ Planning phase. Scope: S2+ (reader + receivables aging + SAT trust layer). See d
   Check the official docs at modelcontextprotocol.io before using any SDK API.
 
 ## Stack and commands
-- Python with a virtual environment in `.venv`
+- Python >= 3.10 with a virtual environment in `.venv`
 - Format and lint: `.venv/bin/ruff check --fix . && .venv/bin/ruff format .`
 - Tests: `.venv/bin/pytest -q`
 - Hooks in `.claude/hooks/` run lint and tests after every edit. Fix what they report.
 
 ## Workflow
 - Work in small, finished steps. Add or update a test with every new tool.
+- Ground truth is `data/synthetic/expected.json`; unit tests check tools against it.
+  Spanish agent evals live in `evals/` (PLAN.md section 12).
 - Prefer clear, readable code over clever code. Explain trade-offs before large changes.
+- Do the minimum that satisfies the current milestone in PLAN.md section 14. Do not add features,
+  abstractions or options for future milestones. If you notice something that belongs to a later
+  milestone, add one line to the 'Deferred' list at the end of the next audit report and move on.
 
 ## Localization
-- The product audience is Mexican PYMES, so user-facing product text is in Spanish (Mexico):
-  the server `instructions`, warnings and notes returned by tools, MCP prompts, and eval questions.
-- Keep that text in dedicated modules (`src/cfdi_mcp/instructions.py`, `src/cfdi_mcp/messages.py`).
-  Do not translate it to English or "fix" it.
+- The product audience is Mexican PYMES, so user-facing product text is in Spanish (Mexico).
+- Spanish product text may live only in: `src/cfdi_mcp/instructions.py` (server instructions),
+  `src/cfdi_mcp/messages.py` (tool warnings and notes), `src/cfdi_mcp/prompts.py` (MCP prompts),
+  `evals/`, and `README.es.md`. Do not translate it to English or "fix" it.
 - Tool descriptions stay in English but keep Spanish domain terms (CFDI, factura, PUE, PPD, RFC).
+- Details: PLAN.md section 10.
 
 ## SDK, security and data rules
 - Use SDK v2: `pip install "mcp[cli]>=2,<3"` and `from mcp.server import MCPServer`.
@@ -41,6 +49,9 @@ Planning phase. Scope: S2+ (reader + receivables aging + SAT trust layer). See d
 - Parse CFDI with `satcfdi` (no custom parser). XML is untrusted input: confirm satcfdi is
   XXE-safe (PLAN.md section 8) or pre-validate with `defusedxml`. Never use plain `xml.etree`.
 - Never read, store or log e.firma, CSD, keys or passwords.
-- Network access only to the fixed SAT hosts in PLAN.md section 7; tests never use the network.
-- 69-B results: report the objective fact only, never evaluative labels (see PLAN.md section 9).
+- Network access only to the allowed hosts listed in PLAN.md section 7 (`ALLOWED_HOSTS`);
+  tests never use the network.
+- 69-B results: include status, oficio, publication date and list cut-off date; distinguish
+  the four statuses; always add the notice that the result is informative and needs
+  accountant review. Never use evaluative labels. Details: PLAN.md section 9.
 - Items marked [reported] in PLAN.md are unverified. Verify before implementing them.

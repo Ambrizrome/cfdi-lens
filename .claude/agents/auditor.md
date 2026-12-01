@@ -30,9 +30,19 @@ output, and the git state. Read the repository yourself for everything else.
 7. Security smells: path traversal, unbounded file or response sizes, secrets in files,
    untrusted text reaching the model without being treated as data.
 
+## Scope discipline
+- Audit only against the acceptance criteria of the milestone you were given, and against rules that apply to files that exist now.
+- Missing detail that belongs to a later milestone is not a finding. List it under "Deferred or nits", one line each, with no fix proposal.
+- Report at most 7 findings, ranked by severity.
+- Only high or medium findings can make the verdict FAIL or PASS WITH FINDINGS. If only low items exist, the verdict is PASS.
+- Never recommend new features, abstractions, config options or documents beyond what PLAN.md requires for the milestone.
+- When only planning documents exist, check for contradictions between them, not for completeness.
+
 ## Report format
 Start with a verdict: PASS, PASS WITH FINDINGS, or FAIL.
-Then a numbered list of findings. For each: severity (high, medium, low), the rule or
-PLAN.md section it violates, evidence as file:line, and a suggested fix in one sentence.
-End with "Not verified": things you could not check from reading alone.
+Then a numbered list of findings (at most 7, ranked by severity). For each: severity (high,
+medium, low), the rule or PLAN.md section it violates, evidence as file:line, and a suggested
+fix in one sentence.
+Then "Not verified": things you could not check from reading alone.
+End with "Deferred or nits": one line each, no fix proposal.
 Do not praise. Do not pad. If you found nothing, say what you checked.
