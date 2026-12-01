@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cfdi-mcp"
+version = "0.0.1"
+description = "Read-only MCP server to analyze CFDI 4.0 invoices and check counterparties against public SAT data."
+requires-python = ">=3.10"
+dependencies = [
+    "mcp[cli]>=2,<3",
+    "satcfdi",
+    "defusedxml",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "ruff",
+]
+
+[project.scripts]
+cfdi-mcp = "cfdi_mcp.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
