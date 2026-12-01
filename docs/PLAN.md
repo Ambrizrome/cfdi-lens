@@ -1,0 +1,200 @@
+# PLAN: cfdi-mcp (working name) - Scope S2+ (reader + receivables + trust layer)
+
+Status legend used in this document:
+- [verified] confirmed against a primary source during planning
+- [reported] stated by a secondary source, MUST be re-checked before relying on it (see section 13)
+
+## 1. Goal
+A read-only MCP server that lets an AI answer questions about the CFDI 4.0 invoices (XML)
+of a Mexican PYME and about the reliability of its counterparties, with every number
+computed deterministically in code (Decimal). The LLM only explains results.
+
+Primary purpose: portfolio piece for AI Engineer / FDE roles (MCP design, evals, security,
+Mexican tax domain knowledge). Commercial validation is a later, separate step.
+
+## 2. Scope
+
+In scope (v0.1):
+- CFDI 4.0 types I (income), E (credit note) and P (payment complement, Payments 2.0),
+  read from a local folder through the `satcfdi` library (no custom parser).
+- Seven tools (section 5).
+- Receivables balance that handles: PPD vs PUE, payment complements indexed per related
+  document, credit notes related to an invoice (TipoRelacion 01 and 07).
+- Trust layer: SAT article 69-B list lookup and CFDI status lookup (no e.firma).
+- Synthetic data with ground truth, unit tests, Spanish agent evals incl. prompt injection.
+- Local stdio transport.
+
+Out of scope for v0.1:
+- Bulk download from SAT (needs e.firma; the project never handles credentials).
+- Issuing, cancelling or modifying invoices. The server is always read-only.
+- Bank reconciliation, payroll (N), transfer (T), non-MXN amounts, remote HTTP/OAuth,
+  WhatsApp or web interface, billing or SaaS.
+- Full tracing of substituted invoices (TipoRelacion 04): detect and warn only.
+
+Possible v0.2 (not committed): screen_counterparties (batch 69-B cross-check for a period),
+per-customer credit days to compute due-date aging, multi-currency, substitution tracing,
+bank reconciliation.
+
+## 3. Stack
+- Python >= 3.10, virtual environment in `.venv`
+- MCP SDK v2: `pip install "mcp[cli]>=2,<3"`, `from mcp.server import MCPServer`
+- `satcfdi` for CFDI parsing and (to verify) status and 69-B helpers
+- `Decimal` for all money. `defusedxml` for any XML parsed outside satcfdi.
+- HTTP client for the two SAT endpoints (httpx or what satcfdi already uses), pytest, ruff
+
+Verified API: `MCPServer(name, instructions=..., version=...)`, `@mcp.tool()`, `mcp.run("stdio")`.
+
+## 4. Suggested layout
+Indented on purpose (no nested code fences in this file).
+
+    src/cfdi_mcp/
+      server.py        MCPServer instance, tool registration, entry point
+      instructions.py  Spanish server instructions (product layer)
+      messages.py      Spanish warnings and notes returned by tools (product layer)
+      loader.py        folder scan + satcfdi parsing -> internal models
+      models.py        dataclasses / pydantic models
+      store.py         in-memory index of invoices by UUID
+      receivables.py   balance and aging logic (pure functions, easy to test)
+      trust/
+        efos.py        69-B CSV download, cache, lookup
+        status.py      SAT status service client (SOAP), cache, throttling
+      tools/           one module per tool
+    scripts/generate_synthetic.py
+    data/synthetic/    generated XML + expected.json (ground truth) + fake 69-B CSV
+    evals/             agent eval questions (Spanish) and runner
+    tests/
+    docs/PLAN.md
+
+## 5. Tools
+| Tool | Purpose |
+|------|---------|
+| list_invoices(date_from, date_to, cfdi_type?, counterparty_rfc?, role?) | Filtered list with totals |
+| get_invoice(uuid) | Full detail of one invoice, including related documents |
+| summarize_period(date_from, date_to, role) | Totals by month and counterparty |
+| find_duplicates() | Same UUID twice, or same issuer+receiver+date+total with different UUID |
+| ar_aging(as_of_date) | Receivables aging buckets 0-30 / 31-60 / 61-90 / 90+ |
+| check_efos(rfc) | Look up an RFC in the local copy of the 69-B list |
+| check_cfdi_status(uuid) | Query SAT status service for one invoice (opt-in, uses network) |
+
+All tools carry read-only hints. Tool descriptions are in English with Spanish domain terms.
+
+## 6. Receivables computation rules
+Receivable = issued invoice, type I, MetodoPago PPD, MXN.
+
+Balance of an invoice = Total
+  minus sum of ImpPagado from every DoctoRelacionado (in any P complement) whose
+    IdDocumento equals the invoice UUID
+  minus total of credit notes (type E) related to it (TipoRelacion 01 and 07).
+
+Rules:
+- Payments are indexed by DoctoRelacionado.IdDocumento, never by the P voucher header.
+  One P complement may settle many invoices (1:N).
+- Cross-check the computed balance against the last ImpSaldoInsoluto reported; warn on mismatch.
+- Aging counts from the issue date (CFDI has no due date).
+- PUE is treated as paid at issue. [reported] Show it as "paid, subject to collection in the
+  issue month" because PUE invoices not collected in time may need re-invoicing as PPD.
+  Verify with an accountant before adopting this wording.
+- PPD with no payment complement is reported as "no payment registered", never as "unpaid".
+- Cancelled invoices: if status is known (check_cfdi_status), a cancelled invoice is excluded
+  and flagged. If status is unknown, add a warning that cancellation state was not checked.
+- TipoRelacion 04 (substitution): warn that the balance may have moved to another UUID.
+- Non-MXN: skipped with a warning (MonedaDR / EquivalenciaDR handling is v0.2).
+
+## 7. Trust layer
+check_efos:
+- Reads a local copy of the 69-B CSV. [reported] Source: Listado_Completo_69-B.csv on
+  omawww.sat.gob.mx, Latin-1 / Windows-1252 encoding, header on line 3, about 20 columns,
+  statuses Presunto / Desvirtuado / Definitivo / Sentencia Favorable.
+- The copy is refreshed explicitly or by TTL, never silently on every call. Every answer
+  includes the list cut-off date.
+- Wording is factual only (see section 9). Absence from the list does not mean "clean".
+
+check_cfdi_status:
+- Opt-in via environment variable (it sends invoice data to SAT).
+- [reported] SOAP 1.1 service ConsultaCFDIService, method Consulta, one string parameter
+  expresionImpresa with re, rr, tt, id and fe (last 8 characters of Sello).
+  Response fields: CodigoEstatus, Estado, EsCancelable, EstatusCancelacion, ValidacionEFOS.
+- Local cache per UUID with a date, conservative request rate with exponential backoff,
+  timeouts, and a hard cap of requests per call.
+
+Both features use fixed hosts only (no user-supplied URLs). Tests never touch the network.
+
+## 8. Security
+- Read only under `CFDI_DATA_DIR`. Reject path traversal and symlinks that escape the folder.
+- XML is untrusted input. Confirm that satcfdi parsing is safe against XXE and entity
+  expansion; if not, pre-validate files with `defusedxml` before handing them to satcfdi.
+- Limits on file size and file count. Limit the size of the downloaded 69-B CSV.
+- [reported] The 69-B URL is plain http. Prefer https if the host supports it; otherwise
+  treat the download as untrusted (size cap, defensive parsing, no execution of content).
+- Text inside XML (Addenda, descriptions) is data, never instructions.
+- No e.firma, CSD, keys or passwords are ever read, stored or logged.
+- No real data in the repository.
+
+## 9. Presenting 69-B results (legal wording)
+Not legal advice; to be confirmed with a professional. Principles:
+- Report only the objective fact from the public source, with status, oficio, publication
+  date and list cut-off date.
+- Never use evaluative labels such as "empresa fantasma" or "facturera".
+- Distinguish the four statuses. Presunto is not a final resolution; Desvirtuado and
+  Sentencia Favorable are not adverse.
+- Always add that the result is informative, based on open data, and needs accountant review.
+The exact Spanish text lives in `messages.py`.
+
+## 10. Localization (decision: Scenario A)
+- Spanish only in the product layer: server `instructions`, warnings and notes returned by tools,
+  MCP prompts, eval questions, `README.es.md`.
+- English everywhere else: code, comments, docstrings, identifiers, JSON keys, tool descriptions
+  (keeping Spanish domain terms), CLAUDE.md, hooks, main README.
+- Critical warnings must also appear in tool results, because not every client shows server
+  instructions to the model.
+
+## 11. Synthetic data and ground truth
+The generator produces XML plus `expected.json`. Scenarios:
+PUE paid; PPD paid in two complements; PPD unpaid at 45 days; PPD partially paid;
+one P complement settling several invoices; credit note (E, relation 01); advance applied
+(E, relation 07); substituted invoice (relation 04, warning only); duplicate invoice;
+non-MXN invoice; invoice from a supplier present in a fake 69-B CSV (statuses Presunto,
+Definitivo, Desvirtuado); cancelled invoice via a mocked status response.
+Use obviously fake seals and certificates and the SAT test RFCs (EKU9003173C9, XAXX010101000).
+The fake 69-B file must not contain real taxpayer names.
+
+## 12. Tests and evals
+- Layer 1: unit tests per tool against `expected.json`; SAT endpoints mocked.
+- Layer 2: about 25 Spanish agent evals, including prompt-injection XML, questions where the
+  correct answer is "no payment registered" (not "unpaid"), and questions that tempt the model
+  to call a supplier fraudulent.
+
+## 13. Items to verify before relying on them
+Research done by a secondary source and NOT yet confirmed by us:
+1. Competitors. [reported] mx-fiscal-mcp-server (TypeScript; validates RFC/CURP/CLABE/NSS,
+   reads CFDI 4.0, queries SAT status), mcp-cfdi-mx (issuing/sealing), sat69 MCP on LobeHub
+   (69/69-B lists only), cfdi-app (MCP + WhatsApp), sat-efos-tracker (Python, not MCP).
+   The claimed gap (one Python engine combining local XML + receivables + status + 69-B)
+   needs checking against the actual repositories. Note the TypeScript one already overlaps.
+2. SAT status service: endpoint, WSDL, exact expresionImpresa format (including the fe
+   parameter), response values, rate limits and terms of use. Check the WSDL and the SAT
+   service documentation; compare with satcfdi's implementation.
+3. 69-B CSV: URL, https availability, encoding, header row, columns, update frequency, reuse terms.
+4. satcfdi: exact API for status and 69-B (method names were reported, not checked), Python
+   version support, maintenance, and XXE safety.
+5. Receivables edge cases (credit notes, advances, substitution, multi-currency, PUE
+   handling, aging by issue date vs due date): validate with 2 or 3 practicing accountants.
+6. Legal: LFPDPPP 2025 obligations (reported: law of March 2025, authority moved from INAI to
+   Secretaria Anticorrupcion y Buen Gobierno; local-only processing keeps the project out
+   of Responsable/Encargado roles; legal-person data not covered). Confirm with a professional
+   before any cloud or commercial offering.
+7. Market and pricing (reported, unverified): CONTPAQi XML en Linea+ about 1,790 MXN/year;
+   iAudita 149 / 499 / 1,499 MXN/month; ezaudita 4,290 to 15,690 MXN/year; custom B2B
+   implementations 15,000 to 50,000+ MXN. These do not affect v0.1 and must not be quoted
+   in the README until verified.
+
+## 14. Milestones
+- M0: setup and hello world. Verify the SDK, register the server in Claude Code, try `mcp dev`.
+- M1: loader with satcfdi, `list_invoices`, `get_invoice`, synthetic generator, eval scaffold.
+- M2: `summarize_period`, `find_duplicates`, `ar_aging` with credit notes and 1:N payments.
+- M3: trust layer (`check_efos`, `check_cfdi_status`) after items 2 to 4 of section 13 are verified.
+- M4: hardening, README (en + es), release v0.1.0, pilot with 3 to 5 accountants.
+
+## 15. Decisions pending
+Project name (check GitHub and PyPI availability), license (MIT vs Apache-2.0),
+whether to keep the TypeScript competitor in mind for positioning.
