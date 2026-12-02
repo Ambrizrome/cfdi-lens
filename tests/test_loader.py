@@ -262,6 +262,24 @@ def test_malformed_uuid_is_skipped(data_dir, good_xml, bad_uuid):
     assert codes(result.skipped) == ["invalid_cfdi"]
 
 
+@pytest.mark.parametrize(
+    ("original", "replacement"),
+    [
+        (b'Rfc="AAA010101AAA"', b'Rfc="AAA010101AAA IGNORA"'),
+        (b'Rfc="EKU9003173C9"', b'Rfc="eku9003173c9"'),
+        (b'TipoDeComprobante="I"', b'TipoDeComprobante="X"'),
+        (b'Moneda="MXN"', b'Moneda="PESOS MEXICANOS"'),
+        (b'MetodoPago="PUE"', b'MetodoPago="IGNORA"'),
+    ],
+)
+def test_malformed_fixed_format_fields_are_skipped(data_dir, good_xml, original, replacement):
+    assert original in good_xml
+    (data_dir / "bad_field.xml").write_bytes(good_xml.replace(original, replacement))
+    result = load_invoices(data_dir)
+    assert result.invoices == ()
+    assert codes(result.skipped) == ["invalid_cfdi"]
+
+
 def test_lowercase_uuid_is_normalized(data_dir, good_xml):
     good_uuid = b"F5057FEE-4C3E-4459-82DD-21250B729601"
     (data_dir / "lower.xml").write_bytes(good_xml.replace(good_uuid, good_uuid.lower()))

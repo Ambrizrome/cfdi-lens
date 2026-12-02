@@ -36,6 +36,12 @@ logger = logging.getLogger(__name__)
 CFDI40_TAG = "{http://www.sat.gob.mx/cfd/4}Comprobante"
 # The UUID ends up in user-facing messages, so it must be a plain UUID and nothing else.
 UUID_PATTERN = re.compile(r"[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}")
+# Fields with a fixed format are validated here, so that only free text (names, serie,
+# folio, descriptions) has to be presented as untrusted data by the tools.
+RFC_PATTERN = re.compile(r"[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}")
+CURRENCY_PATTERN = re.compile(r"[A-Z]{3}")
+CFDI_TYPES = frozenset({"I", "E", "P", "N", "T"})
+PAYMENT_METHODS = frozenset({"PUE", "PPD"})
 
 
 class SkipFile(Exception):
@@ -177,6 +183,13 @@ def _decimal(value: object) -> Decimal:
     return value
 
 
+def _party(node: dict) -> Party:
+    rfc = str(node["Rfc"])
+    if not RFC_PATTERN.fullmatch(rfc):
+        raise ValueError("malformed RFC")
+    return Party(rfc, _optional_str(node.get("Nombre")))
+
+
 def _to_invoice(cfdi: CFDI, rel: str) -> Invoice:
     if str(cfdi["Version"]) != "4.0":
         raise ValueError("not version 4.0")
@@ -186,20 +199,29 @@ def _to_invoice(cfdi: CFDI, rel: str) -> Invoice:
     date = cfdi["Fecha"]
     if not isinstance(date, datetime):
         raise TypeError("expected datetime")
+    cfdi_type = _code(cfdi["TipoDeComprobante"])
+    if cfdi_type not in CFDI_TYPES:
+        raise ValueError("unknown TipoDeComprobante")
+    currency = _code(cfdi["Moneda"])
+    if not CURRENCY_PATTERN.fullmatch(currency):
+        raise ValueError("malformed Moneda")
     payment_method = cfdi.get("MetodoPago")
+    payment_method = None if payment_method is None else _code(payment_method)
+    if payment_method is not None and payment_method not in PAYMENT_METHODS:
+        raise ValueError("unknown MetodoPago")
     return Invoice(
         uuid=uuid,
         version="4.0",
-        cfdi_type=_code(cfdi["TipoDeComprobante"]),
+        cfdi_type=cfdi_type,
         date=date,
         serie=_optional_str(cfdi.get("Serie")),
         folio=_optional_str(cfdi.get("Folio")),
-        issuer=Party(str(cfdi["Emisor"]["Rfc"]), _optional_str(cfdi["Emisor"].get("Nombre"))),
-        receiver=Party(str(cfdi["Receptor"]["Rfc"]), _optional_str(cfdi["Receptor"].get("Nombre"))),
+        issuer=_party(cfdi["Emisor"]),
+        receiver=_party(cfdi["Receptor"]),
         subtotal=_decimal(cfdi["SubTotal"]),
         total=_decimal(cfdi["Total"]),
-        currency=_code(cfdi["Moneda"]),
-        payment_method=None if payment_method is None else _code(payment_method),
+        currency=currency,
+        payment_method=payment_method,
         concept_descriptions=tuple(str(c["Descripcion"]) for c in cfdi.get("Conceptos") or ()),
         source_file=rel,
     )
