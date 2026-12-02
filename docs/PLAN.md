@@ -99,26 +99,58 @@ Result conventions (from M1):
 - The invoice store loads the folder once, lazily; file changes need a server restart.
 
 ## 6. Receivables computation rules
-Receivable = issued invoice, type I, MetodoPago PPD, MXN.
+Rules as implemented in M2a (`src/cfdi_mcp/receivables.py`: pure functions, no I/O, Decimal)
+[reported]: they are NOT validated by an accountant yet (section 13, item 5). Every result
+carries a Spanish criteria note that says so.
+
+Cut-off date (`as_of`): only CFDI whose Fecha, and payments whose FechaPago, fall on or before
+`as_of` count. Dates are compared by their date part. The Fecha of a type P voucher does not
+matter, only the FechaPago of each Pago.
+
+Receivable = income invoice (type I) issued by `CFDI_OWN_RFC`, MetodoPago PPD, Moneda MXN.
+- Type I without MetodoPago: skipped, counted, warning.
+- PUE: excluded from the balances, counted.
+- PPD in a currency other than MXN: skipped, counted, warning (MonedaDR / EquivalenciaDR
+  handling is v0.2).
+- A type P voucher has Moneda XXX. That is normal: it is never skipped or counted as non-MXN.
 
 Balance of an invoice = Total
-  minus sum of ImpPagado from every DoctoRelacionado (in any P complement) whose
-    IdDocumento equals the invoice UUID
-  minus total of credit notes (type E) related to it (TipoRelacion 01 and 07).
+  minus the sum of ImpPagado of every DoctoRelacionado (in any type P voucher) whose
+    IdDocumento is the invoice UUID and whose MonedaDR is MXN
+  minus the Total of every MXN credit note (type E) whose TipoRelacion 01 and 07 groups relate
+    ONLY that invoice.
 
 Rules:
 - Payments are indexed by DoctoRelacionado.IdDocumento, never by the P voucher header.
-  One P complement may settle many invoices (1:N).
-- Cross-check the computed balance against the last ImpSaldoInsoluto reported; warn on mismatch.
-- Aging counts from the issue date (CFDI has no due date).
-- PUE is treated as paid at issue. [reported] Show it as "paid, subject to collection in the
-  issue month" because PUE invoices not collected in time may need re-invoicing as PPD.
-  Verify with an accountant before adopting this wording.
-- PPD with no payment complement is reported as "no payment registered", never as "unpaid".
-- Cancelled invoices: if status is known (check_cfdi_status), a cancelled invoice is excluded
-  and flagged. If status is unknown, add a warning that cancellation state was not checked.
-- TipoRelacion 04 (substitution): warn that the balance may have moved to another UUID.
-- Non-MXN: skipped with a warning (MonedaDR / EquivalenciaDR handling is v0.2).
+  One P voucher may settle many invoices (1:N).
+- A payment with MonedaDR other than MXN, or a credit note in another currency, is not
+  applied; warning.
+- A credit note whose 01/07 relations name more than one UUID (in one group or several) is
+  ambiguous: it is applied to no balance, it is listed, and there is a warning. A credit note
+  that relates no receivable is ignored.
+- Orphan payment: a DoctoRelacionado in a P voucher issued by `CFDI_OWN_RFC` whose
+  IdDocumento is not in the loaded folder. It is listed with its amount and a warning, and
+  applied to nothing. A payment to a loaded CFDI that is not a receivable (PUE, non-MXN,
+  received) is ignored.
+- Cross-check: the computed balance is compared with the ImpSaldoInsoluto of the applied
+  DoctoRelacionado with the highest NumParcialidad; warning on mismatch.
+- Status: `no_payment_registered` (positive balance and no payment applied; never "unpaid"),
+  `partially_paid`, `settled` (zero balance), `credit_balance` (negative balance, kept as is,
+  never clipped to zero; warning).
+- Aging = `as_of` minus the issue date, in days (CFDI has no due date). Bands 0-30, 31-60,
+  61-90 and 91+ (over 90), limits inclusive as written: 30 is 0-30, 31 is 31-60, 90 is 61-90,
+  91 is 91+. Only positive balances are in the bands; settled and credit balances are not.
+- TipoRelacion 04 (substitution): if a loaded CFDI dated up to `as_of` relates a receivable
+  with 04, warn that its balance may have moved to another UUID. Detect and warn only: both
+  invoices stay in the result.
+- Cancellation: always warn that the SAT cancellation status was not checked
+  (`check_cfdi_status` is M3). Once the status is known, a cancelled invoice is excluded and
+  flagged.
+- PUE wording [reported]: show PUE as "paid, subject to collection in the issue month",
+  because PUE invoices not collected in time may need re-invoicing as PPD. Verify with an
+  accountant before adopting this wording.
+- Ground truth: `expected.json` holds the expected receivables at 2026-04-30 and 2026-06-30,
+  computed by the generator with plain arithmetic and no import from `cfdi_mcp`.
 
 satcfdi behavior for P and E vouchers [verified 2026-12-02, satcfdi 26.11.1, lxml 6.2.1,
 Python 3.14.4; pinned by tests/test_satcfdi_contract.py on hand-written samples]:
@@ -219,8 +251,10 @@ The generator produces XML plus `expected.json`. Scenarios:
 PUE paid; PPD paid in two complements; PPD unpaid at 45 days; PPD partially paid;
 one P complement settling several invoices; credit note (E, relation 01); advance applied
 (E, relation 07); substituted invoice (relation 04, warning only); duplicate invoice;
-non-MXN invoice; invoice from a supplier present in a fake 69-B CSV (statuses Presunto,
-Definitivo, Desvirtuado); cancelled invoice via a mocked status response.
+non-MXN invoice; credit note relating two invoices (ambiguous); payment dated after a
+cut-off date; overpaid PPD; payment to a UUID with no file; invoice from a supplier present in
+a fake 69-B CSV (statuses Presunto, Definitivo, Desvirtuado); cancelled invoice via a mocked
+status response.
 Use obviously fake seals and certificates and the SAT test RFCs (EKU9003173C9, XAXX010101000).
 The fake 69-B file must not contain real taxpayer names.
 
@@ -287,3 +321,4 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-12-02: XML free text and file names go in `untrusted_` fields with a Spanish note; the loader validates fixed-format fields so only free text needs the prefix. Reason: make the data/instruction boundary explicit in every result.
 - 2026-12-02: Totals in list_invoices cover all matches, not just the returned page. Reason: a truncated list must not change the answer to "how much".
 - 2026-12-02: Untrusted text (XML free text and file names) appears only in `untrusted_` fields, never inside Spanish messages; every tool response is bounded (warnings, concepts, text length) and says how much was omitted. Reason: M1 audit findings 1 and 2; keeps the data/instruction boundary and the response size under the server's control.
+- 2026-12-02: Receivables are computed as of a cut-off date (invoices and credit notes by Fecha, payments by FechaPago); a credit note that relates several invoices is not applied (ambiguous, with a warning); negative balances are kept as `credit_balance`, never clipped; a type P voucher is never skipped for its Moneda XXX. Reason: the CFDI does not say how much of a shared credit note goes to each invoice, an overpayment must stay visible, and XXX is the required currency of every P voucher. These rules still need an accountant's validation (section 13, item 5).
