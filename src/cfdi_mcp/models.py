@@ -40,6 +40,7 @@ class LoadIssue:
     path: str  # relative to the data folder
     code: str  # stable English identifier, for code and tests
     message: str
+    uuid: str | None = None  # set when the issue concerns one invoice (duplicate_uuid)
 
 
 @dataclass(frozen=True)

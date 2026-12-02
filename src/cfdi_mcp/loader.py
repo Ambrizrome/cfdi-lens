@@ -100,7 +100,7 @@ def load_invoices(
             message = load_message(
                 "duplicate_uuid", uuid=invoice.uuid, kept=_quote(kept), path=_quote(rel)
             )
-            warnings.append(LoadIssue(rel, "duplicate_uuid", message))
+            warnings.append(LoadIssue(rel, "duplicate_uuid", message, uuid=invoice.uuid))
             logger.warning("Duplicate UUID %s in %s (kept %s)", invoice.uuid, rel, kept)
             continue
         kept_file_by_uuid[invoice.uuid] = rel

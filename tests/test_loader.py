@@ -97,6 +97,7 @@ def test_duplicate_uuid_keeps_one_and_warns(result, expected):
     (warning,) = result.warnings
     assert warning.code == "duplicate_uuid"
     assert warning.path == dup["dropped_file"]
+    assert warning.uuid == dup["uuid"]
     assert dup["uuid"] in warning.message
     assert dup["kept_file"] in warning.message
 
