@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="NC" Folio="1" Fecha="2026-02-10T10:15:00" Sello="FAKE-SEAL-SYNTHETIC-DATA-NOT-VALID-00000000" FormaPago="03" NoCertificado="00000000000000000000" Certificado="FAKE-CERTIFICATE-SYNTHETIC-DATA-NOT-VALID" SubTotal="2000.00" Moneda="MXN" Total="2320.00" TipoDeComprobante="E" Exportacion="01" MetodoPago="PUE" LugarExpedicion="20000">
+  <cfdi:CfdiRelacionados TipoRelacion="01">
+    <cfdi:CfdiRelacionado UUID="F41FCB28-E1EC-4229-9AA5-148C01A8C3F5"/>
+  </cfdi:CfdiRelacionados>
+  <cfdi:Emisor Rfc="EKU9003173C9" Nombre="EMPRESA SINTETICA DE PRUEBA" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="BBB010101BBB" Nombre="CLIENTE FICTICIO B SA DE CV" DomicilioFiscalReceptor="02000" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="84111506" Cantidad="1" ClaveUnidad="E48" Descripcion="Descuento por pronto pago" ValorUnitario="2000.00" Importe="2000.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="2000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="320.00"/>
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="320.00">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="2000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="320.00"/>
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="E52FEC14-2D75-4A6A-8584-0F4CE50EE168" FechaTimbrado="2026-02-10T10:15:00" RfcProvCertif="PPP010101PPP" SelloCFD="FAKE-SEAL-SYNTHETIC-DATA-NOT-VALID-00000000" NoCertificadoSAT="00000000000000000000" SelloSAT="FAKE-SEAL-SYNTHETIC-DATA-NOT-VALID-00000000"/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>
