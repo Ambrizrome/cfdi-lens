@@ -49,6 +49,9 @@ docs/PLAN.md section 14.
   `src/cfdi_mcp/messages.py` (tool warnings and notes), `src/cfdi_mcp/prompts.py` (MCP prompts),
   `evals/`, and `README.es.md`. Do not translate it to English or "fix" it.
 - Tool descriptions stay in English but keep Spanish domain terms (CFDI, factura, PUE, PPD, RFC).
+- Exception: synthetic invoice content (names, concept descriptions, injection texts) may be
+  Spanish in `scripts/generate_synthetic.py`, `data/synthetic/` and tests. It is data, not
+  product text; identifiers, comments and JSON keys stay English.
 - Details: PLAN.md section 10.
 
 ## SDK, security and data rules

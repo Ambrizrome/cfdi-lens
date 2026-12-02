@@ -172,6 +172,8 @@ The exact Spanish text lives in `messages.py`.
 - English everywhere else: code, comments, docstrings, identifiers, JSON keys, tool descriptions
   (keeping Spanish domain terms), CLAUDE.md, hooks, main README.
 - Any doc inside evals/ is in English; only eval questions and cases are in Spanish.
+- Synthetic invoice content (names, concept descriptions, injection texts) may be Spanish in
+  `scripts/generate_synthetic.py`, `data/synthetic/` and tests: it is data, not product text.
 - Critical warnings must also appear in tool results, because not every client shows server
   instructions to the model.
 
