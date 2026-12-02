@@ -12,6 +12,7 @@ async def test_instructions_mention_pyme():
 
 
 async def test_every_tool_is_read_only():
+    # Vacuous while no tools are registered (M1a); it guards every tool from M1b on.
     async with Client(mcp) as client:
         tools = (await client.list_tools()).tools
         assert "ping" not in {tool.name for tool in tools}
