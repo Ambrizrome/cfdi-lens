@@ -11,16 +11,10 @@ async def test_instructions_mention_pyme():
         assert "PYME" in client.instructions
 
 
-async def test_ping_returns_pong():
-    async with Client(mcp) as client:
-        result = await client.call_tool("ping", {})
-        assert result.is_error is False
-        assert result.content[0].text == "pong"
-
-
-async def test_ping_is_read_only():
+async def test_every_tool_is_read_only():
     async with Client(mcp) as client:
         tools = (await client.list_tools()).tools
-        ping = next(t for t in tools if t.name == "ping")
-        assert ping.annotations is not None
-        assert ping.annotations.read_only_hint is True
+        assert "ping" not in {tool.name for tool in tools}
+        for tool in tools:
+            assert tool.annotations is not None, tool.name
+            assert tool.annotations.read_only_hint is True, tool.name
