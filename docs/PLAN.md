@@ -137,6 +137,16 @@ Allowed hosts:
 - Read only under `CFDI_DATA_DIR`. Reject path traversal and symlinks that escape the folder.
 - XML is untrusted input. Confirm that satcfdi parsing is safe against XXE and entity
   expansion; if not, pre-validate files with `defusedxml` before handing them to satcfdi.
+  [verified 2026-12-02, satcfdi 26.11.1, lxml 6.2.1, libxml2 2.14.6, Python 3.14.4]
+  satcfdi parses with a shared lxml parser in `satcfdi/utils.py`: `no_network=True`,
+  `huge_tree=True`, `recover=True`, `remove_comments`, `remove_pis`, `remove_blank_text`,
+  `collect_ids=False`; `resolve_entities` is not set (lxml default). Reproduced here:
+  a nested internal entity (3 levels, 10x each) expanded to 1000 characters; an external
+  `file://` entity was not resolved (empty text). Conclusion: satcfdi alone does not block
+  entity expansion, and `huge_tree=True` relaxes libxml2 size limits, so the loader rejects
+  any file with a DTD or entity declaration (`defusedxml`, `forbid_dtd=True`) before satcfdi
+  sees it. Not tested: a full billion-laughs payload against satcfdi's parser, other lxml or
+  libxml2 versions.
 - Limits on file size and file count. Limit the size of the downloaded 69-B CSV.
 - [reported] The 69-B URL is plain http. Prefer https if the host supports it; otherwise
   treat the download as untrusted (size cap, defensive parsing, no execution of content).
@@ -194,6 +204,12 @@ Research done by a secondary source and NOT yet confirmed by us:
 3. 69-B CSV: URL, https availability, encoding, header row, columns, update frequency, reuse terms.
 4. satcfdi: exact API for status and 69-B (method names were reported, not checked), Python
    version support, maintenance, and XXE safety.
+   Partly verified 2026-12-02 (satcfdi 26.11.1, lxml 6.2.1, Python 3.14.4):
+   - [verified] `CFDI.from_string` parses a minimal unsigned CFDI 4.0 built from a text
+     template with fake seals; `Total` comes back as `Decimal`, `Fecha` as `datetime`.
+   - [verified] Parser config and entity behavior as recorded in section 8 (internal entities
+     expand, external file entities do not, no DTD rejection). Mitigation: defusedxml pre-check.
+   - Still [reported]: status and 69-B API, support for Python 3.10 to 3.13, maintenance.
 5. Receivables edge cases (credit notes, advances, substitution, multi-currency, PUE
    handling, aging by issue date vs due date): validate with 2 or 3 practicing accountants.
 6. Legal: LFPDPPP 2025 obligations (reported: law of March 2025, authority moved from INAI to
