@@ -120,6 +120,19 @@ Rules:
 - TipoRelacion 04 (substitution): warn that the balance may have moved to another UUID.
 - Non-MXN: skipped with a warning (MonedaDR / EquivalenciaDR handling is v0.2).
 
+satcfdi behavior for P and E vouchers [verified 2026-12-02, satcfdi 26.11.1, lxml 6.2.1,
+Python 3.14.4; pinned by tests/test_satcfdi_contract.py on hand-written samples]:
+- Pagos 2.0 is at `Complemento["Pagos"]`. `Pago` and each `Pago["DoctoRelacionado"]` are
+  always lists, also with a single element.
+- `Monto`, `ImpSaldoAnt`, `ImpPagado`, `ImpSaldoInsoluto` and `EquivalenciaDR` are Decimal;
+  `FechaPago` is datetime; `NumParcialidad` is an int subclass; `IdDocumento` is str.
+- `TipoDeComprobante`, `Moneda`, `MonedaP`, `MonedaDR` and `TipoRelacion` are satcfdi `Code`
+  objects: compare `.code`; `str()` gives "code - description" (for example "P - Pago").
+- A type P voucher has `Moneda` XXX, `SubTotal` and `Total` 0 and no `MetodoPago`.
+- `CfdiRelacionados` is a list of groups, each with a `TipoRelacion` Code and a
+  `CfdiRelacionado` list of UUID strings; it is absent (None) when the CFDI has no relations.
+Not verified: Pagos 1.0, payments in a currency other than MXN, `ImpuestosDR` content.
+
 ## 7. Trust layer
 check_efos:
 - Reads a local copy of the 69-B CSV. [reported] Source: Listado_Completo_69-B.csv on
