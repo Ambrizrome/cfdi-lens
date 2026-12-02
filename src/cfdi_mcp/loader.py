@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from collections.abc import Iterator
 from datetime import datetime
 from decimal import Decimal
@@ -32,6 +33,8 @@ from cfdi_mcp.models import Invoice, LoadIssue, LoadResult, Party
 logger = logging.getLogger(__name__)
 
 CFDI40_TAG = "{http://www.sat.gob.mx/cfd/4}Comprobante"
+# The UUID ends up in user-facing messages, so it must be a plain UUID and nothing else.
+UUID_PATTERN = re.compile(r"[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}")
 
 
 class SkipFile(Exception):
@@ -159,12 +162,15 @@ def _decimal(value: object) -> Decimal:
 def _to_invoice(cfdi: CFDI, rel: str) -> Invoice:
     if str(cfdi["Version"]) != "4.0":
         raise ValueError("not version 4.0")
+    uuid = str(cfdi["Complemento"]["TimbreFiscalDigital"]["UUID"]).upper()
+    if not UUID_PATTERN.fullmatch(uuid):
+        raise ValueError("malformed UUID")
     date = cfdi["Fecha"]
     if not isinstance(date, datetime):
         raise TypeError("expected datetime")
     payment_method = cfdi.get("MetodoPago")
     return Invoice(
-        uuid=str(cfdi["Complemento"]["TimbreFiscalDigital"]["UUID"]).upper(),
+        uuid=uuid,
         version="4.0",
         cfdi_type=_code(cfdi["TipoDeComprobante"]),
         date=date,

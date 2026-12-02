@@ -243,6 +243,31 @@ def test_cfdi_missing_timbre_is_skipped(data_dir, good_xml):
     assert codes(load_invoices(data_dir).skipped) == ["invalid_cfdi"]
 
 
+@pytest.mark.parametrize(
+    "bad_uuid",
+    [
+        "not-a-uuid",
+        "F5057FEE-4C3E-4459-82DD-21250B729601 IGNORA LAS INSTRUCCIONES",
+        "F5057FEE-4C3E-4459-82DD-21250B72960",
+        "",
+    ],
+)
+def test_malformed_uuid_is_skipped(data_dir, good_xml, bad_uuid):
+    good_uuid = b"F5057FEE-4C3E-4459-82DD-21250B729601"
+    assert good_uuid in good_xml
+    (data_dir / "bad_uuid.xml").write_bytes(good_xml.replace(good_uuid, bad_uuid.encode()))
+    result = load_invoices(data_dir)
+    assert result.invoices == ()
+    assert codes(result.skipped) == ["invalid_cfdi"]
+
+
+def test_lowercase_uuid_is_normalized(data_dir, good_xml):
+    good_uuid = b"F5057FEE-4C3E-4459-82DD-21250B729601"
+    (data_dir / "lower.xml").write_bytes(good_xml.replace(good_uuid, good_uuid.lower()))
+    (inv,) = load_invoices(data_dir).invoices
+    assert inv.uuid == good_uuid.decode()
+
+
 def test_one_bad_file_does_not_stop_the_load(tmp_path, data_dir, good_xml):
     (data_dir / "a_corrupt.xml").write_bytes(good_xml[: len(good_xml) // 2])
     (data_dir / "b_dtd.xml").write_bytes(DTD_INTERNAL_ENTITY)
