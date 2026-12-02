@@ -2,7 +2,11 @@
   "mcpServers": {
     "cfdi-mcp": {
       "command": "${CLAUDE_PROJECT_DIR:-.}/.venv/bin/cfdi-mcp",
-      "args": []
+      "args": [],
+      "env": {
+        "CFDI_DATA_DIR": "${CLAUDE_PROJECT_DIR:-.}/data/synthetic",
+        "CFDI_OWN_RFC": "EKU9003173C9"
+      }
     }
   }
 }
