@@ -248,10 +248,10 @@ Research done by a secondary source and NOT yet confirmed by us:
    in the README until verified.
 
 ## 14. Milestones
-Current: M1
+Current: M2
 
 - M0 (done 2026-12-01): setup and hello world. SDK verified, server registered in Claude Code, `mcp dev` tried.
-- M1: loader with satcfdi, `list_invoices`, `get_invoice`, synthetic generator, eval scaffold.
+- M1 (done 2026-12-02): loader with satcfdi, `list_invoices`, `get_invoice`, synthetic generator, eval scaffold. Audits: docs/audits/M1a-2026-12-02.md, M1-2026-12-02.md, M1-2026-12-02-r2.md (PASS).
 - M2: `summarize_period`, `find_duplicates`, `ar_aging` with credit notes and 1:N payments.
 - M3: trust layer (`check_efos`, `check_cfdi_status`) after items 2 to 4 of section 13 are verified.
 - M4: hardening, README (en + es), release v0.1.0, pilot with 3 to 5 accountants.
