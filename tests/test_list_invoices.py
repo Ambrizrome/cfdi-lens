@@ -47,10 +47,15 @@ async def test_invoice_fields_match_expected(synthetic_env, expected):
         assert inv["cfdi_type"] == exp["cfdi_type"]
         assert inv["untrusted_serie"] == exp["serie"]
         assert inv["untrusted_folio"] == exp["folio"]
-        assert inv["issuer"] == {"rfc": exp["issuer_rfc"], "untrusted_name": exp["issuer_name"]}
+        assert inv["issuer"] == {
+            "rfc": exp["issuer_rfc"],
+            "untrusted_name": exp["issuer_name"],
+            "untrusted_name_truncated": False,
+        }
         assert inv["receiver"] == {
             "rfc": exp["receiver_rfc"],
             "untrusted_name": exp["receiver_name"],
+            "untrusted_name_truncated": False,
         }
         assert inv["subtotal"] == exp["subtotal"]
         assert inv["total"] == exp["total"]

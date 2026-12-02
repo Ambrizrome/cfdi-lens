@@ -14,6 +14,8 @@ ALLOWED_TOOL_FIELDS = {
     "count",
     "total_matches",
     "uuid",
+    "max_chars",
+    "omitted",
 }
 
 

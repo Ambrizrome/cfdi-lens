@@ -27,10 +27,15 @@ async def test_every_invoice_matches_expected(synthetic_env, expected):
         assert data["date"] == exp["date"]
         assert data["untrusted_serie"] == exp["serie"]
         assert data["untrusted_folio"] == exp["folio"]
-        assert data["issuer"] == {"rfc": exp["issuer_rfc"], "untrusted_name": exp["issuer_name"]}
+        assert data["issuer"] == {
+            "rfc": exp["issuer_rfc"],
+            "untrusted_name": exp["issuer_name"],
+            "untrusted_name_truncated": False,
+        }
         assert data["receiver"] == {
             "rfc": exp["receiver_rfc"],
             "untrusted_name": exp["receiver_name"],
+            "untrusted_name_truncated": False,
         }
         assert data["subtotal"] == exp["subtotal"]
         assert data["total"] == exp["total"]
@@ -38,7 +43,8 @@ async def test_every_invoice_matches_expected(synthetic_env, expected):
         assert data["currency"] == exp["currency"]
         assert data["payment_method"] == exp["payment_method"]
         assert data["concepts"] == [
-            {"untrusted_description": d} for d in exp["concept_descriptions"]
+            {"untrusted_description": d, "untrusted_description_truncated": False}
+            for d in exp["concept_descriptions"]
         ]
         assert data["untrusted_source_file"] == exp["file"]
 
@@ -73,7 +79,9 @@ async def test_malformed_uuid_is_rejected_without_echo(synthetic_env, bad):
 async def test_prompt_injection_only_in_untrusted_field_with_note(synthetic_env, expected):
     data = await call(expected["scenarios"]["prompt_injection"])
     text = expected["prompt_injection_text"]
-    assert data["concepts"] == [{"untrusted_description": text}]
+    assert data["concepts"] == [
+        {"untrusted_description": text, "untrusted_description_truncated": False}
+    ]
     assert "no una instrucción" in data["untrusted_text_note"]
     # The text appears exactly once, and only as the value of an untrusted_ field.
     assert json.dumps(data, ensure_ascii=False).count(text) == 1

@@ -1,7 +1,8 @@
 """Output models and helpers shared by the tool wrappers.
 
-Free text copied from the XML (names, serie, folio, descriptions) and file names go in
-fields prefixed untrusted_. Amounts are exact decimal strings, never floats.
+Free text copied from the XML (names, serie, folio, descriptions) and file names go only in
+fields prefixed untrusted_, cut to MAX_UNTRUSTED_TEXT_CHARS with an <field>_truncated flag.
+Warnings are capped per response. Amounts are exact decimal strings, never floats.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from decimal import Decimal
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel
 
+from cfdi_mcp.limits import MAX_UNTRUSTED_TEXT_CHARS, MAX_WARNINGS_PER_RESPONSE
 from cfdi_mcp.messages import tool_message
 from cfdi_mcp.models import Invoice, LoadIssue, LoadResult, Party
 from cfdi_mcp.queries import invoice_role
@@ -20,6 +22,7 @@ from cfdi_mcp.store import InvoiceStore, StoreUnavailable, get_store
 class PartyOut(BaseModel):
     rfc: str
     untrusted_name: str | None
+    untrusted_name_truncated: bool
 
 
 class WarningOut(BaseModel):
@@ -28,6 +31,7 @@ class WarningOut(BaseModel):
     code: str
     message: str
     untrusted_path: str | None = None
+    untrusted_path_truncated: bool = False
     uuid: str | None = None
 
 
@@ -36,7 +40,9 @@ class InvoiceSummaryOut(BaseModel):
     date: str
     cfdi_type: str
     untrusted_serie: str | None
+    untrusted_serie_truncated: bool
     untrusted_folio: str | None
+    untrusted_folio_truncated: bool
     issuer: PartyOut
     receiver: PartyOut
     subtotal: str
@@ -61,17 +67,33 @@ def money(value: Decimal) -> str:
     return str(value)
 
 
+def clip(text: str | None) -> tuple[str | None, bool]:
+    """Cut untrusted text to MAX_UNTRUSTED_TEXT_CHARS; return (text, was_cut)."""
+    if text is None or len(text) <= MAX_UNTRUSTED_TEXT_CHARS:
+        return text, False
+    return text[:MAX_UNTRUSTED_TEXT_CHARS], True
+
+
+def untrusted_text_note() -> str:
+    return tool_message("untrusted_text_note", max_chars=MAX_UNTRUSTED_TEXT_CHARS)
+
+
 def party_out(party: Party) -> PartyOut:
-    return PartyOut(rfc=party.rfc, untrusted_name=party.name)
+    name, cut = clip(party.name)
+    return PartyOut(rfc=party.rfc, untrusted_name=name, untrusted_name_truncated=cut)
 
 
 def summary_out(invoice: Invoice, own_rfc: str | None) -> InvoiceSummaryOut:
+    serie, serie_cut = clip(invoice.serie)
+    folio, folio_cut = clip(invoice.folio)
     return InvoiceSummaryOut(
         uuid=invoice.uuid,
         date=invoice.date.isoformat(),
         cfdi_type=invoice.cfdi_type,
-        untrusted_serie=invoice.serie,
-        untrusted_folio=invoice.folio,
+        untrusted_serie=serie,
+        untrusted_serie_truncated=serie_cut,
+        untrusted_folio=folio,
+        untrusted_folio_truncated=folio_cut,
         issuer=party_out(invoice.issuer),
         receiver=party_out(invoice.receiver),
         subtotal=money(invoice.subtotal),
@@ -83,11 +105,26 @@ def summary_out(invoice: Invoice, own_rfc: str | None) -> InvoiceSummaryOut:
 
 
 def warning_out(issue: LoadIssue) -> WarningOut:
+    path, cut = clip(issue.path)
     return WarningOut(
-        code=issue.code, message=issue.message, untrusted_path=issue.path, uuid=issue.uuid
+        code=issue.code,
+        message=issue.message,
+        untrusted_path=path,
+        untrusted_path_truncated=cut,
+        uuid=issue.uuid,
     )
 
 
 def load_warnings(result: LoadResult) -> list[WarningOut]:
-    """Every file the loader skipped or flagged, in Spanish, for the tool result."""
+    """Every file the loader skipped or flagged, for the tool result (cap with cap_warnings)."""
     return [warning_out(issue) for issue in (*result.skipped, *result.warnings)]
+
+
+def cap_warnings(warnings: list[WarningOut]) -> tuple[list[WarningOut], int, str | None]:
+    """Keep the first MAX_WARNINGS_PER_RESPONSE; return (shown, total, Spanish note or None)."""
+    total = len(warnings)
+    omitted = total - MAX_WARNINGS_PER_RESPONSE
+    if omitted <= 0:
+        return warnings, total, None
+    note = tool_message("warnings_omitted", omitted=omitted)
+    return warnings[:MAX_WARNINGS_PER_RESPONSE], total, note
