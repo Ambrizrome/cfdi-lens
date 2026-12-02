@@ -28,7 +28,15 @@ from satcfdi.cfdi import CFDI
 
 from cfdi_mcp.config import DEFAULT_MAX_FILE_BYTES, DEFAULT_MAX_FILES
 from cfdi_mcp.messages import load_message
-from cfdi_mcp.models import Invoice, LoadIssue, LoadResult, Party
+from cfdi_mcp.models import (
+    Invoice,
+    LoadIssue,
+    LoadResult,
+    PaidDocument,
+    Party,
+    Payment,
+    Relation,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +49,7 @@ RFC_PATTERN = re.compile(r"[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}")
 CURRENCY_PATTERN = re.compile(r"[A-Z]{3}")
 CFDI_TYPES = frozenset({"I", "E", "P", "N", "T"})
 PAYMENT_METHODS = frozenset({"PUE", "PPD"})
+RELATION_TYPE_PATTERN = re.compile(r"[0-9]{2}")
 
 
 class SkipFile(Exception):
@@ -173,6 +182,73 @@ def _decimal(value: object) -> Decimal:
     return value
 
 
+def _uuid(value: object) -> str:
+    uuid = str(value).upper()
+    if not UUID_PATTERN.fullmatch(uuid):
+        raise ValueError("malformed UUID")
+    return uuid
+
+
+def _currency(value: object) -> str:
+    currency = _code(value)
+    if not CURRENCY_PATTERN.fullmatch(currency):
+        raise ValueError("malformed currency")
+    return currency
+
+
+def _datetime(value: object) -> datetime:
+    if not isinstance(value, datetime):
+        raise TypeError("expected datetime")
+    return value
+
+
+def _int(value: object) -> int:
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise TypeError("expected int")
+    return int(value)
+
+
+def _relations(cfdi: CFDI) -> tuple[Relation, ...]:
+    """CfdiRelacionados groups; satcfdi returns None when there are none."""
+    relations = []
+    for group in cfdi.get("CfdiRelacionados") or ():
+        relation_type = _code(group["TipoRelacion"])
+        if not RELATION_TYPE_PATTERN.fullmatch(relation_type):
+            raise ValueError("malformed TipoRelacion")
+        uuids = tuple(_uuid(uuid) for uuid in group["CfdiRelacionado"])
+        relations.append(Relation(relation_type, uuids))
+    return tuple(relations)
+
+
+def _paid_document(node: dict) -> PaidDocument:
+    exchange_rate = node.get("EquivalenciaDR")
+    return PaidDocument(
+        document_uuid=_uuid(node["IdDocumento"]),
+        currency=_currency(node["MonedaDR"]),
+        exchange_rate=None if exchange_rate is None else _decimal(exchange_rate),
+        installment=_int(node["NumParcialidad"]),
+        previous_balance=_decimal(node["ImpSaldoAnt"]),
+        amount_paid=_decimal(node["ImpPagado"]),
+        remaining_balance=_decimal(node["ImpSaldoInsoluto"]),
+    )
+
+
+def _payments(cfdi: CFDI) -> tuple[Payment, ...]:
+    """Pagos 2.0 of a type P voucher. A P without a Pagos 2.0 complement is invalid."""
+    pagos = cfdi["Complemento"]["Pagos"]
+    if str(pagos["Version"]) != "2.0":
+        raise ValueError("unsupported Pagos version")
+    return tuple(
+        Payment(
+            date=_datetime(pago["FechaPago"]),
+            currency=_currency(pago["MonedaP"]),
+            amount=_decimal(pago["Monto"]),
+            documents=tuple(_paid_document(doc) for doc in pago["DoctoRelacionado"]),
+        )
+        for pago in pagos["Pago"]
+    )
+
+
 def _party(node: dict) -> Party:
     rfc = str(node["Rfc"])
     if not RFC_PATTERN.fullmatch(rfc):
@@ -183,18 +259,12 @@ def _party(node: dict) -> Party:
 def _to_invoice(cfdi: CFDI, rel: str) -> Invoice:
     if str(cfdi["Version"]) != "4.0":
         raise ValueError("not version 4.0")
-    uuid = str(cfdi["Complemento"]["TimbreFiscalDigital"]["UUID"]).upper()
-    if not UUID_PATTERN.fullmatch(uuid):
-        raise ValueError("malformed UUID")
-    date = cfdi["Fecha"]
-    if not isinstance(date, datetime):
-        raise TypeError("expected datetime")
+    uuid = _uuid(cfdi["Complemento"]["TimbreFiscalDigital"]["UUID"])
+    date = _datetime(cfdi["Fecha"])
     cfdi_type = _code(cfdi["TipoDeComprobante"])
     if cfdi_type not in CFDI_TYPES:
         raise ValueError("unknown TipoDeComprobante")
-    currency = _code(cfdi["Moneda"])
-    if not CURRENCY_PATTERN.fullmatch(currency):
-        raise ValueError("malformed Moneda")
+    currency = _currency(cfdi["Moneda"])  # a type P voucher uses XXX: that is normal
     payment_method = cfdi.get("MetodoPago")
     payment_method = None if payment_method is None else _code(payment_method)
     if payment_method is not None and payment_method not in PAYMENT_METHODS:
@@ -214,4 +284,6 @@ def _to_invoice(cfdi: CFDI, rel: str) -> Invoice:
         payment_method=payment_method,
         concept_descriptions=tuple(str(c["Descripcion"]) for c in cfdi.get("Conceptos") or ()),
         source_file=rel,
+        relations=_relations(cfdi),
+        payments=_payments(cfdi) if cfdi_type == "P" else (),
     )
