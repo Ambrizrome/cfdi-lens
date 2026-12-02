@@ -4,30 +4,40 @@ Do not translate this text to English. See CLAUDE.md, Localization.
 Keys are stable English codes; values are Spanish (Mexico) templates for str.format.
 """
 
+# Fixed text only: never put a file name, XML text or exception text in these messages.
+# The file goes in the result's untrusted_path field; the UUID (validated) in its uuid field.
+# Allowed placeholders are numbers chosen by the server: {max_bytes}, {max_files}.
 LOAD_MESSAGES = {
     "outside_data_dir": (
-        "Se omitió el archivo {path}: su ruta real queda fuera de la carpeta de facturas."
+        "Se omitió el archivo indicado en untrusted_path: su ruta real queda fuera de la "
+        "carpeta de facturas."
     ),
-    "unreadable": "Se omitió el archivo {path}: no se pudo leer.",
-    "unreadable_dir": "Se omitió la carpeta {path}: no se pudo leer su contenido.",
+    "unreadable": "Se omitió el archivo indicado en untrusted_path: no se pudo leer.",
+    "unreadable_dir": (
+        "Se omitió la carpeta indicada en untrusted_path: no se pudo leer su contenido."
+    ),
     "too_large": (
-        "Se omitió el archivo {path}: pesa más del límite permitido de {max_bytes} bytes."
+        "Se omitió el archivo indicado en untrusted_path: pesa más del límite permitido de "
+        "{max_bytes} bytes."
     ),
     "dtd_forbidden": (
-        "Se omitió el archivo {path}: contiene una declaración DTD o de entidades, que no se "
-        "acepta por seguridad."
+        "Se omitió el archivo indicado en untrusted_path: contiene una declaración DTD o de "
+        "entidades, que no se acepta por seguridad."
     ),
-    "invalid_xml": "Se omitió el archivo {path}: no es un XML válido o está dañado.",
-    "not_cfdi_40": "Se omitió el archivo {path}: no es un CFDI versión 4.0.",
+    "invalid_xml": (
+        "Se omitió el archivo indicado en untrusted_path: no es un XML válido o está dañado."
+    ),
+    "not_cfdi_40": "Se omitió el archivo indicado en untrusted_path: no es un CFDI versión 4.0.",
     "invalid_cfdi": (
-        "Se omitió el archivo {path}: le faltan datos obligatorios del CFDI o no se pudo "
-        "interpretar."
+        "Se omitió el archivo indicado en untrusted_path: le faltan datos obligatorios del CFDI "
+        "o no se pudo interpretar."
     ),
     "too_many_files": (
         "Se alcanzó el límite de {max_files} archivos XML; no se leyeron los archivos restantes."
     ),
     "duplicate_uuid": (
-        "El UUID {uuid} aparece en más de un archivo. Se conservó {kept} y se omitió {path}."
+        "El UUID indicado en uuid aparece en más de un archivo. Se conservó el primero en orden "
+        "alfabético de ruta y se omitió el archivo indicado en untrusted_path."
     ),
 }
 

@@ -13,7 +13,6 @@ One bad file never stops the load: it is skipped and recorded with a reason.
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 import re
@@ -71,15 +70,15 @@ def load_invoices(
 
     def skip_dir(error: OSError) -> None:
         rel = Path(error.filename).relative_to(root).as_posix()
-        skipped.append(
-            LoadIssue(rel, "unreadable_dir", load_message("unreadable_dir", path=_quote(rel)))
-        )
+        skipped.append(LoadIssue(rel, "unreadable_dir", load_message("unreadable_dir")))
         logger.warning("Skipped folder %s: unreadable_dir", rel)
 
     for count, path in enumerate(_xml_candidates(root, skip_dir), start=1):
         if count > max_files:
             warnings.append(
-                LoadIssue("", "too_many_files", load_message("too_many_files", max_files=max_files))
+                LoadIssue(
+                    None, "too_many_files", load_message("too_many_files", max_files=max_files)
+                )
             )
             logger.warning("File limit of %d reached; remaining files not read", max_files)
             break
@@ -89,17 +88,13 @@ def load_invoices(
             data = _read_inside(root, path, max_file_bytes)
             invoice = _parse(data, rel)
         except SkipFile as skip:
-            skipped.append(
-                LoadIssue(rel, skip.code, load_message(skip.code, path=_quote(rel), **skip.values))
-            )
+            skipped.append(LoadIssue(rel, skip.code, load_message(skip.code, **skip.values)))
             logger.warning("Skipped %s: %s", rel, skip.code)
             continue
 
         kept = kept_file_by_uuid.get(invoice.uuid)
         if kept is not None:
-            message = load_message(
-                "duplicate_uuid", uuid=invoice.uuid, kept=_quote(kept), path=_quote(rel)
-            )
+            message = load_message("duplicate_uuid")
             warnings.append(LoadIssue(rel, "duplicate_uuid", message, uuid=invoice.uuid))
             logger.warning("Duplicate UUID %s in %s (kept %s)", invoice.uuid, rel, kept)
             continue
@@ -107,11 +102,6 @@ def load_invoices(
         invoices.append(invoice)
 
     return LoadResult(tuple(invoices), tuple(skipped), tuple(warnings))
-
-
-def _quote(rel: str) -> str:
-    """Quote a file name for a user-facing message: it is untrusted text, not prose."""
-    return json.dumps(rel, ensure_ascii=False)
 
 
 def _xml_candidates(root: Path, onerror: Callable[[OSError], None]) -> Iterator[Path]:

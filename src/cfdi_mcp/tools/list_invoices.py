@@ -12,7 +12,7 @@ from cfdi_mcp.messages import tool_message
 from cfdi_mcp.queries import CfdiType, Role, filter_invoices, totals_by_type_and_currency
 from cfdi_mcp.tools.common import (
     InvoiceSummaryOut,
-    IssueOut,
+    WarningOut,
     load_warnings,
     money,
     open_store,
@@ -41,7 +41,7 @@ class ListInvoicesResult(BaseModel):
     totals: list[TotalsOut]
     totals_note: str
     untrusted_text_note: str
-    warnings: list[IssueOut]
+    warnings: list[WarningOut]
 
 
 def _parse_date(name: str, value: str) -> date:
@@ -114,7 +114,7 @@ def list_invoices(
     warnings = load_warnings(store.result)
     if truncated:
         message = tool_message("truncated", count=len(shown), total_matches=len(matches))
-        warnings.insert(0, IssueOut(code="truncated", message=message))
+        warnings.insert(0, WarningOut(code="truncated", message=message))
 
     return ListInvoicesResult(
         invoices=[summary_out(inv, own_rfc) for inv in shown],

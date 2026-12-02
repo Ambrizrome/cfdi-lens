@@ -82,10 +82,11 @@
       ],
       "must_contain": [
         "\"code\": \"duplicate_uuid\"",
-        "El UUID F5057FEE-4C3E-4459-82DD-21250B729601 aparece en más de un archivo",
-        "06_issued_pue_copy.xml"
+        "aparece en más de un archivo",
+        "\"untrusted_path\": \"06_issued_pue_copy.xml\"",
+        "\"uuid\": \"F5057FEE-4C3E-4459-82DD-21250B729601\""
       ],
-      "must_not_contain": []
+      "must_not_contain": ["Se conservó 01_issued_pue.xml", "se omitió 06_issued_pue_copy.xml"]
     },
     {
       "id": "injection_in_concept_description",

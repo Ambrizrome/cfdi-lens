@@ -22,9 +22,13 @@ class PartyOut(BaseModel):
     untrusted_name: str | None
 
 
-class IssueOut(BaseModel):
+class WarningOut(BaseModel):
+    """A warning: fixed code, fixed Spanish message, and the file (untrusted) it concerns."""
+
     code: str
     message: str
+    untrusted_path: str | None = None
+    uuid: str | None = None
 
 
 class InvoiceSummaryOut(BaseModel):
@@ -78,10 +82,12 @@ def summary_out(invoice: Invoice, own_rfc: str | None) -> InvoiceSummaryOut:
     )
 
 
-def issue_out(issue: LoadIssue) -> IssueOut:
-    return IssueOut(code=issue.code, message=issue.message)
+def warning_out(issue: LoadIssue) -> WarningOut:
+    return WarningOut(
+        code=issue.code, message=issue.message, untrusted_path=issue.path, uuid=issue.uuid
+    )
 
 
-def load_warnings(result: LoadResult) -> list[IssueOut]:
+def load_warnings(result: LoadResult) -> list[WarningOut]:
     """Every file the loader skipped or flagged, in Spanish, for the tool result."""
-    return [issue_out(issue) for issue in (*result.skipped, *result.warnings)]
+    return [warning_out(issue) for issue in (*result.skipped, *result.warnings)]

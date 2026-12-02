@@ -35,9 +35,12 @@ class Invoice:
 
 @dataclass(frozen=True)
 class LoadIssue:
-    """A file that was skipped or needs attention. message is user-facing Spanish text."""
+    """A file that was skipped or needs attention.
 
-    path: str  # relative to the data folder
+    message is fixed Spanish text for the code; it never contains the path or XML text.
+    """
+
+    path: str | None  # relative to the data folder; untrusted text; None if not about a file
     code: str  # stable English identifier, for code and tests
     message: str
     uuid: str | None = None  # set when the issue concerns one invoice (duplicate_uuid)

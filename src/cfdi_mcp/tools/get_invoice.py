@@ -10,13 +10,13 @@ from cfdi_mcp.loader import UUID_PATTERN
 from cfdi_mcp.messages import tool_message
 from cfdi_mcp.queries import invoice_role
 from cfdi_mcp.tools.common import (
-    IssueOut,
     PartyOut,
-    issue_out,
+    WarningOut,
     money,
     open_store,
     party_out,
     tool_error,
+    warning_out,
 )
 
 
@@ -43,7 +43,7 @@ class InvoiceDetailOut(BaseModel):
     related_documents: list[str]
     related_documents_note: str
     untrusted_text_note: str
-    warnings: list[IssueOut]
+    warnings: list[WarningOut]
 
 
 def get_invoice(
@@ -89,5 +89,5 @@ def get_invoice(
         related_documents=[],
         related_documents_note=tool_message("related_documents_pending"),
         untrusted_text_note=tool_message("untrusted_text_note"),
-        warnings=[issue_out(i) for i in store.result.warnings if i.uuid == invoice.uuid],
+        warnings=[warning_out(i) for i in store.result.warnings if i.uuid == invoice.uuid],
     )
