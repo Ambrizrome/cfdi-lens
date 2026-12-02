@@ -30,3 +30,25 @@ def generator():
     sys.modules[spec.name] = module  # dataclasses look up their module here
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.fixture
+def synthetic_env(monkeypatch, expected):
+    """Point the server at data/synthetic with the generator's own RFC; fresh store."""
+    from cfdi_mcp.store import reset_store
+
+    monkeypatch.setenv("CFDI_DATA_DIR", str(SYNTHETIC_DIR))
+    monkeypatch.setenv("CFDI_OWN_RFC", expected["own_rfc"])
+    reset_store()
+    yield
+    reset_store()
+
+
+async def call_tool(name: str, arguments: dict):
+    """Call one tool through a fresh in-memory MCP client (no network)."""
+    from mcp import Client
+
+    from cfdi_mcp.server import mcp
+
+    async with Client(mcp) as client:
+        return await client.call_tool(name, arguments)

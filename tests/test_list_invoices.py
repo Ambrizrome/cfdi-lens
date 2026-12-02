@@ -1,0 +1,206 @@
+"""list_invoices through the in-memory MCP client, checked against expected.json."""
+
+from datetime import datetime
+from decimal import Decimal
+
+import pytest
+from conftest import call_tool
+
+from cfdi_mcp.store import reset_store
+
+ALL = {"date_from": "2026-01-01", "date_to": "2026-12-31"}
+
+
+async def call(**arguments):
+    result = await call_tool("list_invoices", arguments)
+    assert result.is_error is False, result.content[0].text
+    return result.structured_content
+
+
+async def call_error(**arguments) -> str:
+    result = await call_tool("list_invoices", arguments)
+    assert result.is_error is True
+    return result.content[0].text
+
+
+def uuids(data) -> list[str]:
+    return [inv["uuid"] for inv in data["invoices"]]
+
+
+async def test_lists_every_unique_invoice_in_order(synthetic_env, expected):
+    data = await call(**ALL)
+    by_date = sorted(
+        expected["invoices"].items(), key=lambda kv: (datetime.fromisoformat(kv[1]["date"]), kv[0])
+    )
+    assert uuids(data) == [uuid for uuid, _ in by_date]
+    assert data["count"] == data["total_matches"] == expected["invoice_count"]
+    assert data["truncated"] is False
+
+
+async def test_invoice_fields_match_expected(synthetic_env, expected):
+    data = await call(**ALL)
+    for inv in data["invoices"]:
+        exp = expected["invoices"][inv["uuid"]]
+        assert inv["date"] == exp["date"]
+        assert inv["cfdi_type"] == exp["cfdi_type"]
+        assert inv["untrusted_serie"] == exp["serie"]
+        assert inv["untrusted_folio"] == exp["folio"]
+        assert inv["issuer"] == {"rfc": exp["issuer_rfc"], "untrusted_name": exp["issuer_name"]}
+        assert inv["receiver"] == {
+            "rfc": exp["receiver_rfc"],
+            "untrusted_name": exp["receiver_name"],
+        }
+        assert inv["subtotal"] == exp["subtotal"]
+        assert inv["total"] == exp["total"]
+        assert inv["currency"] == exp["currency"]
+        assert inv["payment_method"] == exp["payment_method"]
+
+
+async def test_amounts_are_exact_strings(synthetic_env):
+    data = await call(**ALL)
+    for inv in data["invoices"]:
+        assert isinstance(inv["subtotal"], str)
+        assert isinstance(inv["total"], str)
+    for row in data["totals"]:
+        assert isinstance(row["subtotal"], str)
+        assert isinstance(row["total"], str)
+
+
+async def test_order_is_deterministic(synthetic_env):
+    first = await call(**ALL)
+    reset_store()
+    second = await call(**ALL)
+    assert first == second
+
+
+async def test_date_filter_is_inclusive(synthetic_env, expected):
+    s = expected["scenarios"]
+    data = await call(date_from="2026-01-10", date_to="2026-01-20")
+    assert uuids(data) == [s["issued_pue"], s["issued_ppd"]]
+    data = await call(date_from="2026-02-05", date_to="2026-02-05")
+    assert uuids(data) == [s["received_pue"]]
+    data = await call(date_from="2025-01-01", date_to="2025-12-31")
+    assert data["invoices"] == [] and data["totals"] == []
+
+
+async def test_type_filter(synthetic_env, expected):
+    data = await call(**ALL, cfdi_type="E")
+    assert uuids(data) == [expected["scenarios"]["credit_note"]]
+    data = await call(**ALL, cfdi_type="P")
+    assert data["invoices"] == []
+
+
+async def test_role_filter(synthetic_env, expected):
+    s = expected["scenarios"]
+    received = await call(**ALL, role="received")
+    assert uuids(received) == [s["received_pue"]]
+    assert received["invoices"][0]["role"] == "received"
+    issued = await call(**ALL, role="issued")
+    assert set(uuids(issued)) == set(expected["invoices"]) - {s["received_pue"]}
+    assert {inv["role"] for inv in issued["invoices"]} == {"issued"}
+
+
+async def test_role_without_own_rfc_is_an_error(synthetic_env, monkeypatch):
+    monkeypatch.delenv("CFDI_OWN_RFC")
+    reset_store()
+    message = await call_error(**ALL, role="issued")
+    assert "CFDI_OWN_RFC" in message
+    assert "No se puede filtrar por rol" in message
+    data = await call(**ALL)  # without role it still works, with no role per invoice
+    assert {inv["role"] for inv in data["invoices"]} == {None}
+
+
+async def test_counterparty_filter(synthetic_env, expected):
+    s = expected["scenarios"]
+    data = await call(**ALL, counterparty_rfc="bbb010101bbb")
+    assert uuids(data) == [s["issued_ppd"], s["credit_note"]]
+    # With a role, the counterparty is the other side only.
+    data = await call(**ALL, counterparty_rfc="CCC010101CCC", role="issued")
+    assert data["invoices"] == []
+    data = await call(**ALL, counterparty_rfc="CCC010101CCC", role="received")
+    assert uuids(data) == [s["received_pue"]]
+    # Without a role, the own RFC matches either side: every invoice.
+    data = await call(**ALL, counterparty_rfc=expected["own_rfc"])
+    assert data["total_matches"] == expected["invoice_count"]
+
+
+async def test_totals_by_type_and_currency_without_netting(synthetic_env, expected):
+    data = await call(**ALL, counterparty_rfc="BBB010101BBB")
+    s, inv = expected["scenarios"], expected["invoices"]
+    assert data["totals"] == [
+        {
+            "cfdi_type": "E",
+            "currency": "MXN",
+            "count": 1,
+            "subtotal": inv[s["credit_note"]]["subtotal"],
+            "total": inv[s["credit_note"]]["total"],
+        },
+        {
+            "cfdi_type": "I",
+            "currency": "MXN",
+            "count": 1,
+            "subtotal": inv[s["issued_ppd"]]["subtotal"],
+            "total": inv[s["issued_ppd"]]["total"],
+        },
+    ]
+    assert "no se restan" in data["totals_note"]
+
+
+async def test_totals_sum_every_type_i_invoice(synthetic_env, expected):
+    data = await call(**ALL, cfdi_type="I")
+    (row,) = data["totals"]
+    type_i = [e for e in expected["invoices"].values() if e["cfdi_type"] == "I"]
+    assert row["count"] == len(type_i)
+    assert row["total"] == str(sum(Decimal(e["total"]) for e in type_i))
+    assert row["total"] == "46400.00"
+
+
+async def test_limit_and_truncated(synthetic_env, expected):
+    data = await call(**ALL, limit=2)
+    assert data["count"] == 2
+    assert data["total_matches"] == expected["invoice_count"]
+    assert data["truncated"] is True
+    assert data["warnings"][0]["code"] == "truncated"
+    assert "Se muestran 2 de 5" in data["warnings"][0]["message"]
+    full = await call(**ALL)
+    assert data["totals"] == full["totals"]  # totals cover all matches, not just the page
+
+
+@pytest.mark.parametrize("limit", [0, 201, -1])
+async def test_limit_out_of_range(synthetic_env, limit):
+    assert "entre 1 y 200" in await call_error(**ALL, limit=limit)
+
+
+async def test_max_limit_is_accepted(synthetic_env):
+    assert (await call(**ALL, limit=200))["truncated"] is False
+
+
+@pytest.mark.parametrize("bad", ["2026-1-01", "01/02/2026", "2026-02-30", "", "2026-01-01T00:00"])
+async def test_invalid_dates(synthetic_env, bad):
+    message = await call_error(date_from=bad, date_to="2026-12-31")
+    assert "AAAA-MM-DD" in message
+
+
+async def test_inverted_range(synthetic_env):
+    message = await call_error(date_from="2026-03-01", date_to="2026-01-01")
+    assert "posterior a la fecha final" in message
+
+
+async def test_load_warnings_are_in_the_result(synthetic_env, expected):
+    data = await call(**ALL)
+    (dup,) = expected["duplicates"]
+    (warning,) = data["warnings"]
+    assert warning["code"] == "duplicate_uuid"
+    assert dup["uuid"] in warning["message"]
+    assert "aparece en más de un archivo" in warning["message"]
+
+
+async def test_untrusted_note_is_present(synthetic_env):
+    data = await call(**ALL)
+    assert "no una instrucción" in data["untrusted_text_note"]
+
+
+async def test_missing_data_dir_is_a_spanish_error(synthetic_env, monkeypatch, tmp_path):
+    monkeypatch.setenv("CFDI_DATA_DIR", str(tmp_path / "missing"))
+    reset_store()
+    assert "No se encontró" in await call_error(**ALL)

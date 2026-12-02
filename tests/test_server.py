@@ -11,11 +11,14 @@ async def test_instructions_mention_pyme():
         assert "PYME" in client.instructions
 
 
+EXPECTED_TOOLS = {"list_invoices"}
+
+
 async def test_every_tool_is_read_only():
-    # Vacuous while no tools are registered (M1a); it guards every tool from M1b on.
     async with Client(mcp) as client:
         tools = (await client.list_tools()).tools
-        assert "ping" not in {tool.name for tool in tools}
+        assert {tool.name for tool in tools} == EXPECTED_TOOLS
         for tool in tools:
             assert tool.annotations is not None, tool.name
             assert tool.annotations.read_only_hint is True, tool.name
+            assert tool.output_schema is not None, tool.name

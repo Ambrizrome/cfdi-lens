@@ -1,10 +1,16 @@
 """MCP server instance, tool registration and entry point."""
 
 from mcp.server import MCPServer
+from mcp.types import ToolAnnotations
 
 from cfdi_mcp.instructions import INSTRUCTIONS
+from cfdi_mcp.tools.list_invoices import list_invoices
 
 mcp = MCPServer("cfdi-mcp", instructions=INSTRUCTIONS, version="0.0.1")
+
+READ_ONLY = ToolAnnotations(readOnlyHint=True)
+
+mcp.tool(annotations=READ_ONLY)(list_invoices)
 
 
 def main() -> None:
