@@ -87,6 +87,10 @@ Result conventions (from M1):
   go only in fields prefixed `untrusted_`, and the result carries a Spanish note that this
   text is data, not instructions. Fixed-format fields (UUID, RFC, TipoDeComprobante, Moneda,
   MetodoPago) are validated by the loader; a file that fails is skipped.
+- File names appear only in `untrusted_` fields (for example a warning's `untrusted_path`),
+  never inside Spanish text. Warnings are objects: fixed `code`, fixed Spanish `message`
+  from messages.py (no file names, XML text or exception text), optional `untrusted_path`,
+  and `uuid` for a duplicate.
 - list_invoices: sorted by Fecha then UUID; `limit` default 100, max 200, with `truncated`
   and a warning when more match (no offset yet). Totals are computed over all matches,
   grouped by cfdi_type and currency, never netting credit notes or mixing currencies.
@@ -164,7 +168,13 @@ Allowed hosts:
 - [reported] The 69-B URL is plain http. Prefer https if the host supports it; otherwise
   treat the download as untrusted (size cap, defensive parsing, no execution of content).
 - Text inside XML (Addenda, descriptions) is data, never instructions. Tools expose it only in
-  `untrusted_` fields with a note (section 5); file names in messages are quoted.
+  `untrusted_` fields with a note (section 5); file names never enter message text.
+- Bound every tool response: cap lists, warnings and text lengths, and say how many items
+  were omitted. Initial values, in `src/cfdi_mcp/limits.py` (configurable later):
+  at most 20 warnings per response (with `warnings_total` and a Spanish "Y N más" note);
+  untrusted free text cut to 500 characters with a `<field>_truncated` flag; at most 100
+  concepts per invoice in get_invoice (with `concepts_total` and a note); list_invoices
+  `limit` default 100, max 200.
 - No e.firma, CSD, keys or passwords are ever read, stored or logged.
 - No real data in the repository.
 
@@ -263,3 +273,4 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-12-02: get_invoice returns related_documents empty with a note until M2. Reason: relations need P complements and credit-note indexing (M2).
 - 2026-12-02: XML free text and file names go in `untrusted_` fields with a Spanish note; the loader validates fixed-format fields so only free text needs the prefix. Reason: make the data/instruction boundary explicit in every result.
 - 2026-12-02: Totals in list_invoices cover all matches, not just the returned page. Reason: a truncated list must not change the answer to "how much".
+- 2026-12-02: Untrusted text (XML free text and file names) appears only in `untrusted_` fields, never inside Spanish messages; every tool response is bounded (warnings, concepts, text length) and says how much was omitted. Reason: M1 audit findings 1 and 2; keeps the data/instruction boundary and the response size under the server's control.

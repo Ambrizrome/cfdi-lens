@@ -62,6 +62,8 @@ docs/PLAN.md section 14.
 - Never read, store or log e.firma, CSD, keys or passwords.
 - Network access only to the allowed hosts listed in PLAN.md section 7 (`ALLOWED_HOSTS`);
   tests never use the network.
+- Bound every tool response: cap lists, warnings and text lengths, and say how many items
+  were omitted.
 - 69-B results: include status, oficio, publication date and list cut-off date; distinguish
   the four statuses; always add the notice that the result is informative and needs
   accountant review. Never use evaluative labels. Details: PLAN.md section 9.
