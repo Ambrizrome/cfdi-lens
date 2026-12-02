@@ -3,6 +3,7 @@
 Malicious files are created here in tmp_path; they are never stored in data/synthetic/.
 """
 
+import os
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
@@ -289,6 +290,23 @@ def test_file_count_cap(data_dir, synthetic_dir):
         "02_issued_ppd.xml",
     ]
     assert codes(result.warnings) == ["too_many_files"]
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read any folder")
+def test_unreadable_subfolder_is_recorded(data_dir, good_xml):
+    locked = data_dir / "locked"
+    locked.mkdir()
+    (locked / "hidden.xml").write_bytes(good_xml)
+    (data_dir / "visible.xml").write_bytes(good_xml)
+    locked.chmod(0)
+    try:
+        result = load_invoices(data_dir)
+    finally:
+        locked.chmod(0o755)
+    assert [inv.source_file for inv in result.invoices] == ["visible.xml"]
+    assert codes(result.skipped) == ["unreadable_dir"]
+    assert result.skipped[0].path == "locked"
+    assert result.skipped[0].message.startswith("Se omitió la carpeta locked")
 
 
 def test_subfolders_are_read(data_dir, good_xml):

@@ -16,7 +16,7 @@ from __future__ import annotations
 import logging
 import os
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
@@ -62,7 +62,12 @@ def load_invoices(
     warnings: list[LoadIssue] = []
     kept_file_by_uuid: dict[str, str] = {}
 
-    for count, path in enumerate(_xml_candidates(root), start=1):
+    def skip_dir(error: OSError) -> None:
+        rel = Path(error.filename).relative_to(root).as_posix()
+        skipped.append(LoadIssue(rel, "unreadable_dir", load_message("unreadable_dir", path=rel)))
+        logger.warning("Skipped folder %s: unreadable_dir", rel)
+
+    for count, path in enumerate(_xml_candidates(root, skip_dir), start=1):
         if count > max_files:
             warnings.append(
                 LoadIssue("", "too_many_files", load_message("too_many_files", max_files=max_files))
@@ -93,9 +98,12 @@ def load_invoices(
     return LoadResult(tuple(invoices), tuple(skipped), tuple(warnings))
 
 
-def _xml_candidates(root: Path) -> Iterator[Path]:
-    """Yield *.xml paths under root in a stable order, without following directory links."""
-    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+def _xml_candidates(root: Path, onerror: Callable[[OSError], None]) -> Iterator[Path]:
+    """Yield *.xml paths under root in a stable order, without following directory links.
+
+    Folders that cannot be listed are reported through onerror and skipped.
+    """
+    for dirpath, dirnames, filenames in os.walk(root, onerror=onerror, followlinks=False):
         dirnames.sort()
         for name in sorted(filenames):
             if name.lower().endswith(".xml"):

@@ -9,6 +9,7 @@ LOAD_MESSAGES = {
         "Se omitió el archivo {path}: su ruta real queda fuera de la carpeta de facturas."
     ),
     "unreadable": "Se omitió el archivo {path}: no se pudo leer.",
+    "unreadable_dir": "Se omitió la carpeta {path}: no se pudo leer su contenido.",
     "too_large": (
         "Se omitió el archivo {path}: pesa más del límite permitido de {max_bytes} bytes."
     ),
