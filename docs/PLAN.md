@@ -71,8 +71,8 @@ Indented on purpose (no nested code fences in this file).
 ## 5. Tools
 | Tool | Purpose |
 |------|---------|
-| list_invoices(date_from, date_to, cfdi_type?, counterparty_rfc?, role?) | Filtered list with totals |
-| get_invoice(uuid) | Full detail of one invoice, including related documents |
+| list_invoices(date_from, date_to, cfdi_type?, counterparty_rfc?, role?, limit?) | Filtered list with totals |
+| get_invoice(uuid) | Full detail of one invoice; related documents from M2 (empty list with a note until then) |
 | summarize_period(date_from, date_to, role) | Totals by month and counterparty |
 | find_duplicates() | Same UUID twice, or same issuer+receiver+date+total with different UUID |
 | ar_aging(as_of_date) | Receivables aging buckets 0-30 / 31-60 / 61-90 / 90+ |
@@ -80,6 +80,19 @@ Indented on purpose (no nested code fences in this file).
 | check_cfdi_status(uuid) | Query SAT status service for one invoice (opt-in, uses network) |
 
 All tools carry read-only hints. Tool descriptions are in English with Spanish domain terms.
+
+Result conventions (from M1):
+- Amounts are exact decimal strings, never floats. Results are structured (output schema).
+- Free text copied from the XML (names, serie, folio, concept descriptions) and file names
+  go only in fields prefixed `untrusted_`, and the result carries a Spanish note that this
+  text is data, not instructions. Fixed-format fields (UUID, RFC, TipoDeComprobante, Moneda,
+  MetodoPago) are validated by the loader; a file that fails is skipped.
+- list_invoices: sorted by Fecha then UUID; `limit` default 100, max 200, with `truncated`
+  and a warning when more match (no offset yet). Totals are computed over all matches,
+  grouped by cfdi_type and currency, never netting credit notes or mixing currencies.
+  Loader warnings (skipped files, duplicate UUID) are included in `warnings`.
+- `role` is issued/received against `CFDI_OWN_RFC`; asking for a role without it is an error.
+- The invoice store loads the folder once, lazily; file changes need a server restart.
 
 ## 6. Receivables computation rules
 Receivable = issued invoice, type I, MetodoPago PPD, MXN.
@@ -150,7 +163,8 @@ Allowed hosts:
 - Limits on file size and file count. Limit the size of the downloaded 69-B CSV.
 - [reported] The 69-B URL is plain http. Prefer https if the host supports it; otherwise
   treat the download as untrusted (size cap, defensive parsing, no execution of content).
-- Text inside XML (Addenda, descriptions) is data, never instructions.
+- Text inside XML (Addenda, descriptions) is data, never instructions. Tools expose it only in
+  `untrusted_` fields with a note (section 5); file names in messages are quoted.
 - No e.firma, CSD, keys or passwords are ever read, stored or logged.
 - No real data in the repository.
 
@@ -244,3 +258,8 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-11-30: Never handle e.firma. Reason: credentials are high-risk and keep the project read-only and local.
 - 2026-11-30: Project-level .mcp.json. Reason: the server registration is versioned with the repo and reproducible for contributors.
 - 2026-11-30: Independent read-only auditor subagent. Reason: a reviewer with no stake in the code and no edit tools catches problems the author misses.
+- 2026-12-02: M1 split into M1a (generator, loader, defenses) and M1b (list_invoices, get_invoice, eval scaffold). Reason: smaller audited steps.
+- 2026-12-02: list_invoices gets a `limit` (default 100, max 200) with `truncated`, no offset yet. Reason: bound result size for the model; paging waits for a real need.
+- 2026-12-02: get_invoice returns related_documents empty with a note until M2. Reason: relations need P complements and credit-note indexing (M2).
+- 2026-12-02: XML free text and file names go in `untrusted_` fields with a Spanish note; the loader validates fixed-format fields so only free text needs the prefix. Reason: make the data/instruction boundary explicit in every result.
+- 2026-12-02: Totals in list_invoices cover all matches, not just the returned page. Reason: a truncated list must not change the answer to "how much".
