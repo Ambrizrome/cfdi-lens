@@ -1,0 +1,53 @@
+"""Server settings read from environment variables.
+
+CFDI_DATA_DIR        folder with the CFDI XML files (required)
+CFDI_OWN_RFC         RFC of the user's own company, used to tell issued from received invoices
+CFDI_MAX_FILE_BYTES  per-file size cap (default 5 MB)
+CFDI_MAX_FILES       cap on the number of XML files read (default 10,000)
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+DEFAULT_MAX_FILE_BYTES = 5 * 1024 * 1024
+DEFAULT_MAX_FILES = 10_000
+
+
+@dataclass(frozen=True)
+class Settings:
+    data_dir: Path
+    own_rfc: str | None
+    max_file_bytes: int = DEFAULT_MAX_FILE_BYTES
+    max_files: int = DEFAULT_MAX_FILES
+
+
+def _positive_int(env: Mapping[str, str], name: str, default: int) -> int:
+    raw = env.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        raise ValueError(f"{name} must be a positive integer, got {raw!r}") from None
+    if value <= 0:
+        raise ValueError(f"{name} must be a positive integer, got {raw!r}")
+    return value
+
+
+def settings_from_env(env: Mapping[str, str] | None = None) -> Settings:
+    """Build Settings from environment variables (os.environ by default)."""
+    env = os.environ if env is None else env
+    data_dir = env.get("CFDI_DATA_DIR", "").strip()
+    if not data_dir:
+        raise ValueError("CFDI_DATA_DIR is not set")
+    own_rfc = env.get("CFDI_OWN_RFC", "").strip().upper() or None
+    return Settings(
+        data_dir=Path(data_dir),
+        own_rfc=own_rfc,
+        max_file_bytes=_positive_int(env, "CFDI_MAX_FILE_BYTES", DEFAULT_MAX_FILE_BYTES),
+        max_files=_positive_int(env, "CFDI_MAX_FILES", DEFAULT_MAX_FILES),
+    )

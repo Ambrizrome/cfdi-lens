@@ -1,0 +1,40 @@
+"""Settings from environment variables."""
+
+from pathlib import Path
+
+import pytest
+
+from cfdi_mcp.config import DEFAULT_MAX_FILE_BYTES, DEFAULT_MAX_FILES, settings_from_env
+
+
+def test_defaults():
+    settings = settings_from_env({"CFDI_DATA_DIR": "data/synthetic"})
+    assert settings.data_dir == Path("data/synthetic")
+    assert settings.own_rfc is None
+    assert settings.max_file_bytes == DEFAULT_MAX_FILE_BYTES == 5 * 1024 * 1024
+    assert settings.max_files == DEFAULT_MAX_FILES == 10_000
+
+
+def test_all_values():
+    settings = settings_from_env(
+        {
+            "CFDI_DATA_DIR": "/tmp/x",
+            "CFDI_OWN_RFC": " eku9003173c9 ",
+            "CFDI_MAX_FILE_BYTES": "1024",
+            "CFDI_MAX_FILES": "3",
+        }
+    )
+    assert settings.own_rfc == "EKU9003173C9"
+    assert settings.max_file_bytes == 1024
+    assert settings.max_files == 3
+
+
+def test_data_dir_is_required():
+    with pytest.raises(ValueError, match="CFDI_DATA_DIR"):
+        settings_from_env({})
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "abc"])
+def test_limits_must_be_positive_integers(value):
+    with pytest.raises(ValueError, match="CFDI_MAX_FILES"):
+        settings_from_env({"CFDI_DATA_DIR": "d", "CFDI_MAX_FILES": value})
