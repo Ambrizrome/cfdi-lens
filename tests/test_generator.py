@@ -1,6 +1,9 @@
 """The synthetic generator is deterministic and the committed data matches it."""
 
+import ast
 from decimal import Decimal
+
+from conftest import REPO_ROOT
 
 
 def test_generator_reproduces_committed_files(generator, synthetic_dir, tmp_path):
@@ -20,7 +23,27 @@ def test_expected_totals_are_consistent(expected):
 
 
 def test_generated_data_uses_only_fake_or_test_rfcs(expected):
-    allowed = {"EKU9003173C9", "XAXX010101000", "AAA010101AAA", "BBB010101BBB", "CCC010101CCC"}
+    fake = {f"{c * 3}010101{c * 3}" for c in "ABCDEFGH"}
+    allowed = {"EKU9003173C9", "XAXX010101000"} | fake
     for entry in expected["invoices"].values():
         assert entry["issuer_rfc"] in allowed
         assert entry["receiver_rfc"] in allowed
+
+
+def test_generator_is_independent_of_the_code_under_test():
+    """The ground truth must not be computed with cfdi_mcp code."""
+    tree = ast.parse((REPO_ROOT / "scripts" / "generate_synthetic.py").read_text(encoding="utf-8"))
+    imported = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            imported.add(node.module or "")
+    assert not any(name.split(".")[0] == "cfdi_mcp" for name in imported), imported
+    assert not any(name.split(".")[0] == "satcfdi" for name in imported), imported
+
+
+def test_receivables_truth_has_both_cut_off_dates(expected):
+    receivables = expected["receivables"]
+    assert receivables["as_of_dates"] == ["2026-04-30", "2026-06-30"]
+    assert set(receivables["results"]) == set(receivables["as_of_dates"])

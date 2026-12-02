@@ -65,6 +65,34 @@ def test_invoice_fields_match_expected(result, expected):
         assert list(inv.concept_descriptions) == exp["concept_descriptions"]
 
 
+def test_relations_and_payments_match_expected(result, expected):
+    for inv in result.invoices:
+        exp = expected["invoices"][inv.uuid]
+        assert [
+            {"relation_type": r.relation_type, "uuids": list(r.uuids)} for r in inv.relations
+        ] == exp["relations"], inv.uuid
+        assert [
+            {
+                "date": p.date.isoformat(),
+                "currency": p.currency,
+                "amount": str(p.amount),
+                "documents": [
+                    {
+                        "document_uuid": d.document_uuid,
+                        "currency": d.currency,
+                        "exchange_rate": str(d.exchange_rate),
+                        "installment": d.installment,
+                        "previous_balance": str(d.previous_balance),
+                        "amount_paid": str(d.amount_paid),
+                        "remaining_balance": str(d.remaining_balance),
+                    }
+                    for d in p.documents
+                ],
+            }
+            for p in inv.payments
+        ] == exp["payments"], inv.uuid
+
+
 def test_money_is_decimal(result):
     for inv in result.invoices:
         assert isinstance(inv.subtotal, Decimal)
@@ -74,7 +102,13 @@ def test_money_is_decimal(result):
 def test_scenarios(result, expected):
     by_uuid = {inv.uuid: inv for inv in result.invoices}
     own = expected["own_rfc"]
-    scenario = {key: by_uuid[uuid] for key, uuid in expected["scenarios"].items()}
+    missing = expected["scenarios"]["missing_invoice"]  # referenced by a payment, no file
+    assert missing not in by_uuid
+    scenario = {
+        key: by_uuid[uuid] for key, uuid in expected["scenarios"].items() if uuid != missing
+    }
+    assert scenario["usd_invoice"].currency == "USD"
+    assert scenario["payment_one_to_many"].currency == "XXX"
     assert scenario["issued_pue"].issuer.rfc == own
     assert scenario["issued_pue"].payment_method == "PUE"
     assert scenario["issued_ppd"].issuer.rfc == own

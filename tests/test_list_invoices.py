@@ -90,11 +90,19 @@ async def test_date_filter_is_inclusive(synthetic_env, expected):
     assert data["invoices"] == [] and data["totals"] == []
 
 
+def expected_order(expected, cfdi_type: str) -> list[str]:
+    entries = [
+        (e["date"], u) for u, e in expected["invoices"].items() if e["cfdi_type"] == cfdi_type
+    ]
+    return [u for _, u in sorted(entries)]
+
+
 async def test_type_filter(synthetic_env, expected):
-    data = await call(**ALL, cfdi_type="E")
-    assert uuids(data) == [expected["scenarios"]["credit_note"]]
-    data = await call(**ALL, cfdi_type="P")
-    assert data["invoices"] == []
+    for cfdi_type in ("E", "P"):
+        data = await call(**ALL, cfdi_type=cfdi_type)
+        assert uuids(data) == expected_order(expected, cfdi_type)
+        assert data["invoices"], cfdi_type
+    assert expected["scenarios"]["credit_note"] in uuids(await call(**ALL, cfdi_type="E"))
 
 
 async def test_role_filter(synthetic_env, expected):
@@ -153,13 +161,35 @@ async def test_totals_by_type_and_currency_without_netting(synthetic_env, expect
     assert "no se restan" in data["totals_note"]
 
 
-async def test_totals_sum_every_type_i_invoice(synthetic_env, expected):
+async def test_totals_sum_every_type_i_invoice_per_currency(synthetic_env, expected):
     data = await call(**ALL, cfdi_type="I")
-    (row,) = data["totals"]
-    type_i = [e for e in expected["invoices"].values() if e["cfdi_type"] == "I"]
-    assert row["count"] == len(type_i)
-    assert row["total"] == str(sum(Decimal(e["total"]) for e in type_i))
-    assert row["total"] == "46400.00"
+    assert [(row["cfdi_type"], row["currency"]) for row in data["totals"]] == [
+        ("I", "MXN"),
+        ("I", "USD"),
+    ]
+    for row in data["totals"]:
+        type_i = [
+            e
+            for e in expected["invoices"].values()
+            if e["cfdi_type"] == "I" and e["currency"] == row["currency"]
+        ]
+        assert row["count"] == len(type_i)
+        assert Decimal(row["total"]) == sum(Decimal(e["total"]) for e in type_i)
+    usd = next(row for row in data["totals"] if row["currency"] == "USD")
+    assert usd["total"] == "1160.00"  # never added to the MXN total
+
+
+async def test_payment_vouchers_are_listed_with_currency_xxx(synthetic_env, expected):
+    data = await call(**ALL, cfdi_type="P")
+    assert data["totals"] == [
+        {
+            "cfdi_type": "P",
+            "currency": "XXX",
+            "count": len(expected_order(expected, "P")),
+            "subtotal": "0",
+            "total": "0",
+        }
+    ]
 
 
 async def test_limit_and_truncated(synthetic_env, expected):
@@ -168,7 +198,7 @@ async def test_limit_and_truncated(synthetic_env, expected):
     assert data["total_matches"] == expected["invoice_count"]
     assert data["truncated"] is True
     assert data["warnings"][0]["code"] == "truncated"
-    assert "Se muestran 2 de 5" in data["warnings"][0]["message"]
+    assert f"Se muestran 2 de {expected['invoice_count']}" in data["warnings"][0]["message"]
     full = await call(**ALL)
     assert data["totals"] == full["totals"]  # totals cover all matches, not just the page
 
