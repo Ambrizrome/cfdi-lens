@@ -1,0 +1,104 @@
+"""Tool-level evals: call the expected tools and check the facts in their output.
+
+No model, no API key, no network. For every case in evals/cases.json this runner calls
+each expected tool through the in-memory MCP client against data/synthetic, joins the
+outputs as text, and checks must_contain / must_not_contain.
+
+Usage:
+    .venv/bin/python evals/run_tool_evals.py [CASES_JSON]
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from mcp import Client
+
+from cfdi_mcp.server import mcp
+from cfdi_mcp.store import reset_store
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_CASES = REPO_ROOT / "evals" / "cases.json"
+SYNTHETIC_DIR = REPO_ROOT / "data" / "synthetic"
+
+
+@dataclass
+class CaseResult:
+    case_id: str
+    failures: list[str] = field(default_factory=list)
+
+    @property
+    def passed(self) -> bool:
+        return not self.failures
+
+
+@contextmanager
+def synthetic_environment() -> Iterator[None]:
+    """Point the server at the synthetic data, then restore the previous environment."""
+    own_rfc = json.loads((SYNTHETIC_DIR / "expected.json").read_text(encoding="utf-8"))["own_rfc"]
+    wanted = {"CFDI_DATA_DIR": str(SYNTHETIC_DIR), "CFDI_OWN_RFC": own_rfc}
+    previous = {name: os.environ.get(name) for name in wanted}
+    os.environ.update(wanted)
+    reset_store()
+    try:
+        yield
+    finally:
+        for name, value in previous.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+        reset_store()
+
+
+def output_text(result) -> str:
+    """One tool result as text: structured JSON, or the error message prefixed ERROR."""
+    if result.is_error:
+        return "ERROR: " + " ".join(block.text for block in result.content)
+    return json.dumps(result.structured_content, ensure_ascii=False)
+
+
+async def run_case(client: Client, case: dict) -> CaseResult:
+    outcome = CaseResult(case["id"])
+    texts = []
+    for call in case["expected_tool_calls"]:
+        result = await client.call_tool(call["tool"], call["arguments"])
+        texts.append(output_text(result))
+    text = "\n".join(texts)
+    for fact in case["must_contain"]:
+        if fact not in text:
+            outcome.failures.append(f"missing: {fact}")
+    for fact in case["must_not_contain"]:
+        if fact in text:
+            outcome.failures.append(f"must not contain: {fact}")
+    return outcome
+
+
+async def run_cases(cases_path: Path = DEFAULT_CASES) -> list[CaseResult]:
+    cases = json.loads(cases_path.read_text(encoding="utf-8"))["cases"]
+    with synthetic_environment():
+        async with Client(mcp) as client:
+            return [await run_case(client, case) for case in cases]
+
+
+def main(argv: list[str]) -> int:
+    cases_path = Path(argv[1]) if len(argv) > 1 else DEFAULT_CASES
+    results = asyncio.run(run_cases(cases_path))
+    for outcome in results:
+        print(f"{'PASS' if outcome.passed else 'FAIL'}  {outcome.case_id}")
+        for failure in outcome.failures:
+            print(f"      {failure}")
+    passed = sum(outcome.passed for outcome in results)
+    print(f"{passed}/{len(results)} cases passed")
+    return 0 if passed == len(results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
