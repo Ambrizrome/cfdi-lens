@@ -97,3 +97,67 @@ TOOL_MESSAGES = {
 def tool_message(code: str, **values: object) -> str:
     """Return the Spanish message for a tool error, warning or note code."""
     return TOOL_MESSAGES[code].format(**values)
+
+
+# Receivables (cuentas por cobrar). Fixed text with no placeholders: the invoice concerned
+# goes in the warning's uuid field and the CFDI that caused it in related_uuid (both are
+# validated UUIDs). Never use evaluative words such as "impaga" or "moroso".
+RECEIVABLES_MESSAGES = {
+    "missing_payment_method": (
+        "La factura de ingreso indicada en uuid no tiene MetodoPago (PUE o PPD); no se incluyó "
+        "en las cuentas por cobrar."
+    ),
+    "non_mxn_invoice": (
+        "La factura PPD indicada en uuid está en una moneda distinta de MXN. Por ahora solo se "
+        "calculan saldos en MXN, así que no se incluyó en las cuentas por cobrar."
+    ),
+    "payment_not_mxn": (
+        "El complemento de pago indicado en related_uuid registra un pago a la factura indicada "
+        "en uuid en una moneda distinta de MXN (MonedaDR); no se descontó de su saldo."
+    ),
+    "credit_note_not_mxn": (
+        "La nota de crédito indicada en related_uuid está en una moneda distinta de MXN; no se "
+        "descontó del saldo de la factura indicada en uuid."
+    ),
+    "ambiguous_credit_note": (
+        "La nota de crédito indicada en uuid se relaciona (TipoRelacion 01 o 07) con varias "
+        "facturas y el CFDI no indica cuánto corresponde a cada una; no se descontó de ningún "
+        "saldo. Revísala con tu contador."
+    ),
+    "orphan_payment": (
+        "El complemento de pago indicado en related_uuid registra un pago a la factura indicada "
+        "en uuid, que no está en la carpeta cargada; ese pago no se aplicó a ningún saldo."
+    ),
+    "balance_mismatch": (
+        "El saldo calculado de la factura indicada en uuid no coincide con el último saldo "
+        "insoluto (ImpSaldoInsoluto) que reporta su complemento de pago. Revisa los pagos y "
+        "las notas de crédito de esa factura."
+    ),
+    "credit_balance": (
+        "La factura indicada en uuid tiene saldo negativo: lo pagado y acreditado supera su "
+        "total. Se muestra tal cual, sin ajustarlo a cero."
+    ),
+    "substituted_invoice": (
+        "La factura indicada en uuid fue sustituida (TipoRelacion 04) por el CFDI indicado en "
+        "related_uuid; su saldo pudo haberse trasladado a ese otro UUID. Se muestran ambas tal "
+        "cual."
+    ),
+    "cancellation_not_verified": (
+        "No se verificó ante el SAT si alguna de estas facturas, pagos o notas de crédito está "
+        "cancelada; un comprobante cancelado puede estar afectando estos saldos."
+    ),
+    "criteria_note": (
+        "Criterios de cálculo, pendientes de validar por un contador: se toman las facturas de "
+        "ingreso PPD en MXN emitidas por la empresa con fecha hasta la fecha de corte; a su "
+        "total se restan los pagos de los complementos con fecha de pago hasta esa fecha y las "
+        "notas de crédito (TipoRelacion 01 o 07) que relacionan solo esa factura. La antigüedad "
+        "se cuenta en días desde la fecha de emisión, no desde un vencimiento. Las facturas PUE "
+        "se consideran pagadas y solo se cuentan. Valida estos resultados con tu contador antes "
+        "de tomar decisiones."
+    ),
+}
+
+
+def receivables_message(code: str) -> str:
+    """Return the fixed Spanish text for a receivables warning or note code."""
+    return RECEIVABLES_MESSAGES[code]

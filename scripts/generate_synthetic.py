@@ -858,7 +858,7 @@ def receivables_at(as_of: str, uuids: dict[str, str]) -> dict:
         substituted = any(
             relation == "04" and spec.key in keys
             for other in SPECS
-            if other.issuer is OWN and on_or_before(other.date)
+            if on_or_before(other.date)
             for relation, keys in other.relations
         )
         items[uuids[spec.key]] = {
