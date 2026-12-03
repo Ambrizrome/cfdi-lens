@@ -96,6 +96,20 @@ TOOL_MESSAGES = {
         "Y {omitted} filas más que no se muestran. invoice_count sí cuenta todas las "
         "facturas del periodo."
     ),
+    "duplicate_groups_omitted": "Y {omitted} grupos más que no se muestran.",
+    "group_members_omitted": "Y {omitted} elementos más de este grupo que no se muestran.",
+    "same_uuid_note": (
+        "Cada grupo de same_uuid es un mismo UUID (folio fiscal) en varios archivos. El "
+        "servidor usa solo el archivo marcado con loaded = true; los demás no se leen ni se "
+        "suman."
+    ),
+    "same_data_note": (
+        "Cada grupo de same_data son CFDI con UUID distinto y el mismo emisor, receptor, día "
+        "de emisión, tipo de comprobante, moneda y total. Es una coincidencia de datos, no "
+        "prueba de duplicado: dos operaciones reales pueden coincidir. No se comparan los "
+        "complementos de pago (tipo P), porque su total siempre es 0. Revisa cada grupo con "
+        "tu contador antes de tomar decisiones."
+    ),
     "payment_vouchers_note": (
         "Los complementos de pago (tipo P) solo se cuentan: su moneda es XXX y su total es 0 "
         "por definición, así que subtotal y total van vacíos y no representan dinero. Los "

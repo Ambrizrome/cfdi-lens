@@ -14,3 +14,5 @@ MAX_ORPHAN_PAYMENTS = 50  # ar_aging payments to a UUID with no file
 MAX_AMBIGUOUS_CREDIT_NOTES = 50  # ar_aging credit notes not applied for relating several
 MAX_SKIPPED_FILES = 20  # files the loader did not load, listed next to a computed result
 MAX_SUMMARY_ROWS = 100  # summarize_period, per list (by month, by counterparty, totals)
+MAX_DUPLICATE_GROUPS = 50  # find_duplicates, per rule
+MAX_DUPLICATE_GROUP_MEMBERS = 20  # find_duplicates, files or UUIDs listed per group

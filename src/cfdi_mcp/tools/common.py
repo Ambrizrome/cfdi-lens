@@ -138,6 +138,14 @@ def load_warnings(result: LoadResult) -> list[WarningOut]:
     return [warning_out(issue) for issue in (*result.skipped, *result.warnings)]
 
 
+def files_not_loaded(result: LoadResult) -> list[LoadIssue]:
+    """Loader issues for files whose content is missing from the loaded invoices.
+
+    A duplicate UUID is left out: the first copy was loaded, so its content is counted.
+    """
+    return [i for i in (*result.skipped, *result.warnings) if i.code != "duplicate_uuid"]
+
+
 def cap_list(items: Sequence[T], cap: int, note_code: str) -> tuple[list[T], int, str | None]:
     """Keep the first cap items; return (shown, total, Spanish "Y N ... más" note or None)."""
     total = len(items)

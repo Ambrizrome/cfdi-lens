@@ -17,7 +17,6 @@ from cfdi_mcp.limits import (
     MAX_SKIPPED_FILES,
 )
 from cfdi_mcp.messages import receivables_message
-from cfdi_mcp.models import LoadIssue, LoadResult
 from cfdi_mcp.receivables import (
     OrphanPayment,
     Receivable,
@@ -29,6 +28,7 @@ from cfdi_mcp.tools.common import (
     cap_list,
     cap_warnings,
     clip,
+    files_not_loaded,
     money,
     open_store,
     parse_date,
@@ -107,14 +107,6 @@ class ArAgingResult(BaseModel):
     pue_note: str
     aging_basis_note: str
     untrusted_text_note: str
-
-
-def files_not_loaded(result: LoadResult) -> list[LoadIssue]:
-    """Loader issues for files whose content is missing from the loaded invoices.
-
-    A duplicate UUID is left out: the first copy was loaded, so its amounts are counted.
-    """
-    return [i for i in (*result.skipped, *result.warnings) if i.code != "duplicate_uuid"]
 
 
 def _row(item: Receivable) -> AgingRowOut:
