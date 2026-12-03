@@ -130,8 +130,8 @@
       "must_contain": [
         "\"cfdi_type\": \"E\"",
         "\"total\": \"2320.00\"",
-        "\"related_documents\": []",
-        "todavía no se calculan"
+        "\"kind\": \"cfdi_relacionado\", \"uuid\": \"F41FCB28-E1EC-4229-9AA5-148C01A8C3F5\", \"relation_type\": \"01\"",
+        "no indica si un pago o una nota de crédito se aplicó"
       ],
       "must_not_contain": []
     }

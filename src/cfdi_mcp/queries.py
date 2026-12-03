@@ -9,7 +9,7 @@ from decimal import Decimal
 from types import MappingProxyType
 from typing import Literal
 
-from cfdi_mcp.models import Invoice
+from cfdi_mcp.models import Invoice, PaidDocument, Payment
 
 Role = Literal["issued", "received"]
 CfdiType = Literal["I", "E", "P"]
@@ -148,3 +148,40 @@ def summarize_period(
         totals=_period_rows(matches, lambda inv: ""),
         counterparty_names=MappingProxyType(names),
     )
+
+
+@dataclass(frozen=True)
+class Link:
+    """One relation between two CFDI, as written in the XML. Descriptive only.
+
+    kind cfdi_relacionado: a CfdiRelacionados entry (relation_type is the TipoRelacion).
+    kind docto_relacionado: a Pagos 2.0 DoctoRelacionado (payment and document are set).
+    """
+
+    kind: Literal["cfdi_relacionado", "docto_relacionado"]
+    source: Invoice  # the CFDI that holds the relation
+    target_uuid: str  # the UUID it names (CfdiRelacionado UUID or IdDocumento)
+    relation_type: str | None = None
+    payment: Payment | None = None
+    document: PaidDocument | None = None
+
+
+def links_from(invoice: Invoice) -> list[Link]:
+    """What this CFDI relates, in document order: CfdiRelacionados, then DoctoRelacionado."""
+    links = [
+        Link("cfdi_relacionado", invoice, uuid, relation_type=relation.relation_type)
+        for relation in invoice.relations
+        for uuid in relation.uuids
+    ]
+    links += [
+        Link("docto_relacionado", invoice, doc.document_uuid, payment=payment, document=doc)
+        for payment in invoice.payments
+        for doc in payment.documents
+    ]
+    return links
+
+
+def links_to(invoices: Iterable[Invoice], uuid: str) -> list[Link]:
+    """Every relation in the loaded CFDI that names uuid, by the source's date, then UUID."""
+    ordered = sorted(invoices, key=lambda inv: (inv.date, inv.uuid))
+    return [link for inv in ordered for link in links_from(inv) if link.target_uuid == uuid]

@@ -122,10 +122,13 @@ TOOL_MESSAGES = {
     "invoice_not_found": (
         "No existe ninguna factura con el UUID {uuid} en la carpeta de facturas cargada."
     ),
-    "related_documents_pending": (
-        "Los documentos relacionados (pagos, notas de crédito y sustituciones) todavía no se "
-        "calculan; esta lista está vacía por ahora y no significa que no existan."
+    "related_documents_note": (
+        "relates_to lista lo que este CFDI relaciona (CfdiRelacionados y, en un complemento de "
+        "pago, sus documentos pagados) y related_by lista los CFDI de la carpeta cargada que "
+        "relacionan este UUID. Es una descripción de lo que dicen los XML: no indica si un pago "
+        "o una nota de crédito se aplicó a un saldo. Para saldos usa ar_aging."
     ),
+    "related_documents_omitted": "Y {omitted} documentos relacionados más que no se muestran.",
 }
 
 
