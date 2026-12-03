@@ -166,6 +166,28 @@ RECEIVABLES_MESSAGES = {
         "muestra si el dinero realmente se cobró y este servidor no tiene datos bancarios. "
         "Valida estos resultados con tu contador antes de tomar decisiones."
     ),
+    # ar_aging notes.
+    "aging_basis_note": (
+        "La antigüedad (age_days) se cuenta en días desde la fecha de emisión de cada factura, "
+        "no desde un vencimiento: no son días vencidos. El CFDI no trae fecha de vencimiento y "
+        "las condiciones de pago son texto libre, así que no se usan."
+    ),
+    "pue_note": (
+        "Las facturas PUE se muestran como liquidadas al emitirse, bajo la opción PUE, y no "
+        "entran en estos saldos; solo se cuentan. El XML no puede mostrar si el dinero realmente "
+        "se cobró y este servidor no tiene datos bancarios. El SAT indica que, si el pago de una "
+        "factura PUE no llega en el mes de su emisión, el CFDI debe cancelarse y reexpedirse "
+        "como PPD."
+    ),
+    "skipped_files_note": (
+        "Algunos archivos de la carpeta no se cargaron (ver skipped_files). Si entre ellos hay "
+        "complementos de pago, notas de crédito o facturas, sus importes no están en estos "
+        "saldos, que pueden estar incompletos."
+    ),
+    "capped_lists_note": (
+        "Algunas listas de este resultado se recortaron por tope. Los conteos, las bandas y los "
+        "totales sí incluyen todos los elementos."
+    ),
 }
 
 

@@ -2,6 +2,8 @@
 
 from string import Formatter
 
+import pytest
+
 from cfdi_mcp.messages import LOAD_MESSAGES, RECEIVABLES_MESSAGES, TOOL_MESSAGES
 
 # date_from/date_to are echoed only after passing the YYYY-MM-DD check; uuid only after the
@@ -38,9 +40,15 @@ def test_receivables_messages_are_fixed_text():
         assert fields(template) == set(), code
 
 
+@pytest.mark.parametrize("code", ["criteria_note", "pue_note"])
+def test_notes_never_say_that_pue_invoices_were_paid_or_collected(code):
+    lowered = RECEIVABLES_MESSAGES[code].lower()
+    for stem in ("pagad", "cobrad"):
+        assert stem not in lowered, (code, stem)
+
+
 def test_criteria_note_does_not_claim_that_pue_invoices_were_collected():
     note = RECEIVABLES_MESSAGES["criteria_note"]
-    assert "pagadas" not in note
     assert "liquidadas al emitirse, por la opción PUE" in note
     assert "el XML no muestra si el dinero realmente se cobró" in note
 
@@ -62,3 +70,22 @@ def test_receivables_messages_avoid_evaluative_labels():
         lowered = text.lower()
         for word in ("impag", "moros", "incobrable", "deudor"):
             assert word not in lowered, (code, word)
+
+
+def test_aging_basis_note_says_days_since_issue_not_overdue_days():
+    note = RECEIVABLES_MESSAGES["aging_basis_note"]
+    assert "días desde la fecha de emisión" in note
+    assert "no desde un vencimiento: no son días vencidos" in note
+
+
+def test_pue_note_states_settled_at_issuance_and_the_sat_reissue_rule():
+    note = RECEIVABLES_MESSAGES["pue_note"]
+    assert "liquidadas al emitirse, bajo la opción PUE" in note
+    assert "no puede mostrar si el dinero realmente se cobró" in note
+    assert "no tiene datos bancarios" in note
+    assert "debe cancelarse y reexpedirse como PPD" in note
+
+
+def test_skipped_and_capped_notes_say_what_the_totals_cover():
+    assert "pueden estar incompletos" in RECEIVABLES_MESSAGES["skipped_files_note"]
+    assert "sí incluyen todos los elementos" in RECEIVABLES_MESSAGES["capped_lists_note"]
