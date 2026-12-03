@@ -92,6 +92,15 @@ TOOL_MESSAGES = {
         "Y {omitted} notas de crédito más que relacionan varias facturas, que no se muestran."
     ),
     "skipped_files_omitted": "Y {omitted} archivos omitidos más que no se muestran.",
+    "summary_rows_omitted": (
+        "Y {omitted} filas más que no se muestran. invoice_count sí cuenta todas las "
+        "facturas del periodo."
+    ),
+    "payment_vouchers_note": (
+        "Los complementos de pago (tipo P) solo se cuentan: su moneda es XXX y su total es 0 "
+        "por definición, así que subtotal y total van vacíos y no representan dinero. Los "
+        "importes pagados se consultan con ar_aging o get_invoice."
+    ),
     "invalid_uuid": (
         "El UUID indicado no tiene un formato válido. Debe verse así: "
         "6F9619FF-8B86-D011-B42D-00C04FC964FF."

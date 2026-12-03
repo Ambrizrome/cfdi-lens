@@ -13,3 +13,4 @@ MAX_AGING_ROWS = 200  # ar_aging invoice rows; totals and bands still cover ever
 MAX_ORPHAN_PAYMENTS = 50  # ar_aging payments to a UUID with no file
 MAX_AMBIGUOUS_CREDIT_NOTES = 50  # ar_aging credit notes not applied for relating several
 MAX_SKIPPED_FILES = 20  # files the loader did not load, listed next to a computed result
+MAX_SUMMARY_ROWS = 100  # summarize_period, per list (by month, by counterparty, totals)
