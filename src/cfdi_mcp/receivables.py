@@ -146,11 +146,12 @@ def compute_receivables(
     receivable_uuids = {inv.uuid for inv in receivables}
 
     # 2. Payments, indexed by DoctoRelacionado.IdDocumento (never by the P header). Only
-    # FechaPago counts, not the voucher's own Fecha.
+    # FechaPago counts, not the voucher's own Fecha. Only P vouchers issued by own_rfc count:
+    # one issued by anyone else is ignored, with no warning.
     applied: dict[str, list[PaidDocument]] = {}
     orphans: list[OrphanPayment] = []
     for voucher in ordered:
-        if voucher.cfdi_type != "P":
+        if voucher.cfdi_type != "P" or voucher.issuer.rfc != own_rfc:
             continue
         for payment in voucher.payments:
             if not _on_or_before(payment.date, as_of):
@@ -162,17 +163,18 @@ def compute_receivables(
                         applied.setdefault(target, []).append(doc)
                     else:
                         warnings.append(_warning("payment_not_mxn", target, voucher.uuid))
-                elif target not in loaded and voucher.issuer.rfc == own_rfc:
+                elif target not in loaded:
                     orphans.append(
                         OrphanPayment(target, voucher.uuid, doc.currency, doc.amount_paid)
                     )
                     warnings.append(_warning("orphan_payment", target, voucher.uuid))
 
-    # 3. Credit notes (type E, relation 01 or 07) that relate ONLY one receivable.
+    # 3. Credit notes (type E, relation 01 or 07) issued by own_rfc that relate ONLY one
+    # receivable. A credit note issued by anyone else is ignored, with no warning.
     credited: dict[str, Decimal] = {}
     ambiguous: list[str] = []
     for note in current:
-        if note.cfdi_type != "E":
+        if note.cfdi_type != "E" or note.issuer.rfc != own_rfc:
             continue
         targets = {
             uuid

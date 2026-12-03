@@ -86,7 +86,14 @@ def voucher(n: int, payment_day: str, *docs: PaidDocument, day: str | None = Non
     )
 
 
-def note(n: int, day: str, total: str, *relations: tuple[str, tuple[int, ...]], currency="MXN"):
+def note(
+    n: int,
+    day: str,
+    total: str,
+    *relations: tuple[str, tuple[int, ...]],
+    currency="MXN",
+    issuer=OWN,
+):
     return cfdi(
         n,
         day,
@@ -94,6 +101,8 @@ def note(n: int, day: str, total: str, *relations: tuple[str, tuple[int, ...]], 
         total=total,
         method="PUE",
         currency=currency,
+        issuer=issuer,
+        receiver=CLIENT if issuer == OWN else OWN,
         relations=tuple(
             Relation(rel, tuple(uid(t) for t in targets)) for rel, targets in relations
         ),
@@ -346,6 +355,49 @@ def test_orphan_payment_is_counted_not_applied():
 def test_received_payment_vouchers_are_not_orphans_of_receivables():
     rep = report(voucher(2, "2026-04-12", paid(9, "10.00", 1, "10.00", "0.00"), issuer=CLIENT))
     assert rep.orphan_payments == ()
+
+
+def test_third_party_payment_naming_an_own_invoice_is_ignored():
+    rep = report(
+        cfdi(1, "2026-03-16", total="500.00"),
+        voucher(
+            2,
+            "2026-04-12",
+            paid(1, "500.00", 1, "500.00", "0.00"),
+            paid(9, "10.00", 1, "10.00", "0.00"),  # a UUID with no file: not an orphan either
+            paid(1, "5.00", 2, "0.00", "0.00", currency="USD"),  # no payment_not_mxn either
+            issuer=CLIENT,
+        ),
+    )
+    ignored = item(rep, 1)
+    assert (ignored.paid, ignored.balance) == (Decimal(0), Decimal("500.00"))
+    assert ignored.status == "no_payment_registered"
+    assert ignored.payments_applied == 0 and ignored.reported_balance is None
+    assert rep.orphan_payments == ()
+    assert codes(rep) == [("cancellation_not_verified", None, None)]
+
+
+def test_third_party_credit_note_naming_an_own_invoice_is_ignored():
+    rep = report(
+        cfdi(1, "2026-03-16", total="500.00"),
+        cfdi(2, "2026-03-17", total="700.00"),
+        note(3, "2026-04-01", "100.00", ("01", (1,)), issuer=CLIENT),
+        note(4, "2026-04-01", "100.00", ("01", (1, 2)), issuer=CLIENT),  # not ambiguous
+        note(5, "2026-04-01", "10.00", ("07", (2,)), currency="USD", issuer=CLIENT),
+    )
+    assert item(rep, 1).credited == item(rep, 2).credited == Decimal(0)
+    assert item(rep, 1).balance == Decimal("500.00")
+    assert rep.ambiguous_credit_notes == ()
+    assert codes(rep) == [("cancellation_not_verified", None, None)]
+
+
+def test_own_credit_note_is_still_applied_next_to_a_third_party_one():
+    rep = report(
+        cfdi(1, "2026-03-16", total="500.00"),
+        note(2, "2026-04-01", "100.00", ("01", (1,))),
+        note(3, "2026-04-01", "100.00", ("01", (1,)), issuer=CLIENT),
+    )
+    assert (item(rep, 1).credited, item(rep, 1).balance) == (Decimal("100.00"), Decimal("400.00"))
 
 
 def test_payment_to_a_loaded_non_receivable_is_not_an_orphan():
