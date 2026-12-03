@@ -80,6 +80,14 @@ TOOL_MESSAGES = {
     ),
     "warnings_omitted": "Y {omitted} advertencias más que no se muestran.",
     "concepts_omitted": "Y {omitted} conceptos más que no se muestran.",
+    "aging_rows_omitted": "Y {omitted} facturas más que no se muestran.",
+    "orphan_payments_omitted": (
+        "Y {omitted} pagos más a facturas que no están en la carpeta cargada, que no se muestran."
+    ),
+    "ambiguous_credit_notes_omitted": (
+        "Y {omitted} notas de crédito más que relacionan varias facturas, que no se muestran."
+    ),
+    "skipped_files_omitted": "Y {omitted} archivos omitidos más que no se muestran.",
     "invalid_uuid": (
         "El UUID indicado no tiene un formato válido. Debe verse así: "
         "6F9619FF-8B86-D011-B42D-00C04FC964FF."

@@ -1078,7 +1078,7 @@ def receivables_at(as_of: str, uuids: dict[str, str]) -> dict:
             "status": status,
             "age_days": age,
             "band": _band(age) if balance > 0 else None,
-            "payments_applied": len(applied),
+            "payments_applied_count": len(applied),
             "reported_balance": None if reported is None else _money(reported),
             # Accepted: the balance, or the balance plus applied credit notes (REP may omit them).
             "balance_mismatch": reported is not None

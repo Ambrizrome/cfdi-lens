@@ -9,3 +9,7 @@ MAX_INVOICE_LIMIT = 200  # list_invoices maximum page size
 MAX_WARNINGS_PER_RESPONSE = 20
 MAX_UNTRUSTED_TEXT_CHARS = 500  # per free-text field copied from the XML or a file name
 MAX_CONCEPTS_PER_INVOICE = 100  # get_invoice
+MAX_AGING_ROWS = 200  # ar_aging invoice rows; totals and bands still cover every invoice
+MAX_ORPHAN_PAYMENTS = 50  # ar_aging payments to a UUID with no file
+MAX_AMBIGUOUS_CREDIT_NOTES = 50  # ar_aging credit notes not applied for relating several
+MAX_SKIPPED_FILES = 20  # files the loader did not load, listed next to a computed result

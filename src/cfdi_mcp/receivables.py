@@ -16,7 +16,7 @@ from decimal import Decimal
 from typing import Literal
 
 from cfdi_mcp.messages import receivables_message
-from cfdi_mcp.models import Invoice, PaidDocument
+from cfdi_mcp.models import Invoice, LoadIssue, PaidDocument
 
 Band = Literal["0-30", "31-60", "61-90", "91+"]
 Status = Literal["no_payment_registered", "partially_paid", "settled", "credit_balance"]
@@ -47,7 +47,7 @@ class Receivable:
     status: Status
     age_days: int  # as_of minus issue date, in days
     band: Band | None  # None when the balance is not positive
-    payments_applied: int  # DoctoRelacionado applied
+    payments_applied_count: int  # number of DoctoRelacionado applied (not an amount)
     reported_balance: Decimal | None  # ImpSaldoInsoluto of the highest NumParcialidad
     balance_mismatch: bool  # reported_balance is neither balance nor balance + credited
     substituted: bool  # referenced with TipoRelacion 04 by another CFDI
@@ -82,7 +82,10 @@ class ReceivablesReport:
     no_payment_method_count: int  # issued income invoices without MetodoPago, skipped
     orphan_payments: tuple[OrphanPayment, ...]
     ambiguous_credit_notes: tuple[str, ...]  # UUIDs of credit notes not applied
-    warnings: tuple[ReceivablesWarning, ...]
+    # Files the loader did not load (skipped, duplicate, over the file limit). A skipped type P
+    # voucher leaves its payments out of every balance, so callers show these next to it.
+    skipped_files: tuple[LoadIssue, ...]
+    warnings: tuple[ReceivablesWarning, ...]  # cancellation_not_verified always first
     criteria_note: str
 
 
@@ -99,12 +102,12 @@ def aging_band(age_days: int) -> Band:
     return "91+"
 
 
-def receivable_status(balance: Decimal, payments_applied: int) -> Status:
+def receivable_status(balance: Decimal, payments_applied_count: int) -> Status:
     if balance < 0:
         return "credit_balance"
     if balance == 0:
         return "settled"
-    if payments_applied == 0:
+    if payments_applied_count == 0:
         return "no_payment_registered"
     return "partially_paid"
 
@@ -118,14 +121,23 @@ def _warning(code: str, uuid: str | None = None, related_uuid: str | None = None
 
 
 def compute_receivables(
-    invoices: Iterable[Invoice], own_rfc: str, as_of: date
+    invoices: Iterable[Invoice],
+    own_rfc: str,
+    as_of: date,
+    *,
+    skipped_files: Iterable[LoadIssue] = (),
 ) -> ReceivablesReport:
-    """Receivables of own_rfc at the end of as_of (dates compared by their date part)."""
+    """Receivables of own_rfc at the end of as_of (dates compared by their date part).
+
+    skipped_files are the loader's issues for files it did not load; they are passed through
+    unchanged so the result can show that some balances may be incomplete.
+    """
     own_rfc = own_rfc.upper()
     ordered = sorted(invoices, key=lambda inv: (inv.date, inv.uuid))
     loaded = {inv.uuid for inv in ordered}
     current = [inv for inv in ordered if _on_or_before(inv.date, as_of)]
-    warnings: list[ReceivablesWarning] = []
+    # Always present and always first, so that capping a long warning list never hides it.
+    warnings: list[ReceivablesWarning] = [_warning("cancellation_not_verified")]
 
     # 1. Which issued income invoices are receivables.
     receivables: list[Invoice] = []
@@ -229,14 +241,13 @@ def compute_receivables(
                 status=receivable_status(balance, len(docs)),
                 age_days=age_days,
                 band=aging_band(age_days) if balance > 0 else None,
-                payments_applied=len(docs),
+                payments_applied_count=len(docs),
                 reported_balance=reported,
                 balance_mismatch=mismatch,
                 substituted=inv.uuid in substituted,
             )
         )
 
-    warnings.append(_warning("cancellation_not_verified"))
     open_items = [item for item in items if item.band is not None]
     return ReceivablesReport(
         as_of=as_of,
@@ -256,6 +267,7 @@ def compute_receivables(
         no_payment_method_count=no_payment_method_count,
         orphan_payments=tuple(orphans),
         ambiguous_credit_notes=tuple(ambiguous),
+        skipped_files=tuple(skipped_files),
         warnings=tuple(warnings),
         criteria_note=receivables_message("criteria_note"),
     )

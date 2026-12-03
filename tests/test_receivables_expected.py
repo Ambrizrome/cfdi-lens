@@ -50,7 +50,7 @@ def test_items(case):
         assert got.status == want["status"], want["key"]
         assert got.age_days == want["age_days"], want["key"]
         assert got.band == want["band"], want["key"]
-        assert got.payments_applied == want["payments_applied"], want["key"]
+        assert got.payments_applied_count == want["payments_applied_count"], want["key"]
         assert got.reported_balance == money(want["reported_balance"]), want["key"]
         assert got.balance_mismatch is want["balance_mismatch"], want["key"]
         assert got.substituted is want["substituted"], want["key"]

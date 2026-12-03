@@ -9,7 +9,7 @@ import pytest
 from conftest import REPO_ROOT
 
 from cfdi_mcp.messages import RECEIVABLES_MESSAGES
-from cfdi_mcp.models import Invoice, PaidDocument, Party, Payment, Relation
+from cfdi_mcp.models import Invoice, LoadIssue, PaidDocument, Party, Payment, Relation
 from cfdi_mcp.receivables import aging_band, compute_receivables, receivable_status
 
 OWN = "EKU9003173C9"
@@ -192,7 +192,7 @@ def test_ppd_without_complement_is_no_payment_registered():
     (only,) = rep.items
     assert only.status == "no_payment_registered"
     assert only.balance == Decimal("23200.00")
-    assert only.payments_applied == 0
+    assert only.payments_applied_count == 0
     assert only.reported_balance is None and only.balance_mismatch is False
     assert (only.age_days, only.band) == (45, "31-60")
 
@@ -205,7 +205,7 @@ def test_two_payments_settle_and_leave_the_bands():
     )
     settled = item(rep, 1)
     assert (settled.status, settled.balance, settled.band) == ("settled", Decimal("0.00"), None)
-    assert settled.payments_applied == 2
+    assert settled.payments_applied_count == 2
     assert rep.total_open == Decimal(0)
     assert all(b.count == 0 for b in rep.bands)
 
@@ -432,7 +432,7 @@ def test_third_party_payment_naming_an_own_invoice_is_ignored():
     ignored = item(rep, 1)
     assert (ignored.paid, ignored.balance) == (Decimal(0), Decimal("500.00"))
     assert ignored.status == "no_payment_registered"
-    assert ignored.payments_applied == 0 and ignored.reported_balance is None
+    assert ignored.payments_applied_count == 0 and ignored.reported_balance is None
     assert rep.orphan_payments == ()
     assert codes(rep) == [("cancellation_not_verified", None, None)]
 
@@ -540,6 +540,31 @@ def test_always_warns_that_cancellation_was_not_checked_and_adds_the_criteria_no
     assert rep.warnings[0].message == RECEIVABLES_MESSAGES["cancellation_not_verified"]
     assert "contador" in rep.criteria_note
     assert rep.criteria_note == RECEIVABLES_MESSAGES["criteria_note"]
+
+
+def test_cancellation_warning_comes_first_so_a_capped_list_keeps_it():
+    rep = report(
+        cfdi(1, "2026-03-16", method=None),
+        cfdi(2, "2026-03-16", currency="USD"),
+        voucher(3, "2026-04-12", paid(9, "10.00", 1, "10.00", "0.00")),
+    )
+    assert [c for c, _, _ in codes(rep)] == [
+        "cancellation_not_verified",
+        "missing_payment_method",
+        "non_mxn_invoice",
+        "orphan_payment",
+    ]
+
+
+def test_skipped_files_are_passed_through_unchanged():
+    skipped = (
+        LoadIssue("pagos/p1.xml", "invalid_cfdi", "fijo"),
+        LoadIssue(None, "too_many_files", "fijo"),
+    )
+    rep = compute_receivables([cfdi(1, "2026-03-16")], OWN, AS_OF, skipped_files=iter(skipped))
+    assert rep.skipped_files == skipped
+    assert report(cfdi(1, "2026-03-16")).skipped_files == ()
+    assert item(rep, 1).balance == Decimal("1000.00")  # balances are computed as before
 
 
 def test_money_stays_decimal():
