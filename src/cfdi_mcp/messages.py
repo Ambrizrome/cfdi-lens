@@ -63,6 +63,10 @@ TOOL_MESSAGES = {
         "No se puede filtrar por rol (emitidas o recibidas) porque no está configurado el RFC "
         "de la empresa propia en CFDI_OWN_RFC."
     ),
+    "own_rfc_required": (
+        "Esta consulta necesita el RFC de la empresa propia en la variable CFDI_OWN_RFC, y no "
+        "está configurado."
+    ),
     "invalid_limit": "El límite debe ser un número entre 1 y {max_limit}.",
     "truncated": (
         "Se muestran {count} de {total_matches} facturas que cumplen los filtros. Los totales "

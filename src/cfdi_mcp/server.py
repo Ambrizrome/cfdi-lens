@@ -4,6 +4,7 @@ from mcp.server import MCPServer
 from mcp.types import ToolAnnotations
 
 from cfdi_mcp.instructions import INSTRUCTIONS
+from cfdi_mcp.tools.ar_aging import ar_aging
 from cfdi_mcp.tools.get_invoice import get_invoice
 from cfdi_mcp.tools.list_invoices import list_invoices
 
@@ -13,6 +14,7 @@ READ_ONLY = ToolAnnotations(readOnlyHint=True)
 
 mcp.tool(annotations=READ_ONLY)(list_invoices)
 mcp.tool(annotations=READ_ONLY)(get_invoice)
+mcp.tool(annotations=READ_ONLY)(ar_aging)
 
 
 def main() -> None:

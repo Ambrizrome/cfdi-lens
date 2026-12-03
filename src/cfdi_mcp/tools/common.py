@@ -7,7 +7,9 @@ Warnings are capped per response. Amounts are exact decimal strings, never float
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
+from datetime import date
 from decimal import Decimal
 from typing import TypeVar
 
@@ -21,6 +23,8 @@ from cfdi_mcp.queries import invoice_role
 from cfdi_mcp.store import InvoiceStore, StoreUnavailable, get_store
 
 T = TypeVar("T")
+
+DATE_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
 class PartyOut(BaseModel):
@@ -58,6 +62,16 @@ class InvoiceSummaryOut(BaseModel):
 
 def tool_error(code: str, **values: object) -> ToolError:
     return ToolError(tool_message(code, **values))
+
+
+def parse_date(name: str, value: str) -> date:
+    """A YYYY-MM-DD date; any other text is an error that never echoes the value."""
+    if not DATE_PATTERN.fullmatch(value):
+        raise tool_error("invalid_date", name=name)
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        raise tool_error("invalid_date", name=name) from None
 
 
 def open_store() -> InvoiceStore:
