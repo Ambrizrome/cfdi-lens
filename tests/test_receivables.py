@@ -312,6 +312,32 @@ def test_cross_check_without_credit_notes_is_unchanged(reported, mismatch):
     assert (("balance_mismatch", uid(1), None) in codes(rep)) is mismatch
 
 
+@pytest.mark.parametrize(
+    "unapplied",
+    [
+        note(3, "2026-03-09", "100.00", ("01", (1, 2))),  # ambiguous: relates two invoices
+        note(3, "2026-03-09", "100.00", ("01", (1,)), currency="USD"),  # not MXN
+        note(3, "2026-03-09", "100.00", ("01", (1,)), issuer=CLIENT),  # issued by a third party
+    ],
+    ids=["ambiguous", "usd", "third_party"],
+)
+def test_cross_check_never_adds_a_credit_note_that_was_not_applied(unapplied):
+    # The REP reports balance + the note's total. That is acceptable only for an applied
+    # note, so here it must be a mismatch.
+    rep = report(
+        cfdi(1, "2026-03-03", total="1000.00"),
+        cfdi(2, "2026-03-04", total="2000.00"),
+        unapplied,
+        voucher(4, "2026-03-23", paid(1, "400.00", 1, "1000.00", "700.00")),
+    )
+    checked = item(rep, 1)
+    assert (checked.paid, checked.credited) == (Decimal("400.00"), Decimal(0))
+    assert checked.balance == Decimal("600.00")
+    assert checked.reported_balance == checked.balance + unapplied.total
+    assert checked.balance_mismatch is True
+    assert ("balance_mismatch", uid(1), None) in codes(rep)
+
+
 @pytest.mark.parametrize("relation", ["01", "07"])
 def test_credit_note_relating_only_one_invoice_is_applied(relation):
     rep = report(
