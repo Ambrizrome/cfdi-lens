@@ -29,11 +29,17 @@ with MonedaDR other than MXN; credit note in USD relating an MXN receivable; typ
 without MetodoPago; credit note and payment voucher issued by a third party (a client) that
 name an own invoice. They get their UUIDs after all earlier keys, so no earlier UUID changes.
 
+Scenario (M2b, find_duplicates): the same supplier invoice captured twice, with a different
+UUID and folio but the same issuer, receiver, issue day and total (possible duplicate). It is
+a received invoice, so it does not touch the receivables. Its UUIDs come after all earlier
+keys.
+
 The ground truth in expected.json is computed HERE, with simple arithmetic on the amounts
 written in each scenario. Nothing is imported from src/cfdi_mcp, so the truth stays
 independent of the code under test. Rule judgments that are not arithmetic (which single
 invoice a credit note relates, which credit note is ambiguous) are stated explicitly per
-scenario; issuer, currency and dates are checked with plain comparisons.
+scenario; issuer, currency and dates are checked with plain comparisons. The same holds for
+the summarize_period and find_duplicates truth: plain grouping and sums over the scenarios.
 
 Simplifications (synthetic data, not validated against SAT business rules): one Pago per
 type P voucher; DoctoRelacionado uses ObjetoImpDR 01 (no ImpuestosDR) and EquivalenciaDR 1
@@ -700,7 +706,28 @@ CORRECTION_PAYMENTS: tuple[PaymentSpec, ...] = (
     ),
 )
 
-ALL_SPECS: tuple[Spec, ...] = SPECS + CORRECTION_SPECS
+# --- M2b scenario (find_duplicates): one supplier invoice captured twice ------------------
+M2B_SPECS: tuple[Spec, ...] = tuple(
+    Spec(
+        key=f"received_possible_duplicate_{suffix}",
+        filename=f"{number}_received_possible_duplicate_{suffix}.xml",
+        cfdi_type="I",
+        date=when,  # same day, different time: the day is what counts
+        serie="F",
+        folio=folio,
+        issuer=SUPPLIER_C,
+        receiver=OWN,
+        payment_method="PUE",
+        payment_form="03",
+        concepts=(Concept("Toner para impresora", _d("2"), _d("1250.00")),),
+    )
+    for suffix, number, when, folio in (
+        ("a", "45", "2026-05-08T10:00:00", "9050"),
+        ("b", "46", "2026-05-08T16:30:00", "9051"),
+    )
+)
+
+ALL_SPECS: tuple[Spec, ...] = SPECS + CORRECTION_SPECS + M2B_SPECS
 ALL_PAYMENTS: tuple[PaymentSpec, ...] = PAYMENTS + CORRECTION_PAYMENTS
 
 # Extra files that repeat an existing invoice byte for byte: (filename, key of the original).
@@ -922,8 +949,8 @@ def render_payment(payment: PaymentSpec, uuids: dict[str, str]) -> str:
 def make_uuids(seed: int = SEED) -> dict[str, str]:
     """Return a deterministic, uppercase UUID for each key, in a fixed order.
 
-    Keys are drawn in the order the scenarios were added (M1a, M2a, M2a correction), so
-    adding scenarios never changes an earlier UUID.
+    Keys are drawn in the order the scenarios were added (M1a, M2a, M2a correction, M2b),
+    so adding scenarios never changes an earlier UUID.
     """
     rng = random.Random(seed)
     keys = (
@@ -932,6 +959,7 @@ def make_uuids(seed: int = SEED) -> dict[str, str]:
         + list(MISSING_KEYS)
         + [s.key for s in CORRECTION_SPECS]
         + [p.key for p in CORRECTION_PAYMENTS]
+        + [s.key for s in M2B_SPECS]
     )
     return {key: str(uuid.UUID(int=rng.getrandbits(128), version=4)).upper() for key in keys}
 
@@ -1135,6 +1163,112 @@ def receivables_at(as_of: str, uuids: dict[str, str]) -> dict:
     }
 
 
+# summarize_period truth: (date_from, date_to, role) queries.
+SUMMARY_QUERIES = (
+    ("2026-01-01", "2026-12-31", "issued"),
+    ("2026-01-01", "2026-12-31", "received"),
+    ("2026-03-01", "2026-04-30", "issued"),
+)
+
+
+def _documents() -> list[tuple]:
+    """Every unique CFDI: (key, type, date, issuer, receiver, currency, subtotal, total).
+
+    A type P voucher has no money of its own (Moneda XXX, Total 0): its amounts are None.
+    """
+    rows = [
+        (s.key, s.cfdi_type, s.date, s.issuer, s.receiver, s.currency, s.subtotal, s.total)
+        for s in ALL_SPECS
+    ]
+    rows += [(p.key, "P", p.date, p.issuer, p.receiver, "XXX", None, None) for p in ALL_PAYMENTS]
+    return rows
+
+
+def _summary_rows(groups: dict[tuple, list[tuple]], names: tuple[str, ...]) -> list[dict]:
+    rows = []
+    for group_key, docs in sorted(groups.items()):
+        row = dict(zip(names, group_key, strict=True))
+        is_payment = row["cfdi_type"] == "P"
+        row["count"] = len(docs)
+        for field, index in (("subtotal", 6), ("total", 7)):
+            row[field] = None if is_payment else _money(sum((d[index] for d in docs), ZERO))
+        rows.append(row)
+    return rows
+
+
+def summary_truth(date_from: str, date_to: str, role: str) -> dict:
+    """Expected summarize_period result: counts and sums by month and by counterparty."""
+    start, end = date.fromisoformat(date_from), date.fromisoformat(date_to)
+    docs = [
+        d
+        for d in _documents()
+        if start <= date.fromisoformat(d[2][:10]) <= end
+        and (d[3] is OWN if role == "issued" else d[3] is not OWN and d[4] is OWN)
+    ]
+    by_month: dict[tuple, list[tuple]] = {}
+    by_counterparty: dict[tuple, list[tuple]] = {}
+    totals: dict[tuple, list[tuple]] = {}
+    for d in docs:
+        counterparty = d[4] if role == "issued" else d[3]
+        by_month.setdefault((d[2][:7], d[1], d[5]), []).append(d)
+        by_counterparty.setdefault((counterparty.rfc, d[1], d[5]), []).append(d)
+        totals.setdefault((d[1], d[5]), []).append(d)
+    names = {}
+    for d in docs:
+        counterparty = d[4] if role == "issued" else d[3]
+        names[counterparty.rfc] = counterparty.name
+    counterparty_rows = _summary_rows(
+        by_counterparty, ("counterparty_rfc", "cfdi_type", "currency")
+    )
+    for row in counterparty_rows:
+        row["counterparty_name"] = names[row["counterparty_rfc"]]
+    return {
+        "date_from": date_from,
+        "date_to": date_to,
+        "role": role,
+        "invoice_count": len(docs),
+        "by_month": _summary_rows(by_month, ("month", "cfdi_type", "currency")),
+        "by_counterparty": counterparty_rows,
+        "totals": _summary_rows(totals, ("cfdi_type", "currency")),
+    }
+
+
+def duplicates_truth(uuids: dict[str, str]) -> dict:
+    """Expected find_duplicates result.
+
+    same_uuid: one UUID in several files. same_data: distinct UUIDs with the same issuer,
+    receiver, issue day, type, currency and total; type P vouchers are left out (Total 0).
+    """
+    by_key = {spec.key: spec for spec in ALL_SPECS}
+    files: dict[str, list[str]] = {}
+    for filename, key in DUPLICATE_FILES:
+        files.setdefault(key, [by_key[key].filename]).append(filename)
+    groups: dict[tuple, list[str]] = {}
+    for s in ALL_SPECS:
+        group_key = (s.date[:10], s.issuer.rfc, s.receiver.rfc, s.cfdi_type, s.currency, s.total)
+        groups.setdefault(group_key, []).append(uuids[s.key])
+    return {
+        "same_uuid": [
+            {"uuid": uuids[key], "files": sorted(names)} for key, names in sorted(files.items())
+        ],
+        "same_data": [
+            {
+                "issue_date": issue_date,
+                "issuer_rfc": issuer_rfc,
+                "receiver_rfc": receiver_rfc,
+                "cfdi_type": cfdi_type,
+                "currency": currency,
+                "total": _money(total),
+                "uuids": sorted(found),
+            }
+            for (issue_date, issuer_rfc, receiver_rfc, cfdi_type, currency, total), found in sorted(
+                groups.items()
+            )
+            if len(found) > 1
+        ],
+    }
+
+
 def build_expected(uuids: dict[str, str]) -> dict:
     """Ground truth for the generated files. Money is a string to keep it exact."""
     by_key = {spec.key: spec for spec in ALL_SPECS}
@@ -1160,6 +1294,8 @@ def build_expected(uuids: dict[str, str]) -> dict:
             "as_of_dates": list(AS_OF_DATES),
             "results": {as_of: receivables_at(as_of, uuids) for as_of in AS_OF_DATES},
         },
+        "summaries": [summary_truth(*query) for query in SUMMARY_QUERIES],
+        "find_duplicates": duplicates_truth(uuids),
     }
 
 

@@ -91,3 +91,31 @@ def test_scenario_names_never_say_unpaid(expected):
     names = list(expected["scenarios"]) + [e["file"] for e in expected["invoices"].values()]
     for name in names:
         assert "unpaid" not in name.lower() and "impag" not in name.lower(), name
+
+
+def test_duplicate_scenarios_exist(expected):
+    """Both find_duplicates rules have a deliberate scenario in the ground truth."""
+    s = expected["scenarios"]
+    truth = expected["find_duplicates"]
+    assert [d["uuid"] for d in truth["same_uuid"]] == [s["issued_pue"]]
+    pair = sorted([s["received_possible_duplicate_a"], s["received_possible_duplicate_b"]])
+    assert pair in [group["uuids"] for group in truth["same_data"]]
+    for group in truth["same_data"]:
+        assert group["cfdi_type"] != "P" and len(group["uuids"]) == len(set(group["uuids"])) > 1
+
+
+def test_summary_truth_is_consistent(expected):
+    """Each summary groups the same CFDI three ways, so the counts must agree."""
+    assert {(q["role"], q["date_from"], q["date_to"]) for q in expected["summaries"]} >= {
+        ("issued", "2026-01-01", "2026-12-31"),
+        ("received", "2026-01-01", "2026-12-31"),
+    }
+    for query in expected["summaries"]:
+        for grouping in ("by_month", "by_counterparty", "totals"):
+            rows = query[grouping]
+            assert sum(row["count"] for row in rows) == query["invoice_count"], grouping
+            for row in rows:
+                if row["cfdi_type"] == "P":
+                    assert row["currency"] == "XXX" and row["total"] is None
+                else:
+                    assert Decimal(row["total"]) > 0

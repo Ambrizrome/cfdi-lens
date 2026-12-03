@@ -1,8 +1,8 @@
 {
   "seed": 20260101,
   "own_rfc": "EKU9003173C9",
-  "file_count": 44,
-  "invoice_count": 43,
+  "file_count": 46,
+  "invoice_count": 45,
   "invoices": {
     "F5057FEE-4C3E-4459-82DD-21250B729601": {
       "file": "01_issued_pue.xml",
@@ -706,6 +706,48 @@
       ],
       "payments": []
     },
+    "78AF5FC2-D1FC-40ED-9303-634BB73BC49E": {
+      "file": "45_received_possible_duplicate_a.xml",
+      "version": "4.0",
+      "cfdi_type": "I",
+      "date": "2026-05-08T10:00:00",
+      "serie": "F",
+      "folio": "9050",
+      "issuer_rfc": "CCC010101CCC",
+      "issuer_name": "PROVEEDOR FICTICIO C SA DE CV",
+      "receiver_rfc": "EKU9003173C9",
+      "receiver_name": "EMPRESA SINTETICA DE PRUEBA",
+      "subtotal": "2500.00",
+      "total": "2900.00",
+      "currency": "MXN",
+      "payment_method": "PUE",
+      "concept_descriptions": [
+        "Toner para impresora"
+      ],
+      "relations": [],
+      "payments": []
+    },
+    "37B08FE0-4CE7-420C-BACC-9E78C2DA23F0": {
+      "file": "46_received_possible_duplicate_b.xml",
+      "version": "4.0",
+      "cfdi_type": "I",
+      "date": "2026-05-08T16:30:00",
+      "serie": "F",
+      "folio": "9051",
+      "issuer_rfc": "CCC010101CCC",
+      "issuer_name": "PROVEEDOR FICTICIO C SA DE CV",
+      "receiver_rfc": "EKU9003173C9",
+      "receiver_name": "EMPRESA SINTETICA DE PRUEBA",
+      "subtotal": "2500.00",
+      "total": "2900.00",
+      "currency": "MXN",
+      "payment_method": "PUE",
+      "concept_descriptions": [
+        "Toner para impresora"
+      ],
+      "relations": [],
+      "payments": []
+    },
     "0180D5E1-945C-407B-8118-9866D29E6868": {
       "file": "21_payment_two_payments_1.xml",
       "version": "4.0",
@@ -1254,7 +1296,9 @@
     "payment_credit_not_reflected": "6FCC435E-DA14-4933-96BB-3D51D9B302FC",
     "payment_mismatch_with_credit": "33340229-3746-4484-AC4C-2759B23ED3C6",
     "payment_not_mxn": "8388CBBA-60C0-40E1-8B3A-A849A667317B",
-    "third_party_payment": "5018C5A3-91F3-46AF-94FF-2F9D15565FB4"
+    "third_party_payment": "5018C5A3-91F3-46AF-94FF-2F9D15565FB4",
+    "received_possible_duplicate_a": "78AF5FC2-D1FC-40ED-9303-634BB73BC49E",
+    "received_possible_duplicate_b": "37B08FE0-4CE7-420C-BACC-9E78C2DA23F0"
   },
   "duplicates": [
     {
@@ -1861,5 +1905,786 @@
         ]
       }
     }
+  },
+  "summaries": [
+    {
+      "date_from": "2026-01-01",
+      "date_to": "2026-12-31",
+      "role": "issued",
+      "invoice_count": 40,
+      "by_month": [
+        {
+          "month": "2026-01",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 2,
+          "subtotal": "35000.00",
+          "total": "40600.00"
+        },
+        {
+          "month": "2026-02",
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 1,
+          "subtotal": "2000.00",
+          "total": "2320.00"
+        },
+        {
+          "month": "2026-02",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 1,
+          "subtotal": "1500.00",
+          "total": "1740.00"
+        },
+        {
+          "month": "2026-03",
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 3,
+          "subtotal": "2500.00",
+          "total": "2900.00"
+        },
+        {
+          "month": "2026-03",
+          "cfdi_type": "E",
+          "currency": "USD",
+          "count": 1,
+          "subtotal": "100.00",
+          "total": "116.00"
+        },
+        {
+          "month": "2026-03",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 14,
+          "subtotal": "93000.00",
+          "total": "107880.00"
+        },
+        {
+          "month": "2026-03",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 8,
+          "subtotal": null,
+          "total": null
+        },
+        {
+          "month": "2026-04",
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 2,
+          "subtotal": "11000.00",
+          "total": "12760.00"
+        },
+        {
+          "month": "2026-04",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 3,
+          "subtotal": "43000.00",
+          "total": "49880.00"
+        },
+        {
+          "month": "2026-04",
+          "cfdi_type": "I",
+          "currency": "USD",
+          "count": 1,
+          "subtotal": "1000.00",
+          "total": "1160.00"
+        },
+        {
+          "month": "2026-04",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 2,
+          "subtotal": null,
+          "total": null
+        },
+        {
+          "month": "2026-05",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 2,
+          "subtotal": null,
+          "total": null
+        }
+      ],
+      "by_counterparty": [
+        {
+          "counterparty_rfc": "AAA010101AAA",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 1,
+          "subtotal": "10000.00",
+          "total": "11600.00",
+          "counterparty_name": "CLIENTE FICTICIO A SA DE CV"
+        },
+        {
+          "counterparty_rfc": "BBB010101BBB",
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 1,
+          "subtotal": "2000.00",
+          "total": "2320.00",
+          "counterparty_name": "CLIENTE FICTICIO B SA DE CV"
+        },
+        {
+          "counterparty_rfc": "BBB010101BBB",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 1,
+          "subtotal": "25000.00",
+          "total": "29000.00",
+          "counterparty_name": "CLIENTE FICTICIO B SA DE CV"
+        },
+        {
+          "counterparty_rfc": "DDD010101DDD",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 2,
+          "subtotal": "15000.00",
+          "total": "17400.00",
+          "counterparty_name": "CLIENTE FICTICIO D SA DE CV"
+        },
+        {
+          "counterparty_rfc": "DDD010101DDD",
+          "cfdi_type": "I",
+          "currency": "USD",
+          "count": 1,
+          "subtotal": "1000.00",
+          "total": "1160.00",
+          "counterparty_name": "CLIENTE FICTICIO D SA DE CV"
+        },
+        {
+          "counterparty_rfc": "DDD010101DDD",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 3,
+          "subtotal": null,
+          "total": null,
+          "counterparty_name": "CLIENTE FICTICIO D SA DE CV"
+        },
+        {
+          "counterparty_rfc": "EEE010101EEE",
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 1,
+          "subtotal": "1000.00",
+          "total": "1160.00",
+          "counterparty_name": "CLIENTE FICTICIO E SA DE CV"
+        },
+        {
+          "counterparty_rfc": "EEE010101EEE",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 2,
+          "subtotal": "23000.00",
+          "total": "26680.00",
+          "counterparty_name": "CLIENTE FICTICIO E SA DE CV"
+        },
+        {
+          "counterparty_rfc": "EEE010101EEE",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 2,
+          "subtotal": null,
+          "total": null,
+          "counterparty_name": "CLIENTE FICTICIO E SA DE CV"
+        },
+        {
+          "counterparty_rfc": "FFF010101FFF",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 4,
+          "subtotal": "19000.00",
+          "total": "22040.00",
+          "counterparty_name": "CLIENTE FICTICIO F SA DE CV"
+        },
+        {
+          "counterparty_rfc": "FFF010101FFF",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 1,
+          "subtotal": null,
+          "total": null,
+          "counterparty_name": "CLIENTE FICTICIO F SA DE CV"
+        },
+        {
+          "counterparty_rfc": "GGG010101GGG",
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 1,
+          "subtotal": "10000.00",
+          "total": "11600.00",
+          "counterparty_name": "CLIENTE FICTICIO G SA DE CV"
+        },
+        {
+          "counterparty_rfc": "GGG010101GGG",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 2,
+          "subtotal": "40000.00",
+          "total": "46400.00",
+          "counterparty_name": "CLIENTE FICTICIO G SA DE CV"
+        },
+        {
+          "counterparty_rfc": "HHH010101HHH",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 1,
+          "subtotal": "8000.00",
+          "total": "9280.00",
+          "counterparty_name": "CLIENTE FICTICIO H SA DE CV"
+        },
+        {
+          "counterparty_rfc": "HHH010101HHH",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 2,
+          "subtotal": null,
+          "total": null,
+          "counterparty_name": "CLIENTE FICTICIO H SA DE CV"
+        },
+        {
+          "counterparty_rfc": "JJJ010101JJJ",
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 2,
+          "subtotal": "2000.00",
+          "total": "2320.00",
+          "counterparty_name": "CLIENTE FICTICIO J SA DE CV"
+        },
+        {
+          "counterparty_rfc": "JJJ010101JJJ",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 2,
+          "subtotal": "20000.00",
+          "total": "23200.00",
+          "counterparty_name": "CLIENTE FICTICIO J SA DE CV"
+        },
+        {
+          "counterparty_rfc": "JJJ010101JJJ",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 2,
+          "subtotal": null,
+          "total": null,
+          "counterparty_name": "CLIENTE FICTICIO J SA DE CV"
+        },
+        {
+          "counterparty_rfc": "KKK010101KKK",
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 1,
+          "subtotal": "500.00",
+          "total": "580.00",
+          "counterparty_name": "CLIENTE FICTICIO K SA DE CV"
+        },
+        {
+          "counterparty_rfc": "KKK010101KKK",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 2,
+          "subtotal": "7000.00",
+          "total": "8120.00",
+          "counterparty_name": "CLIENTE FICTICIO K SA DE CV"
+        },
+        {
+          "counterparty_rfc": "KKK010101KKK",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 2,
+          "subtotal": null,
+          "total": null,
+          "counterparty_name": "CLIENTE FICTICIO K SA DE CV"
+        },
+        {
+          "counterparty_rfc": "LLL010101LLL",
+          "cfdi_type": "E",
+          "currency": "USD",
+          "count": 1,
+          "subtotal": "100.00",
+          "total": "116.00",
+          "counterparty_name": "CLIENTE FICTICIO L SA DE CV"
+        },
+        {
+          "counterparty_rfc": "LLL010101LLL",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 2,
+          "subtotal": "4000.00",
+          "total": "4640.00",
+          "counterparty_name": "CLIENTE FICTICIO L SA DE CV"
+        },
+        {
+          "counterparty_rfc": "XAXX010101000",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 1,
+          "subtotal": "1500.00",
+          "total": "1740.00",
+          "counterparty_name": "PUBLICO EN GENERAL"
+        }
+      ],
+      "totals": [
+        {
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 6,
+          "subtotal": "15500.00",
+          "total": "17980.00"
+        },
+        {
+          "cfdi_type": "E",
+          "currency": "USD",
+          "count": 1,
+          "subtotal": "100.00",
+          "total": "116.00"
+        },
+        {
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 20,
+          "subtotal": "172500.00",
+          "total": "200100.00"
+        },
+        {
+          "cfdi_type": "I",
+          "currency": "USD",
+          "count": 1,
+          "subtotal": "1000.00",
+          "total": "1160.00"
+        },
+        {
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 12,
+          "subtotal": null,
+          "total": null
+        }
+      ]
+    },
+    {
+      "date_from": "2026-01-01",
+      "date_to": "2026-12-31",
+      "role": "received",
+      "invoice_count": 5,
+      "by_month": [
+        {
+          "month": "2026-02",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 1,
+          "subtotal": "3500.00",
+          "total": "4060.00"
+        },
+        {
+          "month": "2026-03",
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 1,
+          "subtotal": "500.00",
+          "total": "580.00"
+        },
+        {
+          "month": "2026-04",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 1,
+          "subtotal": null,
+          "total": null
+        },
+        {
+          "month": "2026-05",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 2,
+          "subtotal": "5000.00",
+          "total": "5800.00"
+        }
+      ],
+      "by_counterparty": [
+        {
+          "counterparty_rfc": "CCC010101CCC",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 3,
+          "subtotal": "8500.00",
+          "total": "9860.00",
+          "counterparty_name": "PROVEEDOR FICTICIO C SA DE CV"
+        },
+        {
+          "counterparty_rfc": "DDD010101DDD",
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 1,
+          "subtotal": "500.00",
+          "total": "580.00",
+          "counterparty_name": "CLIENTE FICTICIO D SA DE CV"
+        },
+        {
+          "counterparty_rfc": "FFF010101FFF",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 1,
+          "subtotal": null,
+          "total": null,
+          "counterparty_name": "CLIENTE FICTICIO F SA DE CV"
+        }
+      ],
+      "totals": [
+        {
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 1,
+          "subtotal": "500.00",
+          "total": "580.00"
+        },
+        {
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 3,
+          "subtotal": "8500.00",
+          "total": "9860.00"
+        },
+        {
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 1,
+          "subtotal": null,
+          "total": null
+        }
+      ]
+    },
+    {
+      "date_from": "2026-03-01",
+      "date_to": "2026-04-30",
+      "role": "issued",
+      "invoice_count": 34,
+      "by_month": [
+        {
+          "month": "2026-03",
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 3,
+          "subtotal": "2500.00",
+          "total": "2900.00"
+        },
+        {
+          "month": "2026-03",
+          "cfdi_type": "E",
+          "currency": "USD",
+          "count": 1,
+          "subtotal": "100.00",
+          "total": "116.00"
+        },
+        {
+          "month": "2026-03",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 14,
+          "subtotal": "93000.00",
+          "total": "107880.00"
+        },
+        {
+          "month": "2026-03",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 8,
+          "subtotal": null,
+          "total": null
+        },
+        {
+          "month": "2026-04",
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 2,
+          "subtotal": "11000.00",
+          "total": "12760.00"
+        },
+        {
+          "month": "2026-04",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 3,
+          "subtotal": "43000.00",
+          "total": "49880.00"
+        },
+        {
+          "month": "2026-04",
+          "cfdi_type": "I",
+          "currency": "USD",
+          "count": 1,
+          "subtotal": "1000.00",
+          "total": "1160.00"
+        },
+        {
+          "month": "2026-04",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 2,
+          "subtotal": null,
+          "total": null
+        }
+      ],
+      "by_counterparty": [
+        {
+          "counterparty_rfc": "DDD010101DDD",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 2,
+          "subtotal": "15000.00",
+          "total": "17400.00",
+          "counterparty_name": "CLIENTE FICTICIO D SA DE CV"
+        },
+        {
+          "counterparty_rfc": "DDD010101DDD",
+          "cfdi_type": "I",
+          "currency": "USD",
+          "count": 1,
+          "subtotal": "1000.00",
+          "total": "1160.00",
+          "counterparty_name": "CLIENTE FICTICIO D SA DE CV"
+        },
+        {
+          "counterparty_rfc": "DDD010101DDD",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 2,
+          "subtotal": null,
+          "total": null,
+          "counterparty_name": "CLIENTE FICTICIO D SA DE CV"
+        },
+        {
+          "counterparty_rfc": "EEE010101EEE",
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 1,
+          "subtotal": "1000.00",
+          "total": "1160.00",
+          "counterparty_name": "CLIENTE FICTICIO E SA DE CV"
+        },
+        {
+          "counterparty_rfc": "EEE010101EEE",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 2,
+          "subtotal": "23000.00",
+          "total": "26680.00",
+          "counterparty_name": "CLIENTE FICTICIO E SA DE CV"
+        },
+        {
+          "counterparty_rfc": "EEE010101EEE",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 2,
+          "subtotal": null,
+          "total": null,
+          "counterparty_name": "CLIENTE FICTICIO E SA DE CV"
+        },
+        {
+          "counterparty_rfc": "FFF010101FFF",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 4,
+          "subtotal": "19000.00",
+          "total": "22040.00",
+          "counterparty_name": "CLIENTE FICTICIO F SA DE CV"
+        },
+        {
+          "counterparty_rfc": "FFF010101FFF",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 1,
+          "subtotal": null,
+          "total": null,
+          "counterparty_name": "CLIENTE FICTICIO F SA DE CV"
+        },
+        {
+          "counterparty_rfc": "GGG010101GGG",
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 1,
+          "subtotal": "10000.00",
+          "total": "11600.00",
+          "counterparty_name": "CLIENTE FICTICIO G SA DE CV"
+        },
+        {
+          "counterparty_rfc": "GGG010101GGG",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 2,
+          "subtotal": "40000.00",
+          "total": "46400.00",
+          "counterparty_name": "CLIENTE FICTICIO G SA DE CV"
+        },
+        {
+          "counterparty_rfc": "HHH010101HHH",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 1,
+          "subtotal": "8000.00",
+          "total": "9280.00",
+          "counterparty_name": "CLIENTE FICTICIO H SA DE CV"
+        },
+        {
+          "counterparty_rfc": "HHH010101HHH",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 1,
+          "subtotal": null,
+          "total": null,
+          "counterparty_name": "CLIENTE FICTICIO H SA DE CV"
+        },
+        {
+          "counterparty_rfc": "JJJ010101JJJ",
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 2,
+          "subtotal": "2000.00",
+          "total": "2320.00",
+          "counterparty_name": "CLIENTE FICTICIO J SA DE CV"
+        },
+        {
+          "counterparty_rfc": "JJJ010101JJJ",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 2,
+          "subtotal": "20000.00",
+          "total": "23200.00",
+          "counterparty_name": "CLIENTE FICTICIO J SA DE CV"
+        },
+        {
+          "counterparty_rfc": "JJJ010101JJJ",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 2,
+          "subtotal": null,
+          "total": null,
+          "counterparty_name": "CLIENTE FICTICIO J SA DE CV"
+        },
+        {
+          "counterparty_rfc": "KKK010101KKK",
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 1,
+          "subtotal": "500.00",
+          "total": "580.00",
+          "counterparty_name": "CLIENTE FICTICIO K SA DE CV"
+        },
+        {
+          "counterparty_rfc": "KKK010101KKK",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 2,
+          "subtotal": "7000.00",
+          "total": "8120.00",
+          "counterparty_name": "CLIENTE FICTICIO K SA DE CV"
+        },
+        {
+          "counterparty_rfc": "KKK010101KKK",
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 2,
+          "subtotal": null,
+          "total": null,
+          "counterparty_name": "CLIENTE FICTICIO K SA DE CV"
+        },
+        {
+          "counterparty_rfc": "LLL010101LLL",
+          "cfdi_type": "E",
+          "currency": "USD",
+          "count": 1,
+          "subtotal": "100.00",
+          "total": "116.00",
+          "counterparty_name": "CLIENTE FICTICIO L SA DE CV"
+        },
+        {
+          "counterparty_rfc": "LLL010101LLL",
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 2,
+          "subtotal": "4000.00",
+          "total": "4640.00",
+          "counterparty_name": "CLIENTE FICTICIO L SA DE CV"
+        }
+      ],
+      "totals": [
+        {
+          "cfdi_type": "E",
+          "currency": "MXN",
+          "count": 5,
+          "subtotal": "13500.00",
+          "total": "15660.00"
+        },
+        {
+          "cfdi_type": "E",
+          "currency": "USD",
+          "count": 1,
+          "subtotal": "100.00",
+          "total": "116.00"
+        },
+        {
+          "cfdi_type": "I",
+          "currency": "MXN",
+          "count": 17,
+          "subtotal": "136000.00",
+          "total": "157760.00"
+        },
+        {
+          "cfdi_type": "I",
+          "currency": "USD",
+          "count": 1,
+          "subtotal": "1000.00",
+          "total": "1160.00"
+        },
+        {
+          "cfdi_type": "P",
+          "currency": "XXX",
+          "count": 10,
+          "subtotal": null,
+          "total": null
+        }
+      ]
+    }
+  ],
+  "find_duplicates": {
+    "same_uuid": [
+      {
+        "uuid": "F5057FEE-4C3E-4459-82DD-21250B729601",
+        "files": [
+          "01_issued_pue.xml",
+          "06_issued_pue_copy.xml"
+        ]
+      }
+    ],
+    "same_data": [
+      {
+        "issue_date": "2026-03-09",
+        "issuer_rfc": "EKU9003173C9",
+        "receiver_rfc": "JJJ010101JJJ",
+        "cfdi_type": "E",
+        "currency": "MXN",
+        "total": "1160.00",
+        "uuids": [
+          "E945AF39-DE42-48DB-BC90-D5C512BE0517",
+          "FDA1E09A-1BCB-4B4F-BC50-0D2B8201010F"
+        ]
+      },
+      {
+        "issue_date": "2026-05-08",
+        "issuer_rfc": "CCC010101CCC",
+        "receiver_rfc": "EKU9003173C9",
+        "cfdi_type": "I",
+        "currency": "MXN",
+        "total": "2900.00",
+        "uuids": [
+          "37B08FE0-4CE7-420C-BACC-9E78C2DA23F0",
+          "78AF5FC2-D1FC-40ED-9303-634BB73BC49E"
+        ]
+      }
+    ]
   }
 }

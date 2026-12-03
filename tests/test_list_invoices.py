@@ -139,7 +139,13 @@ async def test_counterparty_filter(synthetic_env, expected):
     data = await call(**ALL, counterparty_rfc="CCC010101CCC", role="issued")
     assert data["invoices"] == []
     data = await call(**ALL, counterparty_rfc="CCC010101CCC", role="received")
-    assert uuids(data) == [s["received_pue"]]
+    from_c = sorted(
+        (e["date"], uuid)
+        for uuid, e in expected["invoices"].items()
+        if e["issuer_rfc"] == "CCC010101CCC" and e["receiver_rfc"] == expected["own_rfc"]
+    )
+    assert uuids(data) == [uuid for _, uuid in from_c]
+    assert s["received_pue"] in uuids(data) and len(from_c) > 1
     # Without a role, the own RFC matches either side: every invoice.
     data = await call(**ALL, counterparty_rfc=expected["own_rfc"])
     assert data["total_matches"] == expected["invoice_count"]
