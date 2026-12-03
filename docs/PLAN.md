@@ -78,8 +78,8 @@ Indented on purpose (no nested code fences in this file).
 | Tool | Purpose |
 |------|---------|
 | list_invoices(date_from, date_to, cfdi_type?, counterparty_rfc?, role?, limit?) | Filtered list with totals |
-| get_invoice(uuid) | Full detail of one invoice; related documents from M2 (empty list with a note until then) |
-| summarize_period(date_from, date_to, role) | Totals by month and counterparty |
+| get_invoice(uuid) | Full detail of one invoice, with its related documents (relates_to, related_by) |
+| summarize_period(date_from, date_to, role) | Totals by month and counterparty, per cfdi_type and currency |
 | find_duplicates() | Same UUID twice, or same issuer+receiver+date+total with different UUID |
 | ar_aging(as_of_date) | Receivables aging buckets 0-30 / 31-60 / 61-90 / 91+ |
 | check_efos(rfc) | Look up an RFC in the local copy of the 69-B list |
@@ -96,18 +96,35 @@ Result conventions (from M1):
 - File names appear only in `untrusted_` fields (for example a warning's `untrusted_path`),
   never inside Spanish text. Warnings are objects: fixed `code`, fixed Spanish `message`
   from messages.py (no file names, XML text or exception text), optional `untrusted_path`,
-  and `uuid` for a duplicate.
+  and `uuid` when the warning concerns one CFDI (ar_aging adds `related_uuid` for the CFDI
+  that caused it).
 - list_invoices: sorted by Fecha then UUID; `limit` default 100, max 200, with `truncated`
   and a warning when more match (no offset yet). Totals are computed over all matches,
   grouped by cfdi_type and currency, never netting credit notes or mixing currencies.
   Loader warnings (skipped files, duplicate UUID) are included in `warnings`.
 - `role` is issued/received against `CFDI_OWN_RFC`; asking for a role without it is an error.
 - The invoice store loads the folder once, lazily; file changes need a server restart.
-- ar_aging (M2b): each invoice row exposes total, payments_applied, credit_notes_applied and
-  computed_balance as exact decimal strings, plus aging_basis with the value days_since_issue
-  (v0.2 adds days_overdue). The Spanish criteria note says that days are counted from the
-  issue date, not from a due date, and never calls them overdue days. All keys are English.
-  [reported]
+- ar_aging (M2b): `aging_basis` = days_since_issue once, at the result level (v0.2 adds
+  days_overdue). Each invoice row exposes total, payments_applied, credit_notes_applied and
+  computed_balance as exact decimal strings, plus status, age_days and band. Counts, bands
+  and totals cover every invoice even when rows are capped. Files the loader did not load
+  (except a duplicate UUID, whose first copy was loaded) are listed with a Spanish note that
+  balances may be incomplete. The Spanish aging-basis note says that days are counted from
+  the issue date, not from a due date, and never calls them overdue days; the PUE note and
+  the criteria note are always present. All keys are English. [reported]
+- summarize_period (M2b): counts and sums of subtotal and total by month (YYYY-MM of Fecha)
+  and by counterparty RFC, always split by cfdi_type and currency; type P vouchers are
+  counted with null amounts. The counterparty name is the one on its first CFDI in the
+  period, in an `untrusted_` field. [reported]
+- find_duplicates (M2b): same_uuid groups one UUID found in several files and marks the one
+  file that was loaded; same_data groups different UUIDs with the same issuer, receiver,
+  issue day and total. Interpretation: same_data also requires the same TipoDeComprobante
+  and Moneda, and leaves out type P vouchers (Total is always 0). A same_data group is a
+  coincidence of data, not proof of a duplicate, and the Spanish note says so. [reported]
+- get_invoice related documents (M2b): relates_to lists what the CFDI relates
+  (CfdiRelacionados with TipoRelacion; for a P, each DoctoRelacionado with its amounts,
+  NumParcialidad and FechaPago); related_by lists the loaded CFDI that relate its UUID. Both
+  are descriptive and never say whether something was applied (that is ar_aging). [reported]
 
 ## 6. Receivables computation rules
 Rules for M2a as corrected after the M2a audit; the corrections are in the code.
@@ -290,7 +307,11 @@ Allowed hosts:
   at most 20 warnings per response (with `warnings_total` and a Spanish "Y N más" note);
   untrusted free text cut to 500 characters with a `<field>_truncated` flag; at most 100
   concepts per invoice in get_invoice (with `concepts_total` and a note); list_invoices
-  `limit` default 100, max 200.
+  `limit` default 100, max 200. M2b, each with a `<list>_total` and a "Y N más" note:
+  ar_aging at most 200 invoice rows, 50 orphan payments, 50 ambiguous credit notes and 20
+  skipped files; summarize_period at most 100 rows per list; find_duplicates at most 50
+  groups per rule and 20 files or UUIDs per group; get_invoice at most 50 entries in each of
+  relates_to and related_by.
 - No e.firma, CSD, keys or passwords are ever read, stored or logged.
 - No real data in the repository.
 
