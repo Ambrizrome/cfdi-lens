@@ -1,8 +1,11 @@
 # PLAN: cfdi-mcp (working name) - Scope S2+ (reader + receivables + trust layer)
 
 Status legend used in this document:
-- [verified] confirmed against a primary source during planning
-- [reported] stated by a secondary source, MUST be re-checked before relying on it (see section 13)
+- [verified YYYY-MM-DD, source]: confirmed against a primary source (law, SAT rule, annex,
+  official SAT material or official schema). The date and the source are written next to the
+  tag. Nothing is [verified] without them.
+- [reported]: stated by a secondary source or decided by us without a primary source; MUST be
+  re-checked before relying on it (see section 13).
 
 ## 1. Goal
 A read-only MCP server that lets an AI answer questions about the CFDI 4.0 invoices (XML)
@@ -33,7 +36,10 @@ Out of scope for v0.1:
 
 Possible v0.2 (not committed): screen_counterparties (batch 69-B cross-check for a period),
 per-customer credit days to compute due-date aging, multi-currency, substitution tracing,
-bank reconciliation.
+bank reconciliation; allocation of a credit note that relates several invoices, only as an
+explicit, labeled option (candidate methods: chronological FIFO by issue date; pro rata for a
+stated global discount); an optional alert for PPD invoices with no payment registered after a
+configurable number of days; due-date aging with per-customer credit days.
 
 ## 3. Stack
 - Python >= 3.10, virtual environment in `.venv`
@@ -97,60 +103,97 @@ Result conventions (from M1):
   Loader warnings (skipped files, duplicate UUID) are included in `warnings`.
 - `role` is issued/received against `CFDI_OWN_RFC`; asking for a role without it is an error.
 - The invoice store loads the folder once, lazily; file changes need a server restart.
+- ar_aging (M2b): each invoice row exposes total, payments_applied, credit_notes_applied and
+  computed_balance as exact decimal strings, plus aging_basis with the value days_since_issue
+  (v0.2 adds days_overdue). The Spanish criteria note says that days are counted from the
+  issue date, not from a due date, and never calls them overdue days. All keys are English.
+  [reported]
 
 ## 6. Receivables computation rules
-Rules as implemented in M2a (`src/cfdi_mcp/receivables.py`: pure functions, no I/O, Decimal)
-[reported]: they are NOT validated by an accountant yet (section 13, item 5). Every result
-carries a Spanish criteria note that says so.
+Rules for M2a as corrected after the M2a audit (the corrections to the code are pending).
+They are NOT validated by an accountant yet (section 13, item 5). Every result carries a
+Spanish criteria note that says so. Facts about the outside world that these rules lean on
+have their own tags in 'Normative basis' below. The rules live in
+`src/cfdi_mcp/receivables.py`: pure functions, no I/O, Decimal.
 
 Cut-off date (`as_of`): only CFDI whose Fecha, and payments whose FechaPago, fall on or before
 `as_of` count. Dates are compared by their date part. The Fecha of a type P voucher does not
-matter, only the FechaPago of each Pago.
+matter, only the FechaPago of each Pago. [reported]
 
 Receivable = income invoice (type I) issued by `CFDI_OWN_RFC`, MetodoPago PPD, Moneda MXN.
-- Type I without MetodoPago: skipped, counted, warning.
-- PUE: excluded from the balances, counted.
+[reported]
+- Type I without MetodoPago: skipped, counted, warning. [reported]
+- PUE: excluded from the balances, counted. [reported]
+- The SAT states that a PUE invoice must not be related to a CFDI de pago (Normative basis,
+  fact 1). [verified 2026-12-02, SAT material on método de pago, see fact 1]
 - PPD in a currency other than MXN: skipped, counted, warning (MonedaDR / EquivalenciaDR
-  handling is v0.2).
+  handling is v0.2). [reported]
 - A type P voucher has Moneda XXX. That is normal: it is never skipped or counted as non-MXN.
+  [reported]
 
 Balance of an invoice = Total
-  minus the sum of ImpPagado of every DoctoRelacionado (in any type P voucher) whose
-    IdDocumento is the invoice UUID and whose MonedaDR is MXN
-  minus the Total of every MXN credit note (type E) whose TipoRelacion 01 and 07 groups relate
-    ONLY that invoice.
+  minus the sum of ImpPagado of every DoctoRelacionado inside a type P voucher issued by
+    `CFDI_OWN_RFC` whose IdDocumento is the invoice UUID and whose MonedaDR is MXN
+  minus the Total of every MXN credit note (type E) issued by `CFDI_OWN_RFC` whose
+    TipoRelacion 01 and 07 groups relate ONLY that invoice (a single UUID).
+  [reported]
 
 Rules:
 - Payments are indexed by DoctoRelacionado.IdDocumento, never by the P voucher header.
-  One P voucher may settle many invoices (1:N).
+  One P voucher may settle many invoices (1:N). [reported]
+- A type P voucher or a type E credit note issued by anyone other than CFDI_OWN_RFC is never
+  applied to a receivable. It is ignored and no new warning code is added. [reported]
 - A payment with MonedaDR other than MXN, or a credit note in another currency, is not
-  applied; warning.
+  applied; warning. [reported]
 - A credit note whose 01/07 relations name more than one UUID (in one group or several) is
   ambiguous: it is applied to no balance, it is listed, and there is a warning. A credit note
-  that relates no receivable is ignored.
+  that relates no receivable is ignored. [reported]
+- No allocation heuristic is applied (concept-level, FIFO or pro rata): the CFDI 4.0 schema
+  carries only the UUID of each related document and no amount per UUID (Normative basis,
+  fact 3). [reported]
 - Orphan payment: a DoctoRelacionado in a P voucher issued by `CFDI_OWN_RFC` whose
   IdDocumento is not in the loaded folder. It is listed with its amount and a warning, and
   applied to nothing. A payment to a loaded CFDI that is not a receivable (PUE, non-MXN,
-  received) is ignored.
-- Cross-check: the computed balance is compared with the ImpSaldoInsoluto of the applied
-  DoctoRelacionado with the highest NumParcialidad; warning on mismatch.
+  received) is ignored. [reported]
+- Cross-check: The ImpSaldoInsoluto of the applied DoctoRelacionado with the highest
+  NumParcialidad is compared with two values: the computed balance, and the computed balance
+  plus the sum of the credit notes applied to that invoice. Warning (balance_mismatch) only
+  when it equals neither value. A REP may or may not reflect an applied credit note, so both
+  are accepted. [reported]
 - Status: `no_payment_registered` (positive balance and no payment applied; never "unpaid"),
   `partially_paid`, `settled` (zero balance), `credit_balance` (negative balance, kept as is,
-  never clipped to zero; warning).
+  never clipped to zero; warning). [reported]
+- Wording stays no_payment_registered and never 'unpaid' or 'impaga': the absence of a REP in
+  the folder does not prove that no payment was collected, because LIVA art. 1-B ties
+  collection to actual receipt (Normative basis, fact 2). [reported]
+- Thresholds such as 30 or 45 days without a REP are operational heuristics, not legal rules;
+  no alert is implemented. The REP issue deadline (fifth natural day of the month after the
+  payment, RMF) is context only and drives no logic. [reported]
 - Aging = `as_of` minus the issue date, in days (CFDI has no due date). Bands 0-30, 31-60,
   61-90 and 91+ (over 90), limits inclusive as written: 30 is 0-30, 31 is 31-60, 90 is 61-90,
   91 is 91+. Only positive balances are in the bands; settled and credit balances are not.
+  [reported]
+- The output labels the basis as days_since_issue (aging_basis). These are not overdue days.
+  Due-date aging (v0.2): days counted from the day after FechaEmision + days of credit, with
+  the cartera por vencer kept apart from the cartera vencida; CondicionesDePago is free text
+  and is never parsed. [reported]
 - TipoRelacion 04 (substitution): if a loaded CFDI dated up to `as_of` relates a receivable
   with 04, warn that its balance may have moved to another UUID. Detect and warn only: both
-  invoices stay in the result.
+  invoices stay in the result. [reported]
 - Cancellation: always warn that the SAT cancellation status was not checked
   (`check_cfdi_status` is M3). Once the status is known, a cancelled invoice is excluded and
-  flagged.
-- PUE wording [reported]: show PUE as "paid, subject to collection in the issue month",
-  because PUE invoices not collected in time may need re-invoicing as PPD. Verify with an
-  accountant before adopting this wording.
+  flagged. [reported]
+- PUE invoices are shown as settled at issuance under the PUE option. The XML cannot show
+  whether the money was actually collected, and the server has no bank data. [reported]
+- The SAT states that if the PUE payment does not arrive in the issue month, the CFDI must be
+  cancelled and reissued as PPD (Normative basis, fact 1). [verified 2026-12-02, SAT material
+  on método de pago]
+- Whether the reissue must use TipoRelacion 04 is not confirmed (section 13, item 10).
+  [reported]
 - Ground truth: `expected.json` holds the expected receivables at 2026-04-30 and 2026-06-30,
-  computed by the generator with plain arithmetic and no import from `cfdi_mcp`.
+  computed by the generator with plain arithmetic and no import from `cfdi_mcp`. [reported]
+- expected.json will also cover the scenarios added in section 11 for the M2a correction.
+  [reported]
 
 satcfdi behavior for P and E vouchers [verified 2026-12-02, satcfdi 26.11.1, lxml 6.2.1,
 Python 3.14.4; pinned by tests/test_satcfdi_contract.py on hand-written samples]:
@@ -164,6 +207,34 @@ Python 3.14.4; pinned by tests/test_satcfdi_contract.py on hand-written samples]
 - `CfdiRelacionados` is a list of groups, each with a `TipoRelacion` Code and a
   `CfdiRelacionado` list of UUID strings; it is absent (None) when the CFDI has no relations.
 Not verified: Pagos 1.0, payments in a currency other than MXN, `ImpuestosDR` content.
+
+### Normative basis
+- Fact 1. [verified 2026-12-02, official SAT informational material on método de pago PUE/PPD
+  and CFDI de pago, sat.gob.mx, undated] (a) PUE may be used when the full amount is agreed or
+  expected by the last day of the issue month; if payment does not arrive that month the
+  material says "debes cancelar el CFDI y reexpedirlo como PPD". (b) A PUE invoice must not be
+  related to a CFDI de tipo Pago. (c) The material cites CFF arts. 29 and 29-A and RMF rules
+  2.7.1.29, 2.7.1.32 and 2.7.1.39 (numbering as of RMF 2026). The text of those rules was not
+  read (section 13, item 8).
+- Fact 2. [verified 2026-12-02, Ley del Impuesto al Valor Agregado, consolidated text on
+  diputados.gob.mx] Art. 1-B: contraprestaciones are considered "efectivamente cobradas" when
+  received (in cash, goods or services; advances and deposits included). Art. 5, fracc. III:
+  the tax transferred must have been "efectivamente pagado en el mes de que se trate" to be
+  creditable. The retrieved copy showed an old reform date in its header (section 13, item 12).
+- Fact 3. [verified 2026-12-02, cfdv40.xsd bundled in satcfdi 26.11.1, reproduced in the
+  project venv] CfdiRelacionado has the single attribute UUID; CfdiRelacionados has the
+  required attribute TipoRelacion; Comprobante.CondicionesDePago is optional free text of 1 to
+  1000 characters; a generic Addenda element exists.
+- Fact 4. [reported] Guía de llenado del Complemento para Recepción de Pagos 2.0 (read only in
+  an undated third-party copy, so not accepted as primary): a CFDI de egreso for devolución,
+  descuento or bonificación applies directly to the origin CFDI and no REP is issued for it
+  (Apéndice 1, Nota 4); in the first parcialidad ImpSaldoAnt "debe contener el importe total
+  del documento relacionado"; the REP is issued by the fifth natural day of the month after
+  the payment (RMF rule 2.7.1.32 as cited there).
+- Fact 5. Catalog c_TipoRelacion: 04 "Sustitución de los CFDI previos" [verified 2026-12-02,
+  SAT frequently-asked-questions material on cancelación de facturas, sat.gob.mx]; 01 "Nota de
+  crédito de los documentos relacionados" and 07 "CFDI por aplicación de anticipo" [reported]
+  (seen only in secondary sources).
 
 ## 7. Trust layer
 check_efos:
@@ -246,15 +317,69 @@ The exact Spanish text lives in `messages.py`.
 - Critical warnings must also appear in tool results, because not every client shows server
   instructions to the model.
 
+### 10.1 Glossary ES-EN
+- CFDI - digital tax invoice (Comprobante Fiscal Digital por Internet)
+- factura - invoice
+- CFDI de ingreso (I) - income invoice
+- CFDI de egreso (E) - credit note document
+- nota de crédito - credit note
+- complemento de pago / REP (Recibo Electrónico de Pago) - payment complement
+- CFDI de pago (P) - payment voucher
+- PUE (pago en una sola exhibición) - single-payment method
+- PPD (pago en parcialidades o diferido) - installments or deferred payment method
+- parcialidad - installment
+- saldo anterior (ImpSaldoAnt) - previous balance
+- importe pagado (ImpPagado) - amount paid
+- saldo insoluto (ImpSaldoInsoluto) - outstanding balance
+- documento relacionado - related document
+- tipo de relación - relation type
+- sustitución - substitution
+- devolución - return
+- cuentas por cobrar - accounts receivable
+- cartera vigente / por vencer - current (not yet due) portfolio
+- cartera vencida - overdue portfolio
+- antigüedad de saldos - aging of balances
+- fecha de vencimiento - due date
+- días de crédito - credit days
+- condiciones de pago - payment terms (free text)
+- cobro - collection
+- contraprestación - consideration
+- emisor / receptor - issuer / recipient
+- folio fiscal (UUID) - fiscal folio
+- RFC - taxpayer ID
+- EFOS (69-B) - list of taxpayers presumed to issue invoices for simulated operations
+- oficio - official letter
+- PEPS - FIFO
+- prorrateo - pro rata
+- PAC - authorized certification provider
+- RMF - Resolución Miscelánea Fiscal
+- CFF - Código Fiscal de la Federación
+- LIVA - Ley del Impuesto al Valor Agregado
+- NIF - Norma de Información Financiera
+- Anexo 20 - CFDI technical standard annex
+- Guía de llenado - official filling guide
+- PYME - small and medium business
+- FechaPago - payment date
+- Addenda - free-form extension of the CFDI
+
 ## 11. Synthetic data and ground truth
 The generator produces XML plus `expected.json`. Scenarios:
-PUE paid; PPD paid in two complements; PPD unpaid at 45 days; PPD partially paid;
+PUE paid; PPD paid in two complements; PPD with no payment registered at 45 days; PPD partially paid;
 one P complement settling several invoices; credit note (E, relation 01); advance applied
 (E, relation 07); substituted invoice (relation 04, warning only); duplicate invoice;
 non-MXN invoice; credit note relating two invoices (ambiguous); payment dated after a
 cut-off date; overpaid PPD; payment to a UUID with no file; invoice from a supplier present in
 a fake 69-B CSV (statuses Presunto, Definitivo, Desvirtuado); cancelled invoice via a mocked
 status response.
+Scenarios planned for the M2a correction (the generator does not have them yet): PPD with a
+partial payment and an applied credit note, in two variants (REP ImpSaldoInsoluto reflects
+the credit note; REP ImpSaldoInsoluto does not reflect it), both with the same computed
+balance and no balance_mismatch; PPD with a payment whose ImpSaldoInsoluto equals neither
+accepted value (balance_mismatch expected); payment with MonedaDR other than MXN
+(payment_not_mxn); credit note in a currency other than MXN relating an MXN receivable
+(credit_note_not_mxn); type I invoice without MetodoPago (no_payment_method_count above zero);
+credit note issued by a third party naming an own invoice (ignored); type P voucher issued by
+a third party naming an own invoice (ignored).
 Use obviously fake seals and certificates and the SAT test RFCs (EKU9003173C9, XAXX010101000).
 The fake 69-B file must not contain real taxpayer names.
 
@@ -293,6 +418,19 @@ Research done by a secondary source and NOT yet confirmed by us:
    iAudita 149 / 499 / 1,499 MXN/month; ezaudita 4,290 to 15,690 MXN/year; custom B2B
    implementations 15,000 to 50,000+ MXN. These do not affect v0.1 and must not be quoted
    in the README until verified.
+8. RMF rules 2.7.1.29, 2.7.1.32 and 2.7.1.39 as cited by the SAT material: read the current
+   text and the 2026 modifications; confirm the PUE option and the REP deadline. Rule numbers
+   change between years.
+9. Guía de llenado del Complemento para Recepción de Pagos 2.0 from the SAT host: publication
+   date; ImpSaldoAnt in the first parcialidad; whether an applied CFDI de egreso changes
+   ImpSaldoAnt (Apéndice 8 examples).
+10. Anexo 20 catalog c_TipoRelacion names for 01 and 07 from the SAT catalog, and whether
+    TipoRelacion 04 is required when a PUE invoice is reissued as PPD.
+11. CFF arts. 29 and 29-A: which fracción covers comprobantes for devoluciones, descuentos o
+    bonificaciones, and which paragraph regulates the cancelación of CFDI.
+12. LIVA: confirm that the copy used for art. 1-B and art. 5 fracc. III is the current
+    consolidated text.
+13. NIF C-3 (Cuentas por cobrar) was not consulted; no rule in this plan relies on it.
 
 ## 14. Milestones
 Current: M2
@@ -322,3 +460,12 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-12-02: Totals in list_invoices cover all matches, not just the returned page. Reason: a truncated list must not change the answer to "how much".
 - 2026-12-02: Untrusted text (XML free text and file names) appears only in `untrusted_` fields, never inside Spanish messages; every tool response is bounded (warnings, concepts, text length) and says how much was omitted. Reason: M1 audit findings 1 and 2; keeps the data/instruction boundary and the response size under the server's control.
 - 2026-12-02: Receivables are computed as of a cut-off date (invoices and credit notes by Fecha, payments by FechaPago); a credit note that relates several invoices is not applied (ambiguous, with a warning); negative balances are kept as `credit_balance`, never clipped; a type P voucher is never skipped for its Moneda XXX. Reason: the CFDI does not say how much of a shared credit note goes to each invoice, an overpayment must stay visible, and XXX is the required currency of every P voucher. These rules still need an accountant's validation (section 13, item 5).
+- 2026-12-02: A credit note that relates several invoices stays unapplied (no FIFO, pro rata or concept-level allocation); the heuristics become a labeled v0.2 option. Reason: the schema has only the UUID of each related document and no amount per UUID, and a heuristic would hide an assumption in a number.
+- 2026-12-02: The balance cross-check accepts ImpSaldoInsoluto equal to the computed balance or to the computed balance plus applied credit notes, and warns only when it equals neither. Reason: a REP may or may not reflect a credit note, and a single comparison gives false mismatches.
+- 2026-12-02: Credit notes (E) and payment vouchers (P) are applied to a receivable only when issued by CFDI_OWN_RFC. Reason: the issuer of the invoice issues its credit notes and receives its payments; a third-party document naming an own UUID must not move a balance.
+- 2026-12-02: A PPD invoice with no REP in the folder stays no_payment_registered, never "unpaid". Reason: LIVA art. 1-B ties collection to actual receipt, so a missing REP in the folder is not proof of non-collection.
+- 2026-12-02: PUE wording aligned with the SAT statement that an uncollected PUE must be cancelled and reissued as PPD; no bank-based alerts. Reason: the XML cannot show collection and the server holds no bank data.
+- 2026-12-02: Aging output carries aging_basis = days_since_issue; due-date aging stays v0.2. Reason: the CFDI has no due date and CondicionesDePago is free text.
+- 2026-12-02: Result breakdown keys (total, payments_applied, credit_notes_applied, computed_balance, aging_basis) are English. Reason: JSON keys are English per CLAUDE.md.
+- 2026-12-02: Facts behind the receivables rules are recorded in section 6 "Normative basis" with explicit tags; only facts read at an official host or reproduced in the project venv are [verified]. Reason: keep verified and reported claims visibly apart.
+- 2026-12-02: Scenarios for warnings covered only by unit tests, for payment plus credit note on one invoice, and for third-party issuers are added to the section 11 plan. Reason: M2a audit findings 1 to 3.
