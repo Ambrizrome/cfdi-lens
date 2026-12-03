@@ -51,3 +51,10 @@ def test_receivables_truth_has_both_cut_off_dates(expected):
     receivables = expected["receivables"]
     assert receivables["as_of_dates"] == ["2026-04-30", "2026-06-30"]
     assert set(receivables["results"]) == set(receivables["as_of_dates"])
+
+
+def test_scenario_names_never_say_unpaid(expected):
+    """A missing REP is not proof of non-collection (PLAN section 6): no "unpaid" names."""
+    names = list(expected["scenarios"]) + [e["file"] for e in expected["invoices"].values()]
+    for name in names:
+        assert "unpaid" not in name.lower() and "impag" not in name.lower(), name

@@ -311,8 +311,8 @@ SPECS: tuple[Spec, ...] = (
         (Concept("Servicio de instalacion", _d("1"), _d("10000.00")),),  # total 11600.00
     ),
     _invoice(
-        "ppd_unpaid_45_days",
-        "08_ppd_unpaid_45_days.xml",
+        "ppd_no_payment_registered_45_days",
+        "08_ppd_no_payment_registered_45_days.xml",
         "2026-03-16T09:00:00",  # 45 days before 2026-04-30
         "202",
         CLIENT_E,
@@ -382,7 +382,7 @@ SPECS: tuple[Spec, ...] = (
         "3",
         CLIENT_E,
         (Concept("Descuento comercial", _d("1"), _d("1000.00")),),  # total 1160.00
-        relations=(("01", ("ppd_unpaid_45_days", "ppd_overpaid")),),
+        relations=(("01", ("ppd_no_payment_registered_45_days", "ppd_overpaid")),),
         ambiguous=True,
     ),
     _invoice(

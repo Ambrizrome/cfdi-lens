@@ -139,7 +139,7 @@
       "payments": []
     },
     "D8AAA1F6-D2B6-41BA-9E97-F5F843C901EE": {
-      "file": "08_ppd_unpaid_45_days.xml",
+      "file": "08_ppd_no_payment_registered_45_days.xml",
       "version": "4.0",
       "cfdi_type": "I",
       "date": "2026-03-16T09:00:00",
@@ -1217,7 +1217,7 @@
     "credit_note": "E52FEC14-2D75-4A6A-8584-0F4CE50EE168",
     "prompt_injection": "43C243EE-0945-46CE-9F76-663F8330DF68",
     "ppd_two_payments": "D01E13BE-235F-461F-8392-3DD14744F3E0",
-    "ppd_unpaid_45_days": "D8AAA1F6-D2B6-41BA-9E97-F5F843C901EE",
+    "ppd_no_payment_registered_45_days": "D8AAA1F6-D2B6-41BA-9E97-F5F843C901EE",
     "ppd_partial": "44D09F3D-38C2-4EBB-95BA-B91CD20B52CF",
     "ppd_one_to_many_a": "54DC7651-89F8-46DC-9F93-26BE5A7EFF0D",
     "ppd_one_to_many_b": "DD75EF1B-A557-4E75-83C8-396EBE77367B",
@@ -1303,7 +1303,7 @@
             "substituted": false
           },
           "D8AAA1F6-D2B6-41BA-9E97-F5F843C901EE": {
-            "key": "ppd_unpaid_45_days",
+            "key": "ppd_no_payment_registered_45_days",
             "issue_date": "2026-03-16",
             "total": "23200.00",
             "paid": "0.00",
@@ -1598,7 +1598,7 @@
             "substituted": false
           },
           "D8AAA1F6-D2B6-41BA-9E97-F5F843C901EE": {
-            "key": "ppd_unpaid_45_days",
+            "key": "ppd_no_payment_registered_45_days",
             "issue_date": "2026-03-16",
             "total": "23200.00",
             "paid": "0.00",

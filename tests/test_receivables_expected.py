@@ -142,7 +142,7 @@ def test_key_scenarios_by_name(case, expected):
     assert got[s["issued_ppd"]].credited == Decimal("2320.00")  # M1 credit note, relation 01
     assert s["usd_invoice"] not in got
     assert s["issued_pue"] not in got
-    assert by_key["ppd_unpaid_45_days"]["status"] == "no_payment_registered"
+    assert by_key["ppd_no_payment_registered_45_days"]["status"] == "no_payment_registered"
     # M2a audit correction scenarios.
     for key in ("ppd_credit_reflected", "ppd_credit_not_reflected"):
         assert got[s[key]].balance == Decimal("5440.00")
@@ -156,7 +156,7 @@ def test_key_scenarios_by_name(case, expected):
     assert got[s["ppd_two_payments"]].credited == Decimal(0)  # third-party credit note
     assert got[s["ppd_one_to_many_b"]].paid == Decimal("2000.00")  # third-party payment
     if report.as_of == date(2026, 4, 30):
-        assert got[s["ppd_unpaid_45_days"]].age_days == 45
+        assert got[s["ppd_no_payment_registered_45_days"]].age_days == 45
         assert got[s["ppd_payment_after_as_of"]].status == "no_payment_registered"
         assert got[s["ppd_two_payments"]].status == "settled"  # FechaPago before the cut-off
     else:
