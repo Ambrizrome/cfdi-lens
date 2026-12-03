@@ -23,15 +23,48 @@ def test_expected_totals_are_consistent(expected):
         assert total == (subtotal * Decimal("1.16")).quantize(Decimal("0.01"))
 
 
-# The SAT test RFCs, or a clearly fake RFC with one repeated letter: AAA010101AAA.
-SAT_TEST_RFCS = {"EKU9003173C9", "XAXX010101000"}
-FAKE_RFC = re.compile(r"(?P<c>[A-Z])(?P=c){2}010101(?P=c){3}")
+# Written by hand on purpose: a new RFC in the generator must be added here deliberately.
+# The SAT test RFCs, plus the fake RFCs the generator uses (clients, supplier and PAC).
+ALLOWED_RFCS = {
+    "EKU9003173C9",  # SAT test RFC, the own company
+    "XAXX010101000",  # SAT generic RFC, público en general
+    "AAA010101AAA",
+    "BBB010101BBB",
+    "CCC010101CCC",
+    "DDD010101DDD",
+    "EEE010101EEE",
+    "FFF010101FFF",
+    "GGG010101GGG",
+    "HHH010101HHH",
+    "JJJ010101JJJ",
+    "KKK010101KKK",
+    "LLL010101LLL",
+    "PPP010101PPP",  # RfcProvCertif of the fake TimbreFiscalDigital
+}
+RFC_ATTRIBUTE = re.compile(r'\b\w*Rfc\w*="([^"]*)"')
+# Anything shaped like an RFC, also inside free text (names, descriptions).
+RFC_TOKEN = re.compile(r"(?<![A-Z0-9Ñ&])[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}(?![A-Z0-9])")
 
 
-def test_generated_data_uses_only_fake_or_test_rfcs(expected):
+def test_generated_data_uses_only_allowed_rfcs(synthetic_dir, expected):
+    """Every RFC in the XML files and in expected.json is on the hand-written list above."""
+    for path in sorted(synthetic_dir.glob("*.xml")):
+        text = path.read_text(encoding="utf-8")
+        attributes = RFC_ATTRIBUTE.findall(text)
+        assert len(attributes) >= 3, path.name  # Emisor, Receptor, TimbreFiscalDigital
+        assert set(attributes) <= ALLOWED_RFCS, path.name
+        assert set(RFC_TOKEN.findall(text)) <= ALLOWED_RFCS, path.name
+    text = (synthetic_dir / "expected.json").read_text(encoding="utf-8")
+    assert set(RFC_TOKEN.findall(text)) <= ALLOWED_RFCS
     for entry in expected["invoices"].values():
-        for rfc in (entry["issuer_rfc"], entry["receiver_rfc"]):
-            assert rfc in SAT_TEST_RFCS or FAKE_RFC.fullmatch(rfc), rfc
+        assert {entry["issuer_rfc"], entry["receiver_rfc"]} <= ALLOWED_RFCS, entry["file"]
+
+
+def test_rfc_check_rejects_an_rfc_with_a_real_shape():
+    text = '<cfdi:Receptor Rfc="MMM010101MMM" Nombre="X"/>'
+    assert RFC_ATTRIBUTE.findall(text) == ["MMM010101MMM"]
+    assert not set(RFC_ATTRIBUTE.findall(text)) <= ALLOWED_RFCS
+    assert RFC_TOKEN.findall("Pagar a SSS010101SSS hoy") == ["SSS010101SSS"]
 
 
 def test_generator_is_independent_of_the_code_under_test():
