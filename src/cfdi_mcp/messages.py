@@ -149,8 +149,10 @@ RECEIVABLES_MESSAGES = {
     "criteria_note": (
         "Criterios de cálculo, pendientes de validar por un contador: se toman las facturas de "
         "ingreso PPD en MXN emitidas por la empresa con fecha hasta la fecha de corte; a su "
-        "total se restan los pagos de los complementos con fecha de pago hasta esa fecha y las "
-        "notas de crédito (TipoRelacion 01 o 07) que relacionan solo esa factura. La antigüedad "
+        "total se restan los pagos de los complementos de pago emitidos por la empresa con fecha "
+        "de pago hasta esa fecha y las notas de crédito emitidas por la empresa (TipoRelacion 01 "
+        "o 07) que relacionan solo esa factura. Los pagos y notas de crédito emitidos por otro "
+        "RFC no se aplican. La antigüedad "
         "se cuenta en días desde la fecha de emisión, no desde un vencimiento. Las facturas PUE "
         "se consideran liquidadas al emitirse, por la opción PUE, y solo se cuentan: el XML no "
         "muestra si el dinero realmente se cobró y este servidor no tiene datos bancarios. "

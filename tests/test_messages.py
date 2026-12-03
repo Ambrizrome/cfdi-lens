@@ -45,6 +45,13 @@ def test_criteria_note_does_not_claim_that_pue_invoices_were_collected():
     assert "el XML no muestra si el dinero realmente se cobró" in note
 
 
+def test_criteria_note_says_only_own_payments_and_credit_notes_apply():
+    note = RECEIVABLES_MESSAGES["criteria_note"]
+    assert "complementos de pago emitidos por la empresa" in note
+    assert "notas de crédito emitidas por la empresa" in note
+    assert "emitidos por otro RFC no se aplican" in note
+
+
 def test_receivables_messages_avoid_evaluative_labels():
     for code, text in RECEIVABLES_MESSAGES.items():
         lowered = text.lower()
