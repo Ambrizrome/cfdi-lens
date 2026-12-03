@@ -873,7 +873,9 @@ def receivables_at(as_of: str, uuids: dict[str, str]) -> dict:
             "band": _band(age) if balance > 0 else None,
             "payments_applied": len(applied),
             "reported_balance": None if reported is None else _money(reported),
-            "balance_mismatch": reported is not None and reported != balance,
+            # Accepted: the balance, or the balance plus applied credit notes (REP may omit them).
+            "balance_mismatch": reported is not None
+            and reported not in (balance, balance + credited),
             "substituted": substituted,
         }
     open_items = [item for item in items.values() if item["band"] is not None]

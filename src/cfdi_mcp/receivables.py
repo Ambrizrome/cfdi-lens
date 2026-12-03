@@ -49,7 +49,7 @@ class Receivable:
     band: Band | None  # None when the balance is not positive
     payments_applied: int  # DoctoRelacionado applied
     reported_balance: Decimal | None  # ImpSaldoInsoluto of the highest NumParcialidad
-    balance_mismatch: bool
+    balance_mismatch: bool  # reported_balance is neither balance nor balance + credited
     substituted: bool  # referenced with TipoRelacion 04 by another CFDI
 
 
@@ -214,7 +214,8 @@ def compute_receivables(
         balance = inv.total - paid - credit
         age_days = (as_of - inv.date.date()).days
         reported = max(docs, key=lambda doc: doc.installment).remaining_balance if docs else None
-        mismatch = reported is not None and reported != balance
+        # A REP may or may not reflect an applied credit note, so both values are accepted.
+        mismatch = reported is not None and reported not in (balance, balance + credit)
         if mismatch:
             warnings.append(_warning("balance_mismatch", inv.uuid))
         if balance < 0:

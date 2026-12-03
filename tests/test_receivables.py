@@ -278,6 +278,40 @@ def test_mismatch_uses_the_highest_installment():
     assert item(report(invoice, first, fixed), 1).balance_mismatch is False
 
 
+@pytest.mark.parametrize(
+    ("previous", "reported", "mismatch"),
+    [
+        ("10440.00", "5440.00", False),  # (a) the REP reflects the credit note
+        ("11600.00", "6600.00", False),  # (b) the REP does not reflect it
+        ("11600.00", "6000.00", True),  # (c) it equals neither accepted value
+    ],
+)
+def test_cross_check_with_a_credit_note_accepts_two_values(previous, reported, mismatch):
+    rep = report(
+        cfdi(1, "2026-03-03", total="11600.00"),
+        note(2, "2026-03-09", "1160.00", ("01", (1,))),
+        voucher(3, "2026-03-23", paid(1, "5000.00", 1, previous, reported)),
+    )
+    checked = item(rep, 1)
+    assert (checked.paid, checked.credited) == (Decimal("5000.00"), Decimal("1160.00"))
+    assert checked.balance == Decimal("5440.00")
+    assert checked.reported_balance == Decimal(reported)
+    assert checked.balance_mismatch is mismatch
+    assert (("balance_mismatch", uid(1), None) in codes(rep)) is mismatch
+
+
+@pytest.mark.parametrize(("reported", "mismatch"), [("600.00", False), ("1000.00", True)])
+def test_cross_check_without_credit_notes_is_unchanged(reported, mismatch):
+    # (d) With no credit note applied, the only accepted value is the computed balance.
+    rep = report(
+        cfdi(1, "2026-03-03", total="1000.00"),
+        voucher(2, "2026-03-23", paid(1, "400.00", 1, "1000.00", reported)),
+    )
+    assert item(rep, 1).balance == Decimal("600.00")
+    assert item(rep, 1).balance_mismatch is mismatch
+    assert (("balance_mismatch", uid(1), None) in codes(rep)) is mismatch
+
+
 @pytest.mark.parametrize("relation", ["01", "07"])
 def test_credit_note_relating_only_one_invoice_is_applied(relation):
     rep = report(
