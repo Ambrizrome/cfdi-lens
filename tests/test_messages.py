@@ -52,6 +52,11 @@ def test_criteria_note_says_only_own_payments_and_credit_notes_apply():
     assert "emitidos por otro RFC no se aplican" in note
 
 
+def test_balance_mismatch_names_both_accepted_values():
+    text = RECEIVABLES_MESSAGES["balance_mismatch"]
+    assert "ni con el saldo calculado ni con ese saldo más las notas de crédito aplicadas" in text
+
+
 def test_receivables_messages_avoid_evaluative_labels():
     for code, text in RECEIVABLES_MESSAGES.items():
         lowered = text.lower()

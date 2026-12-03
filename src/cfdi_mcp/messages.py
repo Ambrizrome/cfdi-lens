@@ -129,9 +129,9 @@ RECEIVABLES_MESSAGES = {
         "en uuid, que no está en la carpeta cargada; ese pago no se aplicó a ningún saldo."
     ),
     "balance_mismatch": (
-        "El saldo calculado de la factura indicada en uuid no coincide con el último saldo "
-        "insoluto (ImpSaldoInsoluto) que reporta su complemento de pago. Revisa los pagos y "
-        "las notas de crédito de esa factura."
+        "El último saldo insoluto (ImpSaldoInsoluto) que reporta el complemento de pago de la "
+        "factura indicada en uuid no coincide ni con el saldo calculado ni con ese saldo más "
+        "las notas de crédito aplicadas. Revisa los pagos y las notas de crédito de esa factura."
     ),
     "credit_balance": (
         "La factura indicada en uuid tiene saldo negativo: lo pagado y acreditado supera su "
