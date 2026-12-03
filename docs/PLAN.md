@@ -81,7 +81,7 @@ Indented on purpose (no nested code fences in this file).
 | get_invoice(uuid) | Full detail of one invoice; related documents from M2 (empty list with a note until then) |
 | summarize_period(date_from, date_to, role) | Totals by month and counterparty |
 | find_duplicates() | Same UUID twice, or same issuer+receiver+date+total with different UUID |
-| ar_aging(as_of_date) | Receivables aging buckets 0-30 / 31-60 / 61-90 / 90+ |
+| ar_aging(as_of_date) | Receivables aging buckets 0-30 / 31-60 / 61-90 / 91+ |
 | check_efos(rfc) | Look up an RFC in the local copy of the 69-B list |
 | check_cfdi_status(uuid) | Query SAT status service for one invoice (opt-in, uses network) |
 
@@ -110,7 +110,7 @@ Result conventions (from M1):
   [reported]
 
 ## 6. Receivables computation rules
-Rules for M2a as corrected after the M2a audit (the corrections to the code are pending).
+Rules for M2a as corrected after the M2a audit; the corrections are in the code.
 They are NOT validated by an accountant yet (section 13, item 5). Every result carries a
 Spanish criteria note that says so. Facts about the outside world that these rules lean on
 have their own tags in 'Normative basis' below. The rules live in
@@ -192,7 +192,7 @@ Rules:
   [reported]
 - Ground truth: `expected.json` holds the expected receivables at 2026-04-30 and 2026-06-30,
   computed by the generator with plain arithmetic and no import from `cfdi_mcp`. [reported]
-- expected.json will also cover the scenarios added in section 11 for the M2a correction.
+- expected.json also covers the scenarios added in section 11 for the M2a correction.
   [reported]
 
 satcfdi behavior for P and E vouchers [verified 2026-12-02, satcfdi 26.11.1, lxml 6.2.1,
@@ -371,15 +371,14 @@ non-MXN invoice; credit note relating two invoices (ambiguous); payment dated af
 cut-off date; overpaid PPD; payment to a UUID with no file; invoice from a supplier present in
 a fake 69-B CSV (statuses Presunto, Definitivo, Desvirtuado); cancelled invoice via a mocked
 status response.
-Scenarios planned for the M2a correction (the generator does not have them yet): PPD with a
-partial payment and an applied credit note, in two variants (REP ImpSaldoInsoluto reflects
-the credit note; REP ImpSaldoInsoluto does not reflect it), both with the same computed
-balance and no balance_mismatch; PPD with a payment whose ImpSaldoInsoluto equals neither
-accepted value (balance_mismatch expected); payment with MonedaDR other than MXN
-(payment_not_mxn); credit note in a currency other than MXN relating an MXN receivable
-(credit_note_not_mxn); type I invoice without MetodoPago (no_payment_method_count above zero);
-credit note issued by a third party naming an own invoice (ignored); type P voucher issued by
-a third party naming an own invoice (ignored).
+Scenarios added for the M2a correction: PPD with a partial payment and an applied credit
+note, in two variants (REP ImpSaldoInsoluto reflects the credit note; REP ImpSaldoInsoluto
+does not reflect it), both with the same computed balance and no balance_mismatch; PPD with a
+payment whose ImpSaldoInsoluto equals neither accepted value (balance_mismatch expected);
+payment with MonedaDR other than MXN (payment_not_mxn); credit note in a currency other than
+MXN relating an MXN receivable (credit_note_not_mxn); type I invoice without MetodoPago
+(no_payment_method_count above zero); credit note issued by a third party naming an own
+invoice (ignored); type P voucher issued by a third party naming an own invoice (ignored).
 Use obviously fake seals and certificates and the SAT test RFCs (EKU9003173C9, XAXX010101000).
 The fake 69-B file must not contain real taxpayer names.
 
@@ -437,7 +436,7 @@ Current: M2
 
 - M0 (done 2026-12-01): setup and hello world. SDK verified, server registered in Claude Code, `mcp dev` tried.
 - M1 (done 2026-12-02): loader with satcfdi, `list_invoices`, `get_invoice`, synthetic generator, eval scaffold. Audits: docs/audits/M1a-2026-12-02.md, M1-2026-12-02.md, M1-2026-12-02-r2.md (PASS).
-- M2: `summarize_period`, `find_duplicates`, `ar_aging` with credit notes and 1:N payments.
+- M2: `summarize_period`, `find_duplicates`, `ar_aging` with credit notes and 1:N payments. M2a audits: docs/audits/M2a-2026-12-02.md, M2a-2026-12-02-r2.md (PASS).
 - M3: trust layer (`check_efos`, `check_cfdi_status`) after items 2 to 4 of section 13 are verified.
 - M4: hardening, README (en + es), release v0.1.0, pilot with 3 to 5 accountants.
 
