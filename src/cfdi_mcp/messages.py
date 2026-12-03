@@ -152,8 +152,9 @@ RECEIVABLES_MESSAGES = {
         "total se restan los pagos de los complementos con fecha de pago hasta esa fecha y las "
         "notas de crédito (TipoRelacion 01 o 07) que relacionan solo esa factura. La antigüedad "
         "se cuenta en días desde la fecha de emisión, no desde un vencimiento. Las facturas PUE "
-        "se consideran pagadas y solo se cuentan. Valida estos resultados con tu contador antes "
-        "de tomar decisiones."
+        "se consideran liquidadas al emitirse, por la opción PUE, y solo se cuentan: el XML no "
+        "muestra si el dinero realmente se cobró y este servidor no tiene datos bancarios. "
+        "Valida estos resultados con tu contador antes de tomar decisiones."
     ),
 }
 

@@ -38,6 +38,13 @@ def test_receivables_messages_are_fixed_text():
         assert fields(template) == set(), code
 
 
+def test_criteria_note_does_not_claim_that_pue_invoices_were_collected():
+    note = RECEIVABLES_MESSAGES["criteria_note"]
+    assert "pagadas" not in note
+    assert "liquidadas al emitirse, por la opción PUE" in note
+    assert "el XML no muestra si el dinero realmente se cobró" in note
+
+
 def test_receivables_messages_avoid_evaluative_labels():
     for code, text in RECEIVABLES_MESSAGES.items():
         lowered = text.lower()
