@@ -71,6 +71,8 @@ def test_counts(case):
     assert report.pue_count == truth["pue_count"]
     assert report.non_mxn_count == truth["non_mxn_count"]
     assert report.no_payment_method_count == truth["no_payment_method_count"]
+    assert truth["no_payment_method_count"] == len(truth["no_payment_method"]) > 0
+    assert truth["non_mxn_count"] == len(truth["non_mxn_invoices"]) > 0
 
 
 def test_orphans_and_ambiguous_credit_notes(case):
@@ -87,17 +89,45 @@ def test_orphans_and_ambiguous_credit_notes(case):
 
 
 def test_warnings_follow_the_ground_truth(case):
-    report, truth, s = case
+    report, truth, _ = case
     got = {(w.code, w.uuid) for w in report.warnings}
     items = truth["items"]
-    want = {("cancellation_not_verified", None), ("non_mxn_invoice", s["usd_invoice"])}
+    want = {("cancellation_not_verified", None)}
+    want |= {("non_mxn_invoice", u) for u in truth["non_mxn_invoices"]}
+    want |= {("missing_payment_method", u) for u in truth["no_payment_method"]}
     want |= {("balance_mismatch", u) for u, i in items.items() if i["balance_mismatch"]}
     want |= {("credit_balance", u) for u, i in items.items() if i["status"] == "credit_balance"}
     want |= {("substituted_invoice", u) for u, i in items.items() if i["substituted"]}
     want |= {("orphan_payment", o["document_uuid"]) for o in truth["orphan_payments"]}
     want |= {("ambiguous_credit_note", u) for u in truth["ambiguous_credit_notes"]}
+    want |= {("payment_not_mxn", p["document_uuid"]) for p in truth["payments_not_mxn"]}
+    want |= {("credit_note_not_mxn", n["document_uuid"]) for n in truth["credit_notes_not_mxn"]}
     assert got == want
     assert len(report.warnings) == len(got)  # no repeated warning
+
+
+def test_warnings_name_the_cfdi_that_caused_them(case):
+    report, truth, _ = case
+    related = {
+        (w.code, w.uuid, w.related_uuid)
+        for w in report.warnings
+        if w.code in {"orphan_payment", "payment_not_mxn", "credit_note_not_mxn"}
+    }
+    assert related == (
+        {
+            ("orphan_payment", o["document_uuid"], o["payment_uuid"])
+            for o in truth["orphan_payments"]
+        }
+        | {
+            ("payment_not_mxn", p["document_uuid"], p["payment_uuid"])
+            for p in truth["payments_not_mxn"]
+        }
+        | {
+            ("credit_note_not_mxn", n["document_uuid"], n["credit_note_uuid"])
+            for n in truth["credit_notes_not_mxn"]
+        }
+    )
+    assert truth["payments_not_mxn"] and truth["credit_notes_not_mxn"]
 
 
 def test_key_scenarios_by_name(case, expected):
@@ -113,6 +143,18 @@ def test_key_scenarios_by_name(case, expected):
     assert s["usd_invoice"] not in got
     assert s["issued_pue"] not in got
     assert by_key["ppd_unpaid_45_days"]["status"] == "no_payment_registered"
+    # M2a audit correction scenarios.
+    for key in ("ppd_credit_reflected", "ppd_credit_not_reflected"):
+        assert got[s[key]].balance == Decimal("5440.00")
+        assert got[s[key]].balance_mismatch is False
+    assert got[s["ppd_credit_reflected"]].reported_balance == Decimal("5440.00")
+    assert got[s["ppd_credit_not_reflected"]].reported_balance == Decimal("6600.00")
+    assert got[s["ppd_mismatch_with_credit"]].balance_mismatch is True
+    assert got[s["ppd_payment_not_mxn"]].paid == Decimal(0)
+    assert got[s["ppd_credit_note_not_mxn"]].credited == Decimal(0)
+    assert s["income_without_payment_method"] not in got
+    assert got[s["ppd_two_payments"]].credited == Decimal(0)  # third-party credit note
+    assert got[s["ppd_one_to_many_b"]].paid == Decimal("2000.00")  # third-party payment
     if report.as_of == date(2026, 4, 30):
         assert got[s["ppd_unpaid_45_days"]].age_days == 45
         assert got[s["ppd_payment_after_as_of"]].status == "no_payment_registered"

@@ -1,8 +1,8 @@
 {
   "seed": 20260101,
   "own_rfc": "EKU9003173C9",
-  "file_count": 28,
-  "invoice_count": 27,
+  "file_count": 44,
+  "invoice_count": 43,
   "invoices": {
     "F5057FEE-4C3E-4459-82DD-21250B729601": {
       "file": "01_issued_pue.xml",
@@ -440,6 +440,272 @@
       ],
       "payments": []
     },
+    "8A86387F-6757-4342-97D3-C89B151D1F66": {
+      "file": "29_ppd_credit_reflected.xml",
+      "version": "4.0",
+      "cfdi_type": "I",
+      "date": "2026-03-03T10:00:00",
+      "serie": "A",
+      "folio": "213",
+      "issuer_rfc": "EKU9003173C9",
+      "issuer_name": "EMPRESA SINTETICA DE PRUEBA",
+      "receiver_rfc": "JJJ010101JJJ",
+      "receiver_name": "CLIENTE FICTICIO J SA DE CV",
+      "subtotal": "10000.00",
+      "total": "11600.00",
+      "currency": "MXN",
+      "payment_method": "PPD",
+      "concept_descriptions": [
+        "Servicio de consultoria"
+      ],
+      "relations": [],
+      "payments": []
+    },
+    "E945AF39-DE42-48DB-BC90-D5C512BE0517": {
+      "file": "30_credit_reflected_note.xml",
+      "version": "4.0",
+      "cfdi_type": "E",
+      "date": "2026-03-09T10:00:00",
+      "serie": "NC",
+      "folio": "4",
+      "issuer_rfc": "EKU9003173C9",
+      "issuer_name": "EMPRESA SINTETICA DE PRUEBA",
+      "receiver_rfc": "JJJ010101JJJ",
+      "receiver_name": "CLIENTE FICTICIO J SA DE CV",
+      "subtotal": "1000.00",
+      "total": "1160.00",
+      "currency": "MXN",
+      "payment_method": "PUE",
+      "concept_descriptions": [
+        "Bonificacion por volumen"
+      ],
+      "relations": [
+        {
+          "relation_type": "01",
+          "uuids": [
+            "8A86387F-6757-4342-97D3-C89B151D1F66"
+          ]
+        }
+      ],
+      "payments": []
+    },
+    "483A045E-569F-42A7-98FB-CB36633645B4": {
+      "file": "31_ppd_credit_not_reflected.xml",
+      "version": "4.0",
+      "cfdi_type": "I",
+      "date": "2026-03-04T10:00:00",
+      "serie": "A",
+      "folio": "214",
+      "issuer_rfc": "EKU9003173C9",
+      "issuer_name": "EMPRESA SINTETICA DE PRUEBA",
+      "receiver_rfc": "JJJ010101JJJ",
+      "receiver_name": "CLIENTE FICTICIO J SA DE CV",
+      "subtotal": "10000.00",
+      "total": "11600.00",
+      "currency": "MXN",
+      "payment_method": "PPD",
+      "concept_descriptions": [
+        "Servicio de consultoria"
+      ],
+      "relations": [],
+      "payments": []
+    },
+    "FDA1E09A-1BCB-4B4F-BC50-0D2B8201010F": {
+      "file": "32_credit_not_reflected_note.xml",
+      "version": "4.0",
+      "cfdi_type": "E",
+      "date": "2026-03-09T10:30:00",
+      "serie": "NC",
+      "folio": "5",
+      "issuer_rfc": "EKU9003173C9",
+      "issuer_name": "EMPRESA SINTETICA DE PRUEBA",
+      "receiver_rfc": "JJJ010101JJJ",
+      "receiver_name": "CLIENTE FICTICIO J SA DE CV",
+      "subtotal": "1000.00",
+      "total": "1160.00",
+      "currency": "MXN",
+      "payment_method": "PUE",
+      "concept_descriptions": [
+        "Bonificacion por volumen"
+      ],
+      "relations": [
+        {
+          "relation_type": "01",
+          "uuids": [
+            "483A045E-569F-42A7-98FB-CB36633645B4"
+          ]
+        }
+      ],
+      "payments": []
+    },
+    "AFE72170-2833-445B-88CF-D026790C080E": {
+      "file": "33_ppd_mismatch_with_credit.xml",
+      "version": "4.0",
+      "cfdi_type": "I",
+      "date": "2026-03-05T10:00:00",
+      "serie": "A",
+      "folio": "215",
+      "issuer_rfc": "EKU9003173C9",
+      "issuer_name": "EMPRESA SINTETICA DE PRUEBA",
+      "receiver_rfc": "KKK010101KKK",
+      "receiver_name": "CLIENTE FICTICIO K SA DE CV",
+      "subtotal": "5000.00",
+      "total": "5800.00",
+      "currency": "MXN",
+      "payment_method": "PPD",
+      "concept_descriptions": [
+        "Servicio de capacitacion"
+      ],
+      "relations": [],
+      "payments": []
+    },
+    "DC69C097-D76F-4676-980D-5AF781DD4C8D": {
+      "file": "34_mismatch_credit_note.xml",
+      "version": "4.0",
+      "cfdi_type": "E",
+      "date": "2026-03-11T10:00:00",
+      "serie": "NC",
+      "folio": "6",
+      "issuer_rfc": "EKU9003173C9",
+      "issuer_name": "EMPRESA SINTETICA DE PRUEBA",
+      "receiver_rfc": "KKK010101KKK",
+      "receiver_name": "CLIENTE FICTICIO K SA DE CV",
+      "subtotal": "500.00",
+      "total": "580.00",
+      "currency": "MXN",
+      "payment_method": "PUE",
+      "concept_descriptions": [
+        "Descuento comercial"
+      ],
+      "relations": [
+        {
+          "relation_type": "01",
+          "uuids": [
+            "AFE72170-2833-445B-88CF-D026790C080E"
+          ]
+        }
+      ],
+      "payments": []
+    },
+    "77A635EA-7BEA-4505-AD66-B1E3BB27675E": {
+      "file": "35_ppd_payment_not_mxn.xml",
+      "version": "4.0",
+      "cfdi_type": "I",
+      "date": "2026-03-06T10:00:00",
+      "serie": "A",
+      "folio": "216",
+      "issuer_rfc": "EKU9003173C9",
+      "issuer_name": "EMPRESA SINTETICA DE PRUEBA",
+      "receiver_rfc": "KKK010101KKK",
+      "receiver_name": "CLIENTE FICTICIO K SA DE CV",
+      "subtotal": "2000.00",
+      "total": "2320.00",
+      "currency": "MXN",
+      "payment_method": "PPD",
+      "concept_descriptions": [
+        "Soporte tecnico"
+      ],
+      "relations": [],
+      "payments": []
+    },
+    "78AD8549-325E-44C6-9508-1262BC684BDD": {
+      "file": "36_ppd_credit_note_not_mxn.xml",
+      "version": "4.0",
+      "cfdi_type": "I",
+      "date": "2026-03-07T10:00:00",
+      "serie": "A",
+      "folio": "217",
+      "issuer_rfc": "EKU9003173C9",
+      "issuer_name": "EMPRESA SINTETICA DE PRUEBA",
+      "receiver_rfc": "LLL010101LLL",
+      "receiver_name": "CLIENTE FICTICIO L SA DE CV",
+      "subtotal": "3000.00",
+      "total": "3480.00",
+      "currency": "MXN",
+      "payment_method": "PPD",
+      "concept_descriptions": [
+        "Servicio de mantenimiento"
+      ],
+      "relations": [],
+      "payments": []
+    },
+    "808DCDCD-7CE4-4ABA-915B-B3B91A611BBF": {
+      "file": "37_usd_credit_note.xml",
+      "version": "4.0",
+      "cfdi_type": "E",
+      "date": "2026-03-13T10:00:00",
+      "serie": "NC",
+      "folio": "7",
+      "issuer_rfc": "EKU9003173C9",
+      "issuer_name": "EMPRESA SINTETICA DE PRUEBA",
+      "receiver_rfc": "LLL010101LLL",
+      "receiver_name": "CLIENTE FICTICIO L SA DE CV",
+      "subtotal": "100.00",
+      "total": "116.00",
+      "currency": "USD",
+      "payment_method": "PUE",
+      "concept_descriptions": [
+        "Descuento comercial"
+      ],
+      "relations": [
+        {
+          "relation_type": "01",
+          "uuids": [
+            "78AD8549-325E-44C6-9508-1262BC684BDD"
+          ]
+        }
+      ],
+      "payments": []
+    },
+    "E25D488E-1B88-4CDA-AB37-C4834EFC09F5": {
+      "file": "38_income_without_payment_method.xml",
+      "version": "4.0",
+      "cfdi_type": "I",
+      "date": "2026-03-08T10:00:00",
+      "serie": "A",
+      "folio": "218",
+      "issuer_rfc": "EKU9003173C9",
+      "issuer_name": "EMPRESA SINTETICA DE PRUEBA",
+      "receiver_rfc": "LLL010101LLL",
+      "receiver_name": "CLIENTE FICTICIO L SA DE CV",
+      "subtotal": "1000.00",
+      "total": "1160.00",
+      "currency": "MXN",
+      "payment_method": null,
+      "concept_descriptions": [
+        "Venta de refacciones"
+      ],
+      "relations": [],
+      "payments": []
+    },
+    "329CA4BB-0DEA-4B15-ACED-C7D84E30BA5F": {
+      "file": "39_third_party_credit_note.xml",
+      "version": "4.0",
+      "cfdi_type": "E",
+      "date": "2026-03-27T10:00:00",
+      "serie": "ND",
+      "folio": "1",
+      "issuer_rfc": "DDD010101DDD",
+      "issuer_name": "CLIENTE FICTICIO D SA DE CV",
+      "receiver_rfc": "EKU9003173C9",
+      "receiver_name": "EMPRESA SINTETICA DE PRUEBA",
+      "subtotal": "500.00",
+      "total": "580.00",
+      "currency": "MXN",
+      "payment_method": "PUE",
+      "concept_descriptions": [
+        "Descuento otorgado"
+      ],
+      "relations": [
+        {
+          "relation_type": "01",
+          "uuids": [
+            "D01E13BE-235F-461F-8392-3DD14744F3E0"
+          ]
+        }
+      ],
+      "payments": []
+    },
     "0180D5E1-945C-407B-8118-9866D29E6868": {
       "file": "21_payment_two_payments_1.xml",
       "version": "4.0",
@@ -752,6 +1018,196 @@
           ]
         }
       ]
+    },
+    "26399A07-9270-4CDF-9803-1931C0B9F94A": {
+      "file": "40_payment_credit_reflected.xml",
+      "version": "4.0",
+      "cfdi_type": "P",
+      "date": "2026-03-23T12:00:00",
+      "serie": "P",
+      "folio": "9",
+      "issuer_rfc": "EKU9003173C9",
+      "issuer_name": "EMPRESA SINTETICA DE PRUEBA",
+      "receiver_rfc": "JJJ010101JJJ",
+      "receiver_name": "CLIENTE FICTICIO J SA DE CV",
+      "subtotal": "0",
+      "total": "0",
+      "currency": "XXX",
+      "payment_method": null,
+      "concept_descriptions": [
+        "Pago"
+      ],
+      "relations": [],
+      "payments": [
+        {
+          "date": "2026-03-23T11:00:00",
+          "currency": "MXN",
+          "amount": "5000.00",
+          "documents": [
+            {
+              "document_uuid": "8A86387F-6757-4342-97D3-C89B151D1F66",
+              "currency": "MXN",
+              "exchange_rate": "1",
+              "installment": 1,
+              "previous_balance": "10440.00",
+              "amount_paid": "5000.00",
+              "remaining_balance": "5440.00"
+            }
+          ]
+        }
+      ]
+    },
+    "6FCC435E-DA14-4933-96BB-3D51D9B302FC": {
+      "file": "41_payment_credit_not_reflected.xml",
+      "version": "4.0",
+      "cfdi_type": "P",
+      "date": "2026-03-24T12:00:00",
+      "serie": "P",
+      "folio": "10",
+      "issuer_rfc": "EKU9003173C9",
+      "issuer_name": "EMPRESA SINTETICA DE PRUEBA",
+      "receiver_rfc": "JJJ010101JJJ",
+      "receiver_name": "CLIENTE FICTICIO J SA DE CV",
+      "subtotal": "0",
+      "total": "0",
+      "currency": "XXX",
+      "payment_method": null,
+      "concept_descriptions": [
+        "Pago"
+      ],
+      "relations": [],
+      "payments": [
+        {
+          "date": "2026-03-24T11:00:00",
+          "currency": "MXN",
+          "amount": "5000.00",
+          "documents": [
+            {
+              "document_uuid": "483A045E-569F-42A7-98FB-CB36633645B4",
+              "currency": "MXN",
+              "exchange_rate": "1",
+              "installment": 1,
+              "previous_balance": "11600.00",
+              "amount_paid": "5000.00",
+              "remaining_balance": "6600.00"
+            }
+          ]
+        }
+      ]
+    },
+    "33340229-3746-4484-AC4C-2759B23ED3C6": {
+      "file": "42_payment_mismatch_with_credit.xml",
+      "version": "4.0",
+      "cfdi_type": "P",
+      "date": "2026-03-26T12:00:00",
+      "serie": "P",
+      "folio": "11",
+      "issuer_rfc": "EKU9003173C9",
+      "issuer_name": "EMPRESA SINTETICA DE PRUEBA",
+      "receiver_rfc": "KKK010101KKK",
+      "receiver_name": "CLIENTE FICTICIO K SA DE CV",
+      "subtotal": "0",
+      "total": "0",
+      "currency": "XXX",
+      "payment_method": null,
+      "concept_descriptions": [
+        "Pago"
+      ],
+      "relations": [],
+      "payments": [
+        {
+          "date": "2026-03-26T11:00:00",
+          "currency": "MXN",
+          "amount": "2000.00",
+          "documents": [
+            {
+              "document_uuid": "AFE72170-2833-445B-88CF-D026790C080E",
+              "currency": "MXN",
+              "exchange_rate": "1",
+              "installment": 1,
+              "previous_balance": "5800.00",
+              "amount_paid": "2000.00",
+              "remaining_balance": "3000.00"
+            }
+          ]
+        }
+      ]
+    },
+    "8388CBBA-60C0-40E1-8B3A-A849A667317B": {
+      "file": "43_payment_not_mxn.xml",
+      "version": "4.0",
+      "cfdi_type": "P",
+      "date": "2026-03-30T12:00:00",
+      "serie": "P",
+      "folio": "12",
+      "issuer_rfc": "EKU9003173C9",
+      "issuer_name": "EMPRESA SINTETICA DE PRUEBA",
+      "receiver_rfc": "KKK010101KKK",
+      "receiver_name": "CLIENTE FICTICIO K SA DE CV",
+      "subtotal": "0",
+      "total": "0",
+      "currency": "XXX",
+      "payment_method": null,
+      "concept_descriptions": [
+        "Pago"
+      ],
+      "relations": [],
+      "payments": [
+        {
+          "date": "2026-03-30T11:00:00",
+          "currency": "USD",
+          "amount": "100.00",
+          "documents": [
+            {
+              "document_uuid": "77A635EA-7BEA-4505-AD66-B1E3BB27675E",
+              "currency": "USD",
+              "exchange_rate": "1",
+              "installment": 1,
+              "previous_balance": "100.00",
+              "amount_paid": "100.00",
+              "remaining_balance": "0.00"
+            }
+          ]
+        }
+      ]
+    },
+    "5018C5A3-91F3-46AF-94FF-2F9D15565FB4": {
+      "file": "44_third_party_payment.xml",
+      "version": "4.0",
+      "cfdi_type": "P",
+      "date": "2026-04-08T12:00:00",
+      "serie": "PF",
+      "folio": "1",
+      "issuer_rfc": "FFF010101FFF",
+      "issuer_name": "CLIENTE FICTICIO F SA DE CV",
+      "receiver_rfc": "EKU9003173C9",
+      "receiver_name": "EMPRESA SINTETICA DE PRUEBA",
+      "subtotal": "0",
+      "total": "0",
+      "currency": "XXX",
+      "payment_method": null,
+      "concept_descriptions": [
+        "Pago"
+      ],
+      "relations": [],
+      "payments": [
+        {
+          "date": "2026-04-08T11:00:00",
+          "currency": "MXN",
+          "amount": "1000.00",
+          "documents": [
+            {
+              "document_uuid": "DD75EF1B-A557-4E75-83C8-396EBE77367B",
+              "currency": "MXN",
+              "exchange_rate": "1",
+              "installment": 2,
+              "previous_balance": "2640.00",
+              "amount_paid": "1000.00",
+              "remaining_balance": "1640.00"
+            }
+          ]
+        }
+      ]
     }
   },
   "scenarios": {
@@ -782,7 +1238,23 @@
     "payment_overpaid_1": "54EF6E27-2222-4D3C-AB6B-0EED339364F8",
     "payment_overpaid_2": "40797C0D-B39B-44E9-B624-06A0162EF271",
     "payment_orphan": "2CCAAFAE-BEA4-4BC0-9D02-AE8D63F96BD0",
-    "missing_invoice": "D36173AE-83CB-4775-A04B-29C4E8A2C121"
+    "missing_invoice": "D36173AE-83CB-4775-A04B-29C4E8A2C121",
+    "ppd_credit_reflected": "8A86387F-6757-4342-97D3-C89B151D1F66",
+    "credit_reflected_note": "E945AF39-DE42-48DB-BC90-D5C512BE0517",
+    "ppd_credit_not_reflected": "483A045E-569F-42A7-98FB-CB36633645B4",
+    "credit_not_reflected_note": "FDA1E09A-1BCB-4B4F-BC50-0D2B8201010F",
+    "ppd_mismatch_with_credit": "AFE72170-2833-445B-88CF-D026790C080E",
+    "mismatch_credit_note": "DC69C097-D76F-4676-980D-5AF781DD4C8D",
+    "ppd_payment_not_mxn": "77A635EA-7BEA-4505-AD66-B1E3BB27675E",
+    "ppd_credit_note_not_mxn": "78AD8549-325E-44C6-9508-1262BC684BDD",
+    "usd_credit_note": "808DCDCD-7CE4-4ABA-915B-B3B91A611BBF",
+    "income_without_payment_method": "E25D488E-1B88-4CDA-AB37-C4834EFC09F5",
+    "third_party_credit_note": "329CA4BB-0DEA-4B15-ACED-C7D84E30BA5F",
+    "payment_credit_reflected": "26399A07-9270-4CDF-9803-1931C0B9F94A",
+    "payment_credit_not_reflected": "6FCC435E-DA14-4933-96BB-3D51D9B302FC",
+    "payment_mismatch_with_credit": "33340229-3746-4484-AC4C-2759B23ED3C6",
+    "payment_not_mxn": "8388CBBA-60C0-40E1-8B3A-A849A667317B",
+    "third_party_payment": "5018C5A3-91F3-46AF-94FF-2F9D15565FB4"
   },
   "duplicates": [
     {
@@ -964,6 +1436,81 @@
             "reported_balance": null,
             "balance_mismatch": false,
             "substituted": false
+          },
+          "8A86387F-6757-4342-97D3-C89B151D1F66": {
+            "key": "ppd_credit_reflected",
+            "issue_date": "2026-03-03",
+            "total": "11600.00",
+            "paid": "5000.00",
+            "credited": "1160.00",
+            "balance": "5440.00",
+            "status": "partially_paid",
+            "age_days": 58,
+            "band": "31-60",
+            "payments_applied": 1,
+            "reported_balance": "5440.00",
+            "balance_mismatch": false,
+            "substituted": false
+          },
+          "483A045E-569F-42A7-98FB-CB36633645B4": {
+            "key": "ppd_credit_not_reflected",
+            "issue_date": "2026-03-04",
+            "total": "11600.00",
+            "paid": "5000.00",
+            "credited": "1160.00",
+            "balance": "5440.00",
+            "status": "partially_paid",
+            "age_days": 57,
+            "band": "31-60",
+            "payments_applied": 1,
+            "reported_balance": "6600.00",
+            "balance_mismatch": false,
+            "substituted": false
+          },
+          "AFE72170-2833-445B-88CF-D026790C080E": {
+            "key": "ppd_mismatch_with_credit",
+            "issue_date": "2026-03-05",
+            "total": "5800.00",
+            "paid": "2000.00",
+            "credited": "580.00",
+            "balance": "3220.00",
+            "status": "partially_paid",
+            "age_days": 56,
+            "band": "31-60",
+            "payments_applied": 1,
+            "reported_balance": "3000.00",
+            "balance_mismatch": true,
+            "substituted": false
+          },
+          "77A635EA-7BEA-4505-AD66-B1E3BB27675E": {
+            "key": "ppd_payment_not_mxn",
+            "issue_date": "2026-03-06",
+            "total": "2320.00",
+            "paid": "0.00",
+            "credited": "0.00",
+            "balance": "2320.00",
+            "status": "no_payment_registered",
+            "age_days": 55,
+            "band": "31-60",
+            "payments_applied": 0,
+            "reported_balance": null,
+            "balance_mismatch": false,
+            "substituted": false
+          },
+          "78AD8549-325E-44C6-9508-1262BC684BDD": {
+            "key": "ppd_credit_note_not_mxn",
+            "issue_date": "2026-03-07",
+            "total": "3480.00",
+            "paid": "0.00",
+            "credited": "0.00",
+            "balance": "3480.00",
+            "status": "no_payment_registered",
+            "age_days": 54,
+            "band": "31-60",
+            "payments_applied": 0,
+            "reported_balance": null,
+            "balance_mismatch": false,
+            "substituted": false
           }
         },
         "bands": {
@@ -972,8 +1519,8 @@
             "balance": "36280.00"
           },
           "31-60": {
-            "count": 4,
-            "balance": "39760.00"
+            "count": 9,
+            "balance": "59660.00"
           },
           "61-90": {
             "count": 0,
@@ -984,16 +1531,34 @@
             "balance": "26680.00"
           }
         },
-        "total_open": "102720.00",
+        "total_open": "122620.00",
         "credit_balance_total": "-520.00",
         "pue_count": 3,
         "non_mxn_count": 1,
-        "no_payment_method_count": 0,
+        "non_mxn_invoices": [
+          "C24D025B-749F-4882-8E29-D80FB9F16842"
+        ],
+        "no_payment_method_count": 1,
+        "no_payment_method": [
+          "E25D488E-1B88-4CDA-AB37-C4834EFC09F5"
+        ],
         "orphan_payments": [
           {
             "document_uuid": "D36173AE-83CB-4775-A04B-29C4E8A2C121",
             "payment_uuid": "2CCAAFAE-BEA4-4BC0-9D02-AE8D63F96BD0",
             "amount_paid": "1000.00"
+          }
+        ],
+        "payments_not_mxn": [
+          {
+            "document_uuid": "77A635EA-7BEA-4505-AD66-B1E3BB27675E",
+            "payment_uuid": "8388CBBA-60C0-40E1-8B3A-A849A667317B"
+          }
+        ],
+        "credit_notes_not_mxn": [
+          {
+            "document_uuid": "78AD8549-325E-44C6-9508-1262BC684BDD",
+            "credit_note_uuid": "808DCDCD-7CE4-4ABA-915B-B3B91A611BBF"
           }
         ],
         "ambiguous_credit_notes": [
@@ -1166,6 +1731,81 @@
             "reported_balance": null,
             "balance_mismatch": false,
             "substituted": false
+          },
+          "8A86387F-6757-4342-97D3-C89B151D1F66": {
+            "key": "ppd_credit_reflected",
+            "issue_date": "2026-03-03",
+            "total": "11600.00",
+            "paid": "5000.00",
+            "credited": "1160.00",
+            "balance": "5440.00",
+            "status": "partially_paid",
+            "age_days": 119,
+            "band": "91+",
+            "payments_applied": 1,
+            "reported_balance": "5440.00",
+            "balance_mismatch": false,
+            "substituted": false
+          },
+          "483A045E-569F-42A7-98FB-CB36633645B4": {
+            "key": "ppd_credit_not_reflected",
+            "issue_date": "2026-03-04",
+            "total": "11600.00",
+            "paid": "5000.00",
+            "credited": "1160.00",
+            "balance": "5440.00",
+            "status": "partially_paid",
+            "age_days": 118,
+            "band": "91+",
+            "payments_applied": 1,
+            "reported_balance": "6600.00",
+            "balance_mismatch": false,
+            "substituted": false
+          },
+          "AFE72170-2833-445B-88CF-D026790C080E": {
+            "key": "ppd_mismatch_with_credit",
+            "issue_date": "2026-03-05",
+            "total": "5800.00",
+            "paid": "2000.00",
+            "credited": "580.00",
+            "balance": "3220.00",
+            "status": "partially_paid",
+            "age_days": 117,
+            "band": "91+",
+            "payments_applied": 1,
+            "reported_balance": "3000.00",
+            "balance_mismatch": true,
+            "substituted": false
+          },
+          "77A635EA-7BEA-4505-AD66-B1E3BB27675E": {
+            "key": "ppd_payment_not_mxn",
+            "issue_date": "2026-03-06",
+            "total": "2320.00",
+            "paid": "0.00",
+            "credited": "0.00",
+            "balance": "2320.00",
+            "status": "no_payment_registered",
+            "age_days": 116,
+            "band": "91+",
+            "payments_applied": 0,
+            "reported_balance": null,
+            "balance_mismatch": false,
+            "substituted": false
+          },
+          "78AD8549-325E-44C6-9508-1262BC684BDD": {
+            "key": "ppd_credit_note_not_mxn",
+            "issue_date": "2026-03-07",
+            "total": "3480.00",
+            "paid": "0.00",
+            "credited": "0.00",
+            "balance": "3480.00",
+            "status": "no_payment_registered",
+            "age_days": 115,
+            "band": "91+",
+            "payments_applied": 0,
+            "reported_balance": null,
+            "balance_mismatch": false,
+            "substituted": false
           }
         },
         "bands": {
@@ -1182,20 +1822,38 @@
             "balance": "27000.00"
           },
           "91+": {
-            "count": 5,
-            "balance": "66440.00"
+            "count": 10,
+            "balance": "86340.00"
           }
         },
-        "total_open": "93440.00",
+        "total_open": "113340.00",
         "credit_balance_total": "-520.00",
         "pue_count": 3,
         "non_mxn_count": 1,
-        "no_payment_method_count": 0,
+        "non_mxn_invoices": [
+          "C24D025B-749F-4882-8E29-D80FB9F16842"
+        ],
+        "no_payment_method_count": 1,
+        "no_payment_method": [
+          "E25D488E-1B88-4CDA-AB37-C4834EFC09F5"
+        ],
         "orphan_payments": [
           {
             "document_uuid": "D36173AE-83CB-4775-A04B-29C4E8A2C121",
             "payment_uuid": "2CCAAFAE-BEA4-4BC0-9D02-AE8D63F96BD0",
             "amount_paid": "1000.00"
+          }
+        ],
+        "payments_not_mxn": [
+          {
+            "document_uuid": "77A635EA-7BEA-4505-AD66-B1E3BB27675E",
+            "payment_uuid": "8388CBBA-60C0-40E1-8B3A-A849A667317B"
+          }
+        ],
+        "credit_notes_not_mxn": [
+          {
+            "document_uuid": "78AD8549-325E-44C6-9508-1262BC684BDD",
+            "credit_note_uuid": "808DCDCD-7CE4-4ABA-915B-B3B91A611BBF"
           }
         ],
         "ambiguous_credit_notes": [

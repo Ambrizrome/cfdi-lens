@@ -106,12 +106,18 @@ async def test_type_filter(synthetic_env, expected):
 
 
 async def test_role_filter(synthetic_env, expected):
-    s = expected["scenarios"]
+    own = expected["own_rfc"]
+    want_received = sorted(
+        (e["date"], u)
+        for u, e in expected["invoices"].items()
+        if e["receiver_rfc"] == own and e["issuer_rfc"] != own
+    )
     received = await call(**ALL, role="received")
-    assert uuids(received) == [s["received_pue"]]
-    assert received["invoices"][0]["role"] == "received"
+    assert uuids(received) == [u for _, u in want_received]
+    assert expected["scenarios"]["received_pue"] in uuids(received)
+    assert {inv["role"] for inv in received["invoices"]} == {"received"}
     issued = await call(**ALL, role="issued")
-    assert set(uuids(issued)) == set(expected["invoices"]) - {s["received_pue"]}
+    assert set(uuids(issued)) == set(expected["invoices"]) - set(uuids(received))
     assert {inv["role"] for inv in issued["invoices"]} == {"issued"}
 
 

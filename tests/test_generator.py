@@ -1,6 +1,7 @@
 """The synthetic generator is deterministic and the committed data matches it."""
 
 import ast
+import re
 from decimal import Decimal
 
 from conftest import REPO_ROOT
@@ -22,12 +23,15 @@ def test_expected_totals_are_consistent(expected):
         assert total == (subtotal * Decimal("1.16")).quantize(Decimal("0.01"))
 
 
+# The SAT test RFCs, or a clearly fake RFC with one repeated letter: AAA010101AAA.
+SAT_TEST_RFCS = {"EKU9003173C9", "XAXX010101000"}
+FAKE_RFC = re.compile(r"(?P<c>[A-Z])(?P=c){2}010101(?P=c){3}")
+
+
 def test_generated_data_uses_only_fake_or_test_rfcs(expected):
-    fake = {f"{c * 3}010101{c * 3}" for c in "ABCDEFGH"}
-    allowed = {"EKU9003173C9", "XAXX010101000"} | fake
     for entry in expected["invoices"].values():
-        assert entry["issuer_rfc"] in allowed
-        assert entry["receiver_rfc"] in allowed
+        for rfc in (entry["issuer_rfc"], entry["receiver_rfc"]):
+            assert rfc in SAT_TEST_RFCS or FAKE_RFC.fullmatch(rfc), rfc
 
 
 def test_generator_is_independent_of_the_code_under_test():

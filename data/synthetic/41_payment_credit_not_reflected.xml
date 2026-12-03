@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" xmlns:pago20="http://www.sat.gob.mx/Pagos20" Version="4.0" Serie="P" Folio="10" Fecha="2026-03-24T12:00:00" Sello="FAKE-SEAL-SYNTHETIC-DATA-NOT-VALID-00000000" NoCertificado="00000000000000000000" Certificado="FAKE-CERTIFICATE-SYNTHETIC-DATA-NOT-VALID" SubTotal="0" Moneda="XXX" Total="0" TipoDeComprobante="P" Exportacion="01" LugarExpedicion="20000">
+  <cfdi:Emisor Rfc="EKU9003173C9" Nombre="EMPRESA SINTETICA DE PRUEBA" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="JJJ010101JJJ" Nombre="CLIENTE FICTICIO J SA DE CV" DomicilioFiscalReceptor="09000" RegimenFiscalReceptor="601" UsoCFDI="CP01"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="84111506" Cantidad="1" ClaveUnidad="ACT" Descripcion="Pago" ValorUnitario="0" Importe="0" ObjetoImp="01"/>
+  </cfdi:Conceptos>
+  <cfdi:Complemento>
+    <pago20:Pagos Version="2.0">
+      <pago20:Totales MontoTotalPagos="5000.00"/>
+      <pago20:Pago FechaPago="2026-03-24T11:00:00" FormaDePagoP="03" MonedaP="MXN" TipoCambioP="1" Monto="5000.00">
+        <pago20:DoctoRelacionado IdDocumento="483A045E-569F-42A7-98FB-CB36633645B4" MonedaDR="MXN" EquivalenciaDR="1" NumParcialidad="1" ImpSaldoAnt="11600.00" ImpPagado="5000.00" ImpSaldoInsoluto="6600.00" ObjetoImpDR="01"/>
+      </pago20:Pago>
+    </pago20:Pagos>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="6FCC435E-DA14-4933-96BB-3D51D9B302FC" FechaTimbrado="2026-03-24T12:00:00" RfcProvCertif="PPP010101PPP" SelloCFD="FAKE-SEAL-SYNTHETIC-DATA-NOT-VALID-00000000" NoCertificadoSAT="00000000000000000000" SelloSAT="FAKE-SEAL-SYNTHETIC-DATA-NOT-VALID-00000000"/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

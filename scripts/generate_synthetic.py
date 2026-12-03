@@ -22,14 +22,23 @@ cut-off date; invoice in USD; PPD whose payments exceed its total; complement th
 references a UUID with no file; invoice substituted by another (relation 04); PUE invoices.
 The credit note with relation 01 from M1a is reused.
 
+Scenarios (M2a audit correction, PLAN.md section 11): PPD with a partial payment and an
+applied credit note, in two variants (the REP ImpSaldoInsoluto reflects the credit note, or
+it does not); PPD with a payment whose ImpSaldoInsoluto equals neither accepted value; payment
+with MonedaDR other than MXN; credit note in USD relating an MXN receivable; type I invoice
+without MetodoPago; credit note and payment voucher issued by a third party (a client) that
+name an own invoice. They get their UUIDs after all earlier keys, so no earlier UUID changes.
+
 The ground truth in expected.json is computed HERE, with simple arithmetic on the amounts
 written in each scenario. Nothing is imported from src/cfdi_mcp, so the truth stays
-independent of the code under test. Rule judgments that are not arithmetic (which credit
-note reduces which invoice, which one is ambiguous) are stated explicitly per scenario.
+independent of the code under test. Rule judgments that are not arithmetic (which single
+invoice a credit note relates, which credit note is ambiguous) are stated explicitly per
+scenario; issuer, currency and dates are checked with plain comparisons.
 
 Simplifications (synthetic data, not validated against SAT business rules): one Pago per
-type P voucher; DoctoRelacionado uses ObjetoImpDR 01 (no ImpuestosDR); ImpSaldoAnt and
-ImpSaldoInsoluto are written as the issuer reported them, including a wrong one.
+type P voucher; DoctoRelacionado uses ObjetoImpDR 01 (no ImpuestosDR) and EquivalenciaDR 1
+(MonedaDR equals MonedaP); ImpSaldoAnt and ImpSaldoInsoluto are written as the issuer
+reported them, including wrong ones.
 """
 
 from __future__ import annotations
@@ -88,6 +97,9 @@ CLIENT_E = Party("EEE010101EEE", "CLIENTE FICTICIO E SA DE CV", "601", "05000")
 CLIENT_F = Party("FFF010101FFF", "CLIENTE FICTICIO F SA DE CV", "601", "06000")
 CLIENT_G = Party("GGG010101GGG", "CLIENTE FICTICIO G SA DE CV", "601", "07000")
 CLIENT_H = Party("HHH010101HHH", "CLIENTE FICTICIO H SA DE CV", "601", "08000")
+CLIENT_J = Party("JJJ010101JJJ", "CLIENTE FICTICIO J SA DE CV", "601", "09000")
+CLIENT_K = Party("KKK010101KKK", "CLIENTE FICTICIO K SA DE CV", "601", "10000")
+CLIENT_L = Party("LLL010101LLL", "CLIENTE FICTICIO L SA DE CV", "601", "11000")
 
 
 @dataclass(frozen=True)
@@ -117,14 +129,16 @@ class Spec:
     folio: str
     issuer: Party
     receiver: Party
-    payment_method: str
+    payment_method: str | None  # None: the MetodoPago attribute is left out
     payment_form: str
     concepts: tuple[Concept, ...]
     relations: tuple[tuple[str, tuple[str, ...]], ...] = ()  # (TipoRelacion, spec keys)
     global_info: bool = False
     currency: str = "MXN"
     exchange_rate: str | None = None  # TipoCambio, required when currency is not MXN
-    credits: str | None = None  # E only: key of the invoice whose balance this note reduces
+    # E only: key of the single invoice this note relates with TipoRelacion 01 or 07. It
+    # reduces that balance only if the own company issued it in MXN (see receivables_at).
+    credits: str | None = None
     ambiguous: bool = False  # E only: relates several invoices, so it reduces none
 
     @property
@@ -149,11 +163,12 @@ class PaidDoc:
     previous_balance: str  # ImpSaldoAnt
     amount_paid: str  # ImpPagado
     remaining_balance: str  # ImpSaldoInsoluto, as the issuer reported it
+    currency: str = "MXN"  # MonedaDR
 
 
 @dataclass(frozen=True)
 class PaymentSpec:
-    """A type P voucher (Pagos 2.0) with one Pago, issued by the own company."""
+    """A type P voucher (Pagos 2.0) with one Pago, issued by the own company by default."""
 
     key: str
     filename: str
@@ -163,6 +178,9 @@ class PaymentSpec:
     folio: str
     receiver: Party
     docs: tuple[PaidDoc, ...]
+    issuer: Party = OWN
+    currency: str = "MXN"  # MonedaP
+    exchange_rate: str = "1"  # TipoCambioP
 
     @property
     def amount(self) -> Decimal:
@@ -507,6 +525,184 @@ PAYMENTS: tuple[PaymentSpec, ...] = (
 # Keys that get a UUID but no file: a payment references one of them (orphan payment).
 MISSING_KEYS: tuple[str, ...] = ("missing_invoice",)
 
+# --- M2a audit correction scenarios (PLAN.md section 11) ---
+CORRECTION_SPECS: tuple[Spec, ...] = (
+    _invoice(
+        "ppd_credit_reflected",
+        "29_ppd_credit_reflected.xml",
+        "2026-03-03T10:00:00",
+        "213",
+        CLIENT_J,
+        "PPD",
+        (Concept("Servicio de consultoria", _d("1"), _d("10000.00")),),  # total 11600.00
+    ),
+    _credit_note(
+        "credit_reflected_note",
+        "30_credit_reflected_note.xml",
+        "2026-03-09T10:00:00",
+        "4",
+        CLIENT_J,
+        (Concept("Bonificacion por volumen", _d("1"), _d("1000.00")),),  # total 1160.00
+        relations=(("01", ("ppd_credit_reflected",)),),
+        credits="ppd_credit_reflected",
+    ),
+    _invoice(
+        "ppd_credit_not_reflected",
+        "31_ppd_credit_not_reflected.xml",
+        "2026-03-04T10:00:00",
+        "214",
+        CLIENT_J,
+        "PPD",
+        (Concept("Servicio de consultoria", _d("1"), _d("10000.00")),),  # total 11600.00
+    ),
+    _credit_note(
+        "credit_not_reflected_note",
+        "32_credit_not_reflected_note.xml",
+        "2026-03-09T10:30:00",
+        "5",
+        CLIENT_J,
+        (Concept("Bonificacion por volumen", _d("1"), _d("1000.00")),),  # total 1160.00
+        relations=(("01", ("ppd_credit_not_reflected",)),),
+        credits="ppd_credit_not_reflected",
+    ),
+    _invoice(
+        "ppd_mismatch_with_credit",
+        "33_ppd_mismatch_with_credit.xml",
+        "2026-03-05T10:00:00",
+        "215",
+        CLIENT_K,
+        "PPD",
+        (Concept("Servicio de capacitacion", _d("1"), _d("5000.00")),),  # total 5800.00
+    ),
+    _credit_note(
+        "mismatch_credit_note",
+        "34_mismatch_credit_note.xml",
+        "2026-03-11T10:00:00",
+        "6",
+        CLIENT_K,
+        (Concept("Descuento comercial", _d("1"), _d("500.00")),),  # total 580.00
+        relations=(("01", ("ppd_mismatch_with_credit",)),),
+        credits="ppd_mismatch_with_credit",
+    ),
+    _invoice(
+        "ppd_payment_not_mxn",
+        "35_ppd_payment_not_mxn.xml",
+        "2026-03-06T10:00:00",
+        "216",
+        CLIENT_K,
+        "PPD",
+        (Concept("Soporte tecnico", _d("1"), _d("2000.00")),),  # total 2320.00
+    ),
+    _invoice(
+        "ppd_credit_note_not_mxn",
+        "36_ppd_credit_note_not_mxn.xml",
+        "2026-03-07T10:00:00",
+        "217",
+        CLIENT_L,
+        "PPD",
+        (Concept("Servicio de mantenimiento", _d("1"), _d("3000.00")),),  # total 3480.00
+    ),
+    _credit_note(
+        "usd_credit_note",
+        "37_usd_credit_note.xml",
+        "2026-03-13T10:00:00",
+        "7",
+        CLIENT_L,
+        (Concept("Descuento comercial", _d("1"), _d("100.00")),),  # total 116.00 USD
+        relations=(("01", ("ppd_credit_note_not_mxn",)),),
+        credits="ppd_credit_note_not_mxn",
+        currency="USD",
+        exchange_rate="17.50",
+    ),
+    _invoice(
+        "income_without_payment_method",
+        "38_income_without_payment_method.xml",
+        "2026-03-08T10:00:00",
+        "218",
+        CLIENT_L,
+        None,  # no MetodoPago attribute
+        (Concept("Venta de refacciones", _d("1"), _d("1000.00")),),  # total 1160.00
+    ),
+    Spec(
+        key="third_party_credit_note",
+        filename="39_third_party_credit_note.xml",
+        cfdi_type="E",
+        date="2026-03-27T10:00:00",
+        serie="ND",
+        folio="1",
+        issuer=CLIENT_D,  # a client, not the own company
+        receiver=OWN,
+        payment_method="PUE",
+        payment_form="03",
+        concepts=(Concept("Descuento otorgado", _d("1"), _d("500.00")),),  # total 580.00
+        relations=(("01", ("ppd_two_payments",)),),
+        credits="ppd_two_payments",  # names an own invoice, but it is not applied
+    ),
+)
+
+CORRECTION_PAYMENTS: tuple[PaymentSpec, ...] = (
+    PaymentSpec(
+        "payment_credit_reflected",
+        "40_payment_credit_reflected.xml",
+        "2026-03-23T12:00:00",
+        "2026-03-23T11:00:00",
+        "P",
+        "9",
+        CLIENT_J,
+        # ImpSaldoAnt already discounts the 1160.00 credit note: 11600.00 - 1160.00.
+        (PaidDoc("ppd_credit_reflected", 1, "10440.00", "5000.00", "5440.00"),),
+    ),
+    PaymentSpec(
+        "payment_credit_not_reflected",
+        "41_payment_credit_not_reflected.xml",
+        "2026-03-24T12:00:00",
+        "2026-03-24T11:00:00",
+        "P",
+        "10",
+        CLIENT_J,
+        # ImpSaldoAnt ignores the 1160.00 credit note.
+        (PaidDoc("ppd_credit_not_reflected", 1, "11600.00", "5000.00", "6600.00"),),
+    ),
+    PaymentSpec(
+        "payment_mismatch_with_credit",
+        "42_payment_mismatch_with_credit.xml",
+        "2026-03-26T12:00:00",
+        "2026-03-26T11:00:00",
+        "P",
+        "11",
+        CLIENT_K,
+        # Accepted values would be 3220.00 (with the credit note) or 3800.00 (without it).
+        (PaidDoc("ppd_mismatch_with_credit", 1, "5800.00", "2000.00", "3000.00"),),
+    ),
+    PaymentSpec(
+        "payment_not_mxn",
+        "43_payment_not_mxn.xml",
+        "2026-03-30T12:00:00",
+        "2026-03-30T11:00:00",
+        "P",
+        "12",
+        CLIENT_K,
+        (PaidDoc("ppd_payment_not_mxn", 1, "100.00", "100.00", "0.00", currency="USD"),),
+        currency="USD",
+        exchange_rate="17.50",
+    ),
+    PaymentSpec(
+        "third_party_payment",
+        "44_third_party_payment.xml",
+        "2026-04-08T12:00:00",
+        "2026-04-08T11:00:00",
+        "PF",
+        "1",
+        OWN,
+        # Issued by a client, naming an own invoice: it is not applied.
+        (PaidDoc("ppd_one_to_many_b", 2, "2640.00", "1000.00", "1640.00"),),
+        issuer=CLIENT_F,
+    ),
+)
+
+ALL_SPECS: tuple[Spec, ...] = SPECS + CORRECTION_SPECS
+ALL_PAYMENTS: tuple[PaymentSpec, ...] = PAYMENTS + CORRECTION_PAYMENTS
+
 # Extra files that repeat an existing invoice byte for byte: (filename, key of the original).
 DUPLICATE_FILES: tuple[tuple[str, str], ...] = (("06_issued_pue_copy.xml", "issued_pue"),)
 
@@ -604,13 +800,10 @@ def render(spec: Spec, uuids: dict[str, str]) -> str:
     }
     if spec.exchange_rate is not None:
         header["TipoCambio"] = spec.exchange_rate
-    header.update(
-        Total=_money(spec.total),
-        TipoDeComprobante=spec.cfdi_type,
-        Exportacion="01",
-        MetodoPago=spec.payment_method,
-        LugarExpedicion=spec.issuer.zip_code,
-    )
+    header.update(Total=_money(spec.total), TipoDeComprobante=spec.cfdi_type, Exportacion="01")
+    if spec.payment_method is not None:
+        header["MetodoPago"] = spec.payment_method
+    header["LugarExpedicion"] = spec.issuer.zip_code
     parts = [
         '<?xml version="1.0" encoding="UTF-8"?>\n',
         '<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" '
@@ -656,6 +849,7 @@ def render(spec: Spec, uuids: dict[str, str]) -> str:
 def render_payment(payment: PaymentSpec, uuids: dict[str, str]) -> str:
     """Render a type P voucher (Pagos 2.0, one Pago) as CFDI 4.0 XML text."""
     amount = _money(payment.amount)
+    total_mxn = _money(payment.amount * Decimal(payment.exchange_rate))  # MontoTotalPagos
     header = _attrs(
         Version="4.0",
         Serie=payment.serie,
@@ -669,14 +863,14 @@ def render_payment(payment: PaymentSpec, uuids: dict[str, str]) -> str:
         Total="0",
         TipoDeComprobante="P",
         Exportacion="01",
-        LugarExpedicion=OWN_ZIP,
+        LugarExpedicion=payment.issuer.zip_code,
     )
     parts = [
         '<?xml version="1.0" encoding="UTF-8"?>\n',
         '<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" '
         'xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" '
         'xmlns:pago20="http://www.sat.gob.mx/Pagos20" ' + header + ">\n",
-        _emisor(OWN),
+        _emisor(payment.issuer),
         _receptor(payment.receiver, "CP01"),
         "  <cfdi:Conceptos>\n"
         "    <cfdi:Concepto "
@@ -693,13 +887,13 @@ def render_payment(payment: PaymentSpec, uuids: dict[str, str]) -> str:
         "  </cfdi:Conceptos>\n",
         "  <cfdi:Complemento>\n",
         '    <pago20:Pagos Version="2.0">\n',
-        f"      <pago20:Totales {_attrs(MontoTotalPagos=amount)}/>\n",
+        f"      <pago20:Totales {_attrs(MontoTotalPagos=total_mxn)}/>\n",
         "      <pago20:Pago "
         + _attrs(
             FechaPago=payment.payment_date,
             FormaDePagoP="03",
-            MonedaP="MXN",
-            TipoCambioP="1",
+            MonedaP=payment.currency,
+            TipoCambioP=payment.exchange_rate,
             Monto=amount,
         )
         + ">\n",
@@ -708,7 +902,7 @@ def render_payment(payment: PaymentSpec, uuids: dict[str, str]) -> str:
         "        <pago20:DoctoRelacionado "
         + _attrs(
             IdDocumento=uuids[doc.target],
-            MonedaDR="MXN",
+            MonedaDR=doc.currency,
             EquivalenciaDR="1",
             NumParcialidad=str(doc.installment),
             ImpSaldoAnt=doc.previous_balance,
@@ -728,10 +922,17 @@ def render_payment(payment: PaymentSpec, uuids: dict[str, str]) -> str:
 def make_uuids(seed: int = SEED) -> dict[str, str]:
     """Return a deterministic, uppercase UUID for each key, in a fixed order.
 
-    M1a specs come first so their UUIDs did not change when M2a scenarios were added.
+    Keys are drawn in the order the scenarios were added (M1a, M2a, M2a correction), so
+    adding scenarios never changes an earlier UUID.
     """
     rng = random.Random(seed)
-    keys = [s.key for s in SPECS] + [p.key for p in PAYMENTS] + list(MISSING_KEYS)
+    keys = (
+        [s.key for s in SPECS]
+        + [p.key for p in PAYMENTS]
+        + list(MISSING_KEYS)
+        + [s.key for s in CORRECTION_SPECS]
+        + [p.key for p in CORRECTION_PAYMENTS]
+    )
     return {key: str(uuid.UUID(int=rng.getrandbits(128), version=4)).upper() for key in keys}
 
 
@@ -772,8 +973,8 @@ def payment_entry(payment: PaymentSpec, uuids: dict[str, str]) -> dict:
         "date": payment.date,
         "serie": payment.serie,
         "folio": payment.folio,
-        "issuer_rfc": OWN.rfc,
-        "issuer_name": OWN.name,
+        "issuer_rfc": payment.issuer.rfc,
+        "issuer_name": payment.issuer.name,
         "receiver_rfc": payment.receiver.rfc,
         "receiver_name": payment.receiver.name,
         "subtotal": "0",
@@ -785,12 +986,12 @@ def payment_entry(payment: PaymentSpec, uuids: dict[str, str]) -> dict:
         "payments": [
             {
                 "date": payment.payment_date,
-                "currency": "MXN",
+                "currency": payment.currency,
                 "amount": _money(payment.amount),
                 "documents": [
                     {
                         "document_uuid": uuids[doc.target],
-                        "currency": "MXN",
+                        "currency": doc.currency,
                         "exchange_rate": "1",
                         "installment": doc.installment,
                         "previous_balance": doc.previous_balance,
@@ -824,24 +1025,30 @@ def receivables_at(as_of: str, uuids: dict[str, str]) -> dict:
     def on_or_before(timestamp: str) -> bool:
         return date.fromisoformat(timestamp[:10]) <= cutoff
 
+    # Only the own company's documents dated up to the cut-off count; for payments, FechaPago.
     own_income = [
-        s for s in SPECS if s.issuer is OWN and s.cfdi_type == "I" and on_or_before(s.date)
+        s for s in ALL_SPECS if s.issuer is OWN and s.cfdi_type == "I" and on_or_before(s.date)
     ]
+    receivable_keys = {
+        s.key for s in own_income if s.payment_method == "PPD" and s.currency == "MXN"
+    }
+    own_notes = [
+        s for s in ALL_SPECS if s.issuer is OWN and s.cfdi_type == "E" and on_or_before(s.date)
+    ]
+    own_payments = [p for p in ALL_PAYMENTS if p.issuer is OWN and on_or_before(p.payment_date)]
     items = {}
     for spec in own_income:
-        if spec.payment_method != "PPD" or spec.currency != "MXN":
+        if spec.key not in receivable_keys:
             continue
         applied = [
             doc
-            for payment in PAYMENTS
-            if on_or_before(payment.payment_date)
+            for payment in own_payments
             for doc in payment.docs
-            if doc.target == spec.key
+            if doc.target == spec.key and doc.currency == "MXN"
         ]
         paid = sum((Decimal(doc.amount_paid) for doc in applied), ZERO)
         credited = sum(
-            (note.total for note in SPECS if note.credits == spec.key and on_or_before(note.date)),
-            ZERO,
+            (n.total for n in own_notes if n.credits == spec.key and n.currency == "MXN"), ZERO
         )
         balance = spec.total - paid - credited
         if balance < 0:
@@ -857,7 +1064,7 @@ def receivables_at(as_of: str, uuids: dict[str, str]) -> dict:
         reported = None if last is None else Decimal(last.remaining_balance)
         substituted = any(
             relation == "04" and spec.key in keys
-            for other in SPECS
+            for other in ALL_SPECS
             if on_or_before(other.date)
             for relation, keys in other.relations
         )
@@ -879,6 +1086,10 @@ def receivables_at(as_of: str, uuids: dict[str, str]) -> dict:
             "substituted": substituted,
         }
     open_items = [item for item in items.values() if item["band"] is not None]
+    no_payment_method = [uuids[s.key] for s in own_income if s.payment_method is None]
+    non_mxn_invoices = [
+        uuids[s.key] for s in own_income if s.payment_method == "PPD" and s.currency != "MXN"
+    ]
     return {
         "items": items,
         "bands": {
@@ -895,37 +1106,45 @@ def receivables_at(as_of: str, uuids: dict[str, str]) -> dict:
             sum((Decimal(i["balance"]) for i in items.values() if i["balance"][0] == "-"), ZERO)
         ),
         "pue_count": sum(1 for s in own_income if s.payment_method == "PUE"),
-        "non_mxn_count": sum(
-            1 for s in own_income if s.payment_method == "PPD" and s.currency != "MXN"
-        ),
-        "no_payment_method_count": 0,
+        "non_mxn_count": len(non_mxn_invoices),
+        "non_mxn_invoices": non_mxn_invoices,
+        "no_payment_method_count": len(no_payment_method),
+        "no_payment_method": no_payment_method,
         "orphan_payments": [
             {
                 "document_uuid": uuids[doc.target],
                 "payment_uuid": uuids[payment.key],
                 "amount_paid": doc.amount_paid,
             }
-            for payment in PAYMENTS
-            if on_or_before(payment.payment_date)
+            for payment in own_payments
             for doc in payment.docs
             if doc.target in MISSING_KEYS
         ],
-        "ambiguous_credit_notes": [
-            uuids[s.key] for s in SPECS if s.ambiguous and on_or_before(s.date)
+        "payments_not_mxn": [
+            {"document_uuid": uuids[doc.target], "payment_uuid": uuids[payment.key]}
+            for payment in own_payments
+            for doc in payment.docs
+            if doc.target in receivable_keys and doc.currency != "MXN"
         ],
+        "credit_notes_not_mxn": [
+            {"document_uuid": uuids[n.credits], "credit_note_uuid": uuids[n.key]}
+            for n in own_notes
+            if n.credits in receivable_keys and n.currency != "MXN"
+        ],
+        "ambiguous_credit_notes": [uuids[s.key] for s in own_notes if s.ambiguous],
     }
 
 
 def build_expected(uuids: dict[str, str]) -> dict:
     """Ground truth for the generated files. Money is a string to keep it exact."""
-    by_key = {spec.key: spec for spec in SPECS}
-    invoices = {uuids[spec.key]: expected_entry(spec, uuids) for spec in SPECS}
-    invoices.update({uuids[p.key]: payment_entry(p, uuids) for p in PAYMENTS})
+    by_key = {spec.key: spec for spec in ALL_SPECS}
+    invoices = {uuids[spec.key]: expected_entry(spec, uuids) for spec in ALL_SPECS}
+    invoices.update({uuids[p.key]: payment_entry(p, uuids) for p in ALL_PAYMENTS})
     return {
         "seed": SEED,
         "own_rfc": OWN_RFC,
-        "file_count": len(SPECS) + len(PAYMENTS) + len(DUPLICATE_FILES),
-        "invoice_count": len(SPECS) + len(PAYMENTS),
+        "file_count": len(ALL_SPECS) + len(ALL_PAYMENTS) + len(DUPLICATE_FILES),
+        "invoice_count": len(ALL_SPECS) + len(ALL_PAYMENTS),
         "invoices": invoices,
         "scenarios": {key: uuids[key] for key in uuids},
         "duplicates": [
@@ -948,10 +1167,10 @@ def generate(output_dir: Path) -> None:
     """Write every XML file and expected.json into output_dir."""
     output_dir.mkdir(parents=True, exist_ok=True)
     uuids = make_uuids()
-    rendered = {spec.key: render(spec, uuids) for spec in SPECS}
-    for spec in SPECS:
+    rendered = {spec.key: render(spec, uuids) for spec in ALL_SPECS}
+    for spec in ALL_SPECS:
         (output_dir / spec.filename).write_text(rendered[spec.key], encoding="utf-8")
-    for payment in PAYMENTS:
+    for payment in ALL_PAYMENTS:
         (output_dir / payment.filename).write_text(render_payment(payment, uuids), encoding="utf-8")
     for filename, key in DUPLICATE_FILES:
         (output_dir / filename).write_text(rendered[key], encoding="utf-8")
