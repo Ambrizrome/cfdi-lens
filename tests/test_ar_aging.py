@@ -229,3 +229,50 @@ async def test_skipped_payment_voucher_is_listed_and_its_payment_is_not_applied(
     assert row["payments_applied"] == "0.00"
     assert truth[row["uuid"]]["paid"] != "0.00"
     assert row["status"] == "no_payment_registered"
+
+
+async def test_cancellation_warning_and_row_flags_survive_the_warnings_cap(
+    synthetic_dir, tmp_path, monkeypatch, expected
+):
+    """12 extra orphan payments push the warnings past 20: balance_mismatch warnings are cut,
+    but the cancellation warning stays first and the rows and counts still carry the flags."""
+    folder = tmp_path / "data"
+    shutil.copytree(synthetic_dir, folder)
+    s = expected["scenarios"]
+    orphan_file = expected["invoices"][s["payment_orphan"]]["file"]
+    template = (folder / orphan_file).read_text(encoding="utf-8")
+    for n in range(12):
+        text = template.replace(s["payment_orphan"], f"00000000-0000-4000-8000-{n:012d}")
+        text = text.replace(s["missing_invoice"], f"00000000-0000-4000-9000-{n:012d}")
+        (folder / f"extra_orphan_{n:02}.xml").write_text(text, encoding="utf-8")
+    monkeypatch.setenv("CFDI_DATA_DIR", str(folder))
+    monkeypatch.setenv("CFDI_OWN_RFC", expected["own_rfc"])
+    reset_store()
+    try:
+        data = await call("2026-06-30")
+    finally:
+        reset_store()
+    monkeypatch.setenv("CFDI_DATA_DIR", str(synthetic_dir))
+    try:
+        full = await call("2026-06-30")
+    finally:
+        reset_store()
+
+    assert data["warnings_total"] == full["warnings_total"] + 12 > 20
+    assert len(data["warnings"]) == 20
+    omitted = data["warnings_total"] - 20
+    assert data["warnings_note"] == f"Y {omitted} advertencias más que no se muestran."
+    assert data["warnings"][0]["code"] == "cancellation_not_verified"
+    assert [w["code"] for w in data["warnings"]].count("cancellation_not_verified") == 1
+    shown = {w["code"] for w in data["warnings"]}
+    assert "balance_mismatch" not in shown and "balance_mismatch" in {
+        w["code"] for w in full["warnings"]
+    }
+    assert data["orphan_payments_total"] == full["orphan_payments_total"] + 12
+    assert data["invoices"] == full["invoices"]  # the flags are on the rows, uncapped
+    assert data["counts"] == full["counts"]
+    rows = {row["uuid"]: row for row in data["invoices"]}
+    assert rows[s["ppd_mismatch_with_credit"]]["balance_mismatch"] is True
+    assert rows[s["ppd_substituted"]]["substituted"] is True
+    assert data["counts"]["balance_mismatch_count"] > 0
+    assert data["counts"]["substituted_count"] > 0
