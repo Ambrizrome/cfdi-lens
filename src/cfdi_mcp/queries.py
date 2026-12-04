@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from types import MappingProxyType
 from typing import Literal
 
-from cfdi_mcp.models import Invoice
+from cfdi_mcp.models import Invoice, PaidDocument, Payment
 
 Role = Literal["issued", "received"]
 CfdiType = Literal["I", "E", "P"]
@@ -81,3 +82,106 @@ def totals_by_type_and_currency(invoices: Iterable[Invoice]) -> list[TotalsRow]:
         )
         for (cfdi_type, currency), group in sorted(groups.items())
     ]
+
+
+@dataclass(frozen=True)
+class PeriodRow:
+    """Count and sums of one (group, cfdi_type, currency) cell of a period summary."""
+
+    group: str  # "YYYY-MM" (by month), counterparty RFC (by counterparty) or "" (totals)
+    cfdi_type: str
+    currency: str
+    count: int
+    subtotal: Decimal | None  # None for type P: Moneda XXX and Total 0 are not money
+    total: Decimal | None
+
+
+@dataclass(frozen=True)
+class PeriodSummary:
+    invoice_count: int
+    by_month: tuple[PeriodRow, ...]  # sorted by month, cfdi_type, currency
+    by_counterparty: tuple[PeriodRow, ...]  # sorted by RFC, cfdi_type, currency
+    totals: tuple[PeriodRow, ...]  # sorted by cfdi_type, currency
+    counterparty_names: Mapping[str, str | None]  # RFC -> name on its first CFDI in the period
+
+
+def _period_rows(invoices: list[Invoice], group_of: Callable[[Invoice], str]):
+    groups: dict[tuple[str, str, str], list[Invoice]] = {}
+    for inv in invoices:
+        groups.setdefault((group_of(inv), inv.cfdi_type, inv.currency), []).append(inv)
+    return tuple(
+        PeriodRow(
+            group=group,
+            cfdi_type=cfdi_type,
+            currency=currency,
+            count=len(members),
+            subtotal=None if cfdi_type == "P" else sum((i.subtotal for i in members), Decimal(0)),
+            total=None if cfdi_type == "P" else sum((i.total for i in members), Decimal(0)),
+        )
+        for (group, cfdi_type, currency), members in sorted(groups.items())
+    )
+
+
+def summarize_period(
+    invoices: Iterable[Invoice], *, date_from: date, date_to: date, role: Role, own_rfc: str
+) -> PeriodSummary:
+    """Counts and sums by month and by counterparty, per cfdi_type and currency.
+
+    Never nets credit notes against income and never mixes currencies. Type P vouchers are
+    counted with no amounts. The counterparty is the receptor for issued CFDI and the emisor
+    for received ones.
+    """
+    matches = filter_invoices(
+        invoices, date_from=date_from, date_to=date_to, role=role, own_rfc=own_rfc
+    )
+
+    def counterparty(inv: Invoice):
+        return inv.receiver if role == "issued" else inv.issuer
+
+    names: dict[str, str | None] = {}
+    for inv in matches:  # by date, then UUID: the first name seen wins
+        names.setdefault(counterparty(inv).rfc, counterparty(inv).name)
+    return PeriodSummary(
+        invoice_count=len(matches),
+        by_month=_period_rows(matches, lambda inv: inv.date.strftime("%Y-%m")),
+        by_counterparty=_period_rows(matches, lambda inv: counterparty(inv).rfc),
+        totals=_period_rows(matches, lambda inv: ""),
+        counterparty_names=MappingProxyType(names),
+    )
+
+
+@dataclass(frozen=True)
+class Link:
+    """One relation between two CFDI, as written in the XML. Descriptive only.
+
+    kind cfdi_relacionado: a CfdiRelacionados entry (relation_type is the TipoRelacion).
+    kind docto_relacionado: a Pagos 2.0 DoctoRelacionado (payment and document are set).
+    """
+
+    kind: Literal["cfdi_relacionado", "docto_relacionado"]
+    source: Invoice  # the CFDI that holds the relation
+    target_uuid: str  # the UUID it names (CfdiRelacionado UUID or IdDocumento)
+    relation_type: str | None = None
+    payment: Payment | None = None
+    document: PaidDocument | None = None
+
+
+def links_from(invoice: Invoice) -> list[Link]:
+    """What this CFDI relates, in document order: CfdiRelacionados, then DoctoRelacionado."""
+    links = [
+        Link("cfdi_relacionado", invoice, uuid, relation_type=relation.relation_type)
+        for relation in invoice.relations
+        for uuid in relation.uuids
+    ]
+    links += [
+        Link("docto_relacionado", invoice, doc.document_uuid, payment=payment, document=doc)
+        for payment in invoice.payments
+        for doc in payment.documents
+    ]
+    return links
+
+
+def links_to(invoices: Iterable[Invoice], uuid: str) -> list[Link]:
+    """Every relation in the loaded CFDI that names uuid, by the source's date, then UUID."""
+    ordered = sorted(invoices, key=lambda inv: (inv.date, inv.uuid))
+    return [link for inv in ordered for link in links_from(inv) if link.target_uuid == uuid]

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="NC" Folio="7" Fecha="2026-03-13T10:00:00" Sello="FAKE-SEAL-SYNTHETIC-DATA-NOT-VALID-00000000" FormaPago="03" NoCertificado="00000000000000000000" Certificado="FAKE-CERTIFICATE-SYNTHETIC-DATA-NOT-VALID" SubTotal="100.00" Moneda="USD" TipoCambio="17.50" Total="116.00" TipoDeComprobante="E" Exportacion="01" MetodoPago="PUE" LugarExpedicion="20000">
+  <cfdi:CfdiRelacionados TipoRelacion="01">
+    <cfdi:CfdiRelacionado UUID="78AD8549-325E-44C6-9508-1262BC684BDD"/>
+  </cfdi:CfdiRelacionados>
+  <cfdi:Emisor Rfc="EKU9003173C9" Nombre="EMPRESA SINTETICA DE PRUEBA" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="LLL010101LLL" Nombre="CLIENTE FICTICIO L SA DE CV" DomicilioFiscalReceptor="11000" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="84111506" Cantidad="1" ClaveUnidad="E48" Descripcion="Descuento comercial" ValorUnitario="100.00" Importe="100.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="100.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="16.00"/>
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="16.00">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="100.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="16.00"/>
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="808DCDCD-7CE4-4ABA-915B-B3B91A611BBF" FechaTimbrado="2026-03-13T10:00:00" RfcProvCertif="PPP010101PPP" SelloCFD="FAKE-SEAL-SYNTHETIC-DATA-NOT-VALID-00000000" NoCertificadoSAT="00000000000000000000" SelloSAT="FAKE-SEAL-SYNTHETIC-DATA-NOT-VALID-00000000"/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

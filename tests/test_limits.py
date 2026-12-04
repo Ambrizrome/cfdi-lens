@@ -6,13 +6,21 @@ import pytest
 from conftest import call_tool
 
 from cfdi_mcp.limits import (
+    MAX_AGING_ROWS,
+    MAX_AMBIGUOUS_CREDIT_NOTES,
     MAX_CONCEPTS_PER_INVOICE,
+    MAX_DUPLICATE_GROUP_MEMBERS,
+    MAX_DUPLICATE_GROUPS,
+    MAX_ORPHAN_PAYMENTS,
+    MAX_RELATED_DOCUMENTS,
+    MAX_SKIPPED_FILES,
+    MAX_SUMMARY_ROWS,
     MAX_UNTRUSTED_TEXT_CHARS,
     MAX_WARNINGS_PER_RESPONSE,
 )
 from cfdi_mcp.models import LoadIssue
 from cfdi_mcp.store import reset_store
-from cfdi_mcp.tools.common import clip, warning_out
+from cfdi_mcp.tools.common import cap_list, clip, warning_out
 
 ALL = {"date_from": "2026-01-01", "date_to": "2026-12-31"}
 UUID = "F5057FEE-4C3E-4459-82DD-21250B729601"  # 01_issued_pue.xml
@@ -44,6 +52,42 @@ def test_limit_values():
     assert MAX_WARNINGS_PER_RESPONSE == 20
     assert MAX_UNTRUSTED_TEXT_CHARS == 500
     assert MAX_CONCEPTS_PER_INVOICE == 100
+    assert MAX_AGING_ROWS == 200
+    assert MAX_ORPHAN_PAYMENTS == 50
+    assert MAX_AMBIGUOUS_CREDIT_NOTES == 50
+    assert MAX_SKIPPED_FILES == 20
+    assert MAX_SUMMARY_ROWS == 100
+    assert MAX_DUPLICATE_GROUPS == 50
+    assert MAX_DUPLICATE_GROUP_MEMBERS == 20
+    assert MAX_RELATED_DOCUMENTS == 50
+
+
+@pytest.mark.parametrize(
+    ("cap", "note_code", "note"),
+    [
+        (MAX_AGING_ROWS, "aging_rows_omitted", "Y 3 facturas más que no se muestran."),
+        (
+            MAX_ORPHAN_PAYMENTS,
+            "orphan_payments_omitted",
+            "Y 3 pagos más a facturas que no están en la carpeta cargada, que no se muestran.",
+        ),
+        (
+            MAX_AMBIGUOUS_CREDIT_NOTES,
+            "ambiguous_credit_notes_omitted",
+            "Y 3 notas de crédito más que relacionan varias facturas, que no se muestran.",
+        ),
+        (
+            MAX_SKIPPED_FILES,
+            "skipped_files_omitted",
+            "Y 3 archivos omitidos más que no se muestran.",
+        ),
+    ],
+)
+def test_cap_list_keeps_the_first_items_and_says_how_many_were_left_out(cap, note_code, note):
+    items = list(range(cap + 3))
+    assert cap_list(items, cap, note_code) == (items[:cap], cap + 3, note)
+    assert cap_list(items[:cap], cap, note_code) == (items[:cap], cap, None)
+    assert cap_list([], cap, note_code) == ([], 0, None)
 
 
 async def test_warnings_are_capped_with_real_total_and_note(folder, good_xml):

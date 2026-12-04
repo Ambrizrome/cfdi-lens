@@ -14,8 +14,39 @@ class Party:
 
 
 @dataclass(frozen=True)
+class Relation:
+    """One CfdiRelacionados group: a TipoRelacion code and the related UUIDs."""
+
+    relation_type: str  # TipoRelacion code, for example "01", "04" or "07"
+    uuids: tuple[str, ...]  # uppercase, validated UUIDs
+
+
+@dataclass(frozen=True)
+class PaidDocument:
+    """One DoctoRelacionado of a Pagos 2.0 payment. Amounts are in MonedaDR."""
+
+    document_uuid: str  # IdDocumento, uppercase, validated
+    currency: str  # MonedaDR code
+    exchange_rate: Decimal | None  # EquivalenciaDR
+    installment: int  # NumParcialidad
+    previous_balance: Decimal  # ImpSaldoAnt
+    amount_paid: Decimal  # ImpPagado
+    remaining_balance: Decimal  # ImpSaldoInsoluto
+
+
+@dataclass(frozen=True)
+class Payment:
+    """One Pago of a Pagos 2.0 complement (type P voucher)."""
+
+    date: datetime  # FechaPago
+    currency: str  # MonedaP code
+    amount: Decimal  # Monto
+    documents: tuple[PaidDocument, ...]
+
+
+@dataclass(frozen=True)
 class Invoice:
-    """Minimal view of one CFDI. Text fields are untrusted data from the XML."""
+    """Minimal view of one CFDI (any type). Text fields are untrusted data from the XML."""
 
     uuid: str  # uppercase, from TimbreFiscalDigital
     version: str
@@ -31,6 +62,8 @@ class Invoice:
     payment_method: str | None  # PUE, PPD, or None (for example in type P)
     concept_descriptions: tuple[str, ...]
     source_file: str  # path relative to the data folder
+    relations: tuple[Relation, ...] = ()  # CfdiRelacionados groups, in document order
+    payments: tuple[Payment, ...] = ()  # Pagos 2.0, only for type P
 
 
 @dataclass(frozen=True)

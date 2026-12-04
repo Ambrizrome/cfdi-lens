@@ -7,7 +7,11 @@ Warnings are capped per response. Amounts are exact decimal strings, never float
 
 from __future__ import annotations
 
+import re
+from collections.abc import Sequence
+from datetime import date
 from decimal import Decimal
+from typing import TypeVar
 
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel
@@ -17,6 +21,10 @@ from cfdi_mcp.messages import tool_message
 from cfdi_mcp.models import Invoice, LoadIssue, LoadResult, Party
 from cfdi_mcp.queries import invoice_role
 from cfdi_mcp.store import InvoiceStore, StoreUnavailable, get_store
+
+T = TypeVar("T")
+
+DATE_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
 class PartyOut(BaseModel):
@@ -54,6 +62,16 @@ class InvoiceSummaryOut(BaseModel):
 
 def tool_error(code: str, **values: object) -> ToolError:
     return ToolError(tool_message(code, **values))
+
+
+def parse_date(name: str, value: str) -> date:
+    """A YYYY-MM-DD date; any other text is an error that never echoes the value."""
+    if not DATE_PATTERN.fullmatch(value):
+        raise tool_error("invalid_date", name=name)
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        raise tool_error("invalid_date", name=name) from None
 
 
 def open_store() -> InvoiceStore:
@@ -120,11 +138,23 @@ def load_warnings(result: LoadResult) -> list[WarningOut]:
     return [warning_out(issue) for issue in (*result.skipped, *result.warnings)]
 
 
+def files_not_loaded(result: LoadResult) -> list[LoadIssue]:
+    """Loader issues for files whose content is missing from the loaded invoices.
+
+    A duplicate UUID is left out: the first copy was loaded, so its content is counted.
+    """
+    return [i for i in (*result.skipped, *result.warnings) if i.code != "duplicate_uuid"]
+
+
+def cap_list(items: Sequence[T], cap: int, note_code: str) -> tuple[list[T], int, str | None]:
+    """Keep the first cap items; return (shown, total, Spanish "Y N ... más" note or None)."""
+    total = len(items)
+    omitted = total - cap
+    if omitted <= 0:
+        return list(items), total, None
+    return list(items[:cap]), total, tool_message(note_code, omitted=omitted)
+
+
 def cap_warnings(warnings: list[WarningOut]) -> tuple[list[WarningOut], int, str | None]:
     """Keep the first MAX_WARNINGS_PER_RESPONSE; return (shown, total, Spanish note or None)."""
-    total = len(warnings)
-    omitted = total - MAX_WARNINGS_PER_RESPONSE
-    if omitted <= 0:
-        return warnings, total, None
-    note = tool_message("warnings_omitted", omitted=omitted)
-    return warnings[:MAX_WARNINGS_PER_RESPONSE], total, note
+    return cap_list(warnings, MAX_WARNINGS_PER_RESPONSE, "warnings_omitted")

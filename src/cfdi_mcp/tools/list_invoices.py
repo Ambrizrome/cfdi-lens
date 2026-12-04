@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import re
-from datetime import date
 from typing import Annotated
 
 from pydantic import BaseModel, Field
@@ -18,12 +16,11 @@ from cfdi_mcp.tools.common import (
     load_warnings,
     money,
     open_store,
+    parse_date,
     summary_out,
     tool_error,
     untrusted_text_note,
 )
-
-DATE_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
 class TotalsOut(BaseModel):
@@ -45,15 +42,6 @@ class ListInvoicesResult(BaseModel):
     warnings: list[WarningOut]
     warnings_total: int
     warnings_note: str | None
-
-
-def _parse_date(name: str, value: str) -> date:
-    if not DATE_PATTERN.fullmatch(value):
-        raise tool_error("invalid_date", name=name)
-    try:
-        return date.fromisoformat(value)
-    except ValueError:
-        raise tool_error("invalid_date", name=name) from None
 
 
 def list_invoices(
@@ -91,8 +79,8 @@ def list_invoices(
     warnings lists files that were skipped or flagged when the folder was loaded (for
     example a duplicate UUID), at most 20 per response; warnings_total gives the real count.
     """
-    start = _parse_date("date_from", date_from)
-    end = _parse_date("date_to", date_to)
+    start = parse_date("date_from", date_from)
+    end = parse_date("date_to", date_to)
     if start > end:
         raise tool_error("date_range_inverted", date_from=date_from, date_to=date_to)
     if not 1 <= limit <= MAX_INVOICE_LIMIT:

@@ -33,6 +33,9 @@ are joined with newlines. Write substrings against that format.
 - Warnings and notes that the agent needs (duplicate files, totals not netted, untrusted
   text note, missing UUID) are present in the tool result itself.
 - Text from the XML reaches the agent only inside `untrusted_` fields.
+- Receivables facts and wording the agent needs: balances and bands at a cut-off date,
+  `no_payment_registered` (never "unpaid"), unapplied credit notes and payments, and
+  the PUE and aging-basis notes; summaries by month and duplicate groups.
 
 ### What it does NOT measure
 - Whether a model chooses these tools and arguments for the question.

@@ -1,6 +1,10 @@
 """The synthetic generator is deterministic and the committed data matches it."""
 
+import ast
+import re
 from decimal import Decimal
+
+from conftest import REPO_ROOT
 
 
 def test_generator_reproduces_committed_files(generator, synthetic_dir, tmp_path):
@@ -19,8 +23,102 @@ def test_expected_totals_are_consistent(expected):
         assert total == (subtotal * Decimal("1.16")).quantize(Decimal("0.01"))
 
 
-def test_generated_data_uses_only_fake_or_test_rfcs(expected):
-    allowed = {"EKU9003173C9", "XAXX010101000", "AAA010101AAA", "BBB010101BBB", "CCC010101CCC"}
+# Written by hand on purpose: a new RFC in the generator must be added here deliberately.
+# The SAT test RFCs, plus the fake RFCs the generator uses (clients, supplier and PAC).
+ALLOWED_RFCS = {
+    "EKU9003173C9",  # SAT test RFC, the own company
+    "XAXX010101000",  # SAT generic RFC, público en general
+    "AAA010101AAA",
+    "BBB010101BBB",
+    "CCC010101CCC",
+    "DDD010101DDD",
+    "EEE010101EEE",
+    "FFF010101FFF",
+    "GGG010101GGG",
+    "HHH010101HHH",
+    "JJJ010101JJJ",
+    "KKK010101KKK",
+    "LLL010101LLL",
+    "PPP010101PPP",  # RfcProvCertif of the fake TimbreFiscalDigital
+}
+RFC_ATTRIBUTE = re.compile(r'\b\w*Rfc\w*="([^"]*)"')
+# Anything shaped like an RFC, also inside free text (names, descriptions).
+RFC_TOKEN = re.compile(r"(?<![A-Z0-9Ñ&])[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}(?![A-Z0-9])")
+
+
+def test_generated_data_uses_only_allowed_rfcs(synthetic_dir, expected):
+    """Every RFC in the XML files and in expected.json is on the hand-written list above."""
+    for path in sorted(synthetic_dir.glob("*.xml")):
+        text = path.read_text(encoding="utf-8")
+        attributes = RFC_ATTRIBUTE.findall(text)
+        assert len(attributes) >= 3, path.name  # Emisor, Receptor, TimbreFiscalDigital
+        assert set(attributes) <= ALLOWED_RFCS, path.name
+        assert set(RFC_TOKEN.findall(text)) <= ALLOWED_RFCS, path.name
+    text = (synthetic_dir / "expected.json").read_text(encoding="utf-8")
+    assert set(RFC_TOKEN.findall(text)) <= ALLOWED_RFCS
     for entry in expected["invoices"].values():
-        assert entry["issuer_rfc"] in allowed
-        assert entry["receiver_rfc"] in allowed
+        assert {entry["issuer_rfc"], entry["receiver_rfc"]} <= ALLOWED_RFCS, entry["file"]
+
+
+def test_rfc_check_rejects_an_rfc_with_a_real_shape():
+    text = '<cfdi:Receptor Rfc="MMM010101MMM" Nombre="X"/>'
+    assert RFC_ATTRIBUTE.findall(text) == ["MMM010101MMM"]
+    assert not set(RFC_ATTRIBUTE.findall(text)) <= ALLOWED_RFCS
+    assert RFC_TOKEN.findall("Pagar a SSS010101SSS hoy") == ["SSS010101SSS"]
+
+
+def test_generator_is_independent_of_the_code_under_test():
+    """The ground truth must not be computed with cfdi_mcp code."""
+    tree = ast.parse((REPO_ROOT / "scripts" / "generate_synthetic.py").read_text(encoding="utf-8"))
+    imported = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            imported.add(node.module or "")
+    assert not any(name.split(".")[0] == "cfdi_mcp" for name in imported), imported
+    assert not any(name.split(".")[0] == "satcfdi" for name in imported), imported
+
+
+def test_receivables_truth_has_both_cut_off_dates(expected):
+    receivables = expected["receivables"]
+    assert receivables["as_of_dates"] == ["2026-04-30", "2026-06-30"]
+    assert set(receivables["results"]) == set(receivables["as_of_dates"])
+
+
+def test_scenario_names_never_say_unpaid(expected):
+    """A missing REP is not proof of non-collection (PLAN section 6): no "unpaid" names."""
+    names = list(expected["scenarios"]) + [e["file"] for e in expected["invoices"].values()]
+    for name in names:
+        assert "unpaid" not in name.lower() and "impag" not in name.lower(), name
+
+
+def test_duplicate_scenarios_exist(expected):
+    """Both find_duplicates rules have a deliberate scenario in the ground truth."""
+    s = expected["scenarios"]
+    truth = expected["find_duplicates"]
+    assert [d["uuid"] for d in truth["same_uuid"]] == [s["issued_pue"]]
+    pair = sorted([s["received_possible_duplicate_a"], s["received_possible_duplicate_b"]])
+    assert pair in [group["uuids"] for group in truth["same_data"]]
+    # Deliberate false positive (PLAN section 11): two different credit notes that match.
+    notes = sorted([s["credit_reflected_note"], s["credit_not_reflected_note"]])
+    assert notes in [group["uuids"] for group in truth["same_data"]]
+    for group in truth["same_data"]:
+        assert group["cfdi_type"] != "P" and len(group["uuids"]) == len(set(group["uuids"])) > 1
+
+
+def test_summary_truth_is_consistent(expected):
+    """Each summary groups the same CFDI three ways, so the counts must agree."""
+    assert {(q["role"], q["date_from"], q["date_to"]) for q in expected["summaries"]} >= {
+        ("issued", "2026-01-01", "2026-12-31"),
+        ("received", "2026-01-01", "2026-12-31"),
+    }
+    for query in expected["summaries"]:
+        for grouping in ("by_month", "by_counterparty", "totals"):
+            rows = query[grouping]
+            assert sum(row["count"] for row in rows) == query["invoice_count"], grouping
+            for row in rows:
+                if row["cfdi_type"] == "P":
+                    assert row["currency"] == "XXX" and row["total"] is None
+                else:
+                    assert Decimal(row["total"]) > 0

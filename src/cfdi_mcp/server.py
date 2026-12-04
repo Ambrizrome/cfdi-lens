@@ -4,8 +4,11 @@ from mcp.server import MCPServer
 from mcp.types import ToolAnnotations
 
 from cfdi_mcp.instructions import INSTRUCTIONS
+from cfdi_mcp.tools.ar_aging import ar_aging
+from cfdi_mcp.tools.find_duplicates import find_duplicates
 from cfdi_mcp.tools.get_invoice import get_invoice
 from cfdi_mcp.tools.list_invoices import list_invoices
+from cfdi_mcp.tools.summarize_period import summarize_period
 
 mcp = MCPServer("cfdi-mcp", instructions=INSTRUCTIONS, version="0.0.1")
 
@@ -13,6 +16,9 @@ READ_ONLY = ToolAnnotations(readOnlyHint=True)
 
 mcp.tool(annotations=READ_ONLY)(list_invoices)
 mcp.tool(annotations=READ_ONLY)(get_invoice)
+mcp.tool(annotations=READ_ONLY)(ar_aging)
+mcp.tool(annotations=READ_ONLY)(summarize_period)
+mcp.tool(annotations=READ_ONLY)(find_duplicates)
 
 
 def main() -> None:

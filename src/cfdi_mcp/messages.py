@@ -63,6 +63,10 @@ TOOL_MESSAGES = {
         "No se puede filtrar por rol (emitidas o recibidas) porque no está configurado el RFC "
         "de la empresa propia en CFDI_OWN_RFC."
     ),
+    "own_rfc_required": (
+        "Esta consulta necesita el RFC de la empresa propia en la variable CFDI_OWN_RFC, y no "
+        "está configurado."
+    ),
     "invalid_limit": "El límite debe ser un número entre 1 y {max_limit}.",
     "truncated": (
         "Se muestran {count} de {total_matches} facturas que cumplen los filtros. Los totales "
@@ -80,6 +84,37 @@ TOOL_MESSAGES = {
     ),
     "warnings_omitted": "Y {omitted} advertencias más que no se muestran.",
     "concepts_omitted": "Y {omitted} conceptos más que no se muestran.",
+    "aging_rows_omitted": "Y {omitted} facturas más que no se muestran.",
+    "orphan_payments_omitted": (
+        "Y {omitted} pagos más a facturas que no están en la carpeta cargada, que no se muestran."
+    ),
+    "ambiguous_credit_notes_omitted": (
+        "Y {omitted} notas de crédito más que relacionan varias facturas, que no se muestran."
+    ),
+    "skipped_files_omitted": "Y {omitted} archivos omitidos más que no se muestran.",
+    "summary_rows_omitted": (
+        "Y {omitted} filas más que no se muestran. invoice_count sí cuenta todas las "
+        "facturas del periodo."
+    ),
+    "duplicate_groups_omitted": "Y {omitted} grupos más que no se muestran.",
+    "group_members_omitted": "Y {omitted} elementos más de este grupo que no se muestran.",
+    "same_uuid_note": (
+        "Cada grupo de same_uuid es un mismo UUID (folio fiscal) en varios archivos. El "
+        "servidor usa solo el archivo marcado con loaded = true; los demás no se leen ni se "
+        "suman."
+    ),
+    "same_data_note": (
+        "Cada grupo de same_data son CFDI con UUID distinto y el mismo emisor, receptor, día "
+        "de emisión, tipo de comprobante, moneda y total. Es una coincidencia de datos, no "
+        "prueba de duplicado: dos operaciones reales pueden coincidir. No se comparan los "
+        "complementos de pago (tipo P), porque su total siempre es 0. Revisa cada grupo con "
+        "tu contador antes de tomar decisiones."
+    ),
+    "payment_vouchers_note": (
+        "Los complementos de pago (tipo P) solo se cuentan: su moneda es XXX y su total es 0 "
+        "por definición, así que subtotal y total van vacíos y no representan dinero. Los "
+        "importes pagados se consultan con ar_aging o get_invoice."
+    ),
     "invalid_uuid": (
         "El UUID indicado no tiene un formato válido. Debe verse así: "
         "6F9619FF-8B86-D011-B42D-00C04FC964FF."
@@ -87,13 +122,105 @@ TOOL_MESSAGES = {
     "invoice_not_found": (
         "No existe ninguna factura con el UUID {uuid} en la carpeta de facturas cargada."
     ),
-    "related_documents_pending": (
-        "Los documentos relacionados (pagos, notas de crédito y sustituciones) todavía no se "
-        "calculan; esta lista está vacía por ahora y no significa que no existan."
+    "related_documents_note": (
+        "relates_to lista lo que este CFDI relaciona (CfdiRelacionados y, en un complemento de "
+        "pago, sus documentos pagados) y related_by lista los CFDI de la carpeta cargada que "
+        "relacionan este UUID. Es una descripción de lo que dicen los XML: no indica si un pago "
+        "o una nota de crédito se aplicó a un saldo. Para saldos usa ar_aging."
     ),
+    "related_documents_omitted": "Y {omitted} documentos relacionados más que no se muestran.",
 }
 
 
 def tool_message(code: str, **values: object) -> str:
     """Return the Spanish message for a tool error, warning or note code."""
     return TOOL_MESSAGES[code].format(**values)
+
+
+# Receivables (cuentas por cobrar). Fixed text with no placeholders: the invoice concerned
+# goes in the warning's uuid field and the CFDI that caused it in related_uuid (both are
+# validated UUIDs). Never use evaluative words such as "impaga" or "moroso".
+RECEIVABLES_MESSAGES = {
+    "missing_payment_method": (
+        "La factura de ingreso indicada en uuid no tiene MetodoPago (PUE o PPD); no se incluyó "
+        "en las cuentas por cobrar."
+    ),
+    "non_mxn_invoice": (
+        "La factura PPD indicada en uuid está en una moneda distinta de MXN. Por ahora solo se "
+        "calculan saldos en MXN, así que no se incluyó en las cuentas por cobrar."
+    ),
+    "payment_not_mxn": (
+        "El complemento de pago indicado en related_uuid registra un pago a la factura indicada "
+        "en uuid en una moneda distinta de MXN (MonedaDR); no se descontó de su saldo."
+    ),
+    "credit_note_not_mxn": (
+        "La nota de crédito indicada en related_uuid está en una moneda distinta de MXN; no se "
+        "descontó del saldo de la factura indicada en uuid."
+    ),
+    "ambiguous_credit_note": (
+        "La nota de crédito indicada en uuid se relaciona (TipoRelacion 01 o 07) con varias "
+        "facturas y el CFDI no indica cuánto corresponde a cada una; no se descontó de ningún "
+        "saldo. Revísala con tu contador."
+    ),
+    "orphan_payment": (
+        "El complemento de pago indicado en related_uuid registra un pago a la factura indicada "
+        "en uuid, que no está en la carpeta cargada; ese pago no se aplicó a ningún saldo."
+    ),
+    "balance_mismatch": (
+        "El último saldo insoluto (ImpSaldoInsoluto) que reporta el complemento de pago de la "
+        "factura indicada en uuid no coincide ni con el saldo calculado ni con ese saldo más "
+        "las notas de crédito aplicadas. Revisa los pagos y las notas de crédito de esa factura."
+    ),
+    "credit_balance": (
+        "La factura indicada en uuid tiene saldo negativo: lo pagado y acreditado supera su "
+        "total. Se muestra tal cual, sin ajustarlo a cero."
+    ),
+    "substituted_invoice": (
+        "La factura indicada en uuid fue sustituida (TipoRelacion 04) por el CFDI indicado en "
+        "related_uuid; su saldo pudo haberse trasladado a ese otro UUID. Se muestran ambas tal "
+        "cual."
+    ),
+    "cancellation_not_verified": (
+        "No se verificó ante el SAT si alguna de estas facturas, pagos o notas de crédito está "
+        "cancelada; un comprobante cancelado puede estar afectando estos saldos."
+    ),
+    "criteria_note": (
+        "Criterios de cálculo, pendientes de validar por un contador: se toman las facturas de "
+        "ingreso PPD en MXN emitidas por la empresa con fecha hasta la fecha de corte; a su "
+        "total se restan los pagos de los complementos de pago emitidos por la empresa con fecha "
+        "de pago hasta esa fecha y las notas de crédito emitidas por la empresa (TipoRelacion 01 "
+        "o 07) que relacionan solo esa factura. Los pagos y notas de crédito emitidos por otro "
+        "RFC no se aplican. La antigüedad "
+        "se cuenta en días desde la fecha de emisión, no desde un vencimiento. Las facturas PUE "
+        "se consideran liquidadas al emitirse, por la opción PUE, y solo se cuentan: el XML no "
+        "muestra si el dinero realmente se cobró y este servidor no tiene datos bancarios. "
+        "Valida estos resultados con tu contador antes de tomar decisiones."
+    ),
+    # ar_aging notes.
+    "aging_basis_note": (
+        "La antigüedad (age_days) se cuenta en días desde la fecha de emisión de cada factura, "
+        "no desde un vencimiento: no son días vencidos. El CFDI no trae fecha de vencimiento y "
+        "las condiciones de pago son texto libre, así que no se usan."
+    ),
+    "pue_note": (
+        "Las facturas PUE se muestran como liquidadas al emitirse, bajo la opción PUE, y no "
+        "entran en estos saldos; solo se cuentan. El XML no puede mostrar si el dinero realmente "
+        "se cobró y este servidor no tiene datos bancarios. El SAT indica que, si el pago de una "
+        "factura PUE no llega en el mes de su emisión, el CFDI debe cancelarse y reexpedirse "
+        "como PPD."
+    ),
+    "skipped_files_note": (
+        "Algunos archivos de la carpeta no se cargaron (ver skipped_files). Si entre ellos hay "
+        "complementos de pago, notas de crédito o facturas, sus importes no están en estos "
+        "saldos, que pueden estar incompletos."
+    ),
+    "capped_lists_note": (
+        "Algunas listas de este resultado se recortaron por tope. Los conteos, las bandas y los "
+        "totales sí incluyen todos los elementos."
+    ),
+}
+
+
+def receivables_message(code: str) -> str:
+    """Return the fixed Spanish text for a receivables warning or note code."""
+    return RECEIVABLES_MESSAGES[code]

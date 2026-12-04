@@ -11,7 +11,13 @@ async def test_instructions_mention_pyme():
         assert "PYME" in client.instructions
 
 
-EXPECTED_TOOLS = {"list_invoices", "get_invoice"}
+EXPECTED_TOOLS = {
+    "list_invoices",
+    "get_invoice",
+    "ar_aging",
+    "summarize_period",
+    "find_duplicates",
+}
 
 
 async def test_every_tool_is_read_only():
