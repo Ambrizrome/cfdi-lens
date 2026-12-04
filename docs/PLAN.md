@@ -401,6 +401,10 @@ payment with MonedaDR other than MXN (payment_not_mxn); credit note in a currenc
 MXN relating an MXN receivable (credit_note_not_mxn); type I invoice without MetodoPago
 (no_payment_method_count above zero); credit note issued by a third party naming an own
 invoice (ignored); type P voucher issued by a third party naming an own invoice (ignored).
+The two credit notes of these variants (files 30 and 32: same client, issue day and total,
+each crediting a different invoice) are kept on purpose as a find_duplicates rule 2 group: a
+deliberate false positive, because the rule flags coincidences of data, not certain
+duplicates.
 Use obviously fake seals and certificates and the SAT test RFCs (EKU9003173C9, XAXX010101000).
 The fake 69-B file must not contain real taxpayer names.
 

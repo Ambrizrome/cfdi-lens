@@ -100,6 +100,9 @@ def test_duplicate_scenarios_exist(expected):
     assert [d["uuid"] for d in truth["same_uuid"]] == [s["issued_pue"]]
     pair = sorted([s["received_possible_duplicate_a"], s["received_possible_duplicate_b"]])
     assert pair in [group["uuids"] for group in truth["same_data"]]
+    # Deliberate false positive (PLAN section 11): two different credit notes that match.
+    notes = sorted([s["credit_reflected_note"], s["credit_not_reflected_note"]])
+    assert notes in [group["uuids"] for group in truth["same_data"]]
     for group in truth["same_data"]:
         assert group["cfdi_type"] != "P" and len(group["uuids"]) == len(set(group["uuids"])) > 1
 
