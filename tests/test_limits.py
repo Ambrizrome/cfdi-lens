@@ -150,6 +150,47 @@ async def test_long_names_are_cut_in_both_tools(folder, good_xml):
         assert receiver["untrusted_name_truncated"] is True
 
 
+PPD_UUID = "F41FCB28-E1EC-4229-9AA5-148C01A8C3F5"  # 02_issued_ppd.xml, Total 29000.00
+
+
+async def test_long_counterparty_name_is_cut_in_ar_aging(folder, synthetic_dir):
+    xml = (synthetic_dir / "02_issued_ppd.xml").read_bytes()
+    name = b'Nombre="CLIENTE FICTICIO B SA DE CV"'
+    assert xml.count(name) == 1
+    (folder / "long.xml").write_bytes(xml.replace(name, f'Nombre="{"N" * 600}"'.encode()))
+    (row,) = (await ok("ar_aging", {"as_of_date": "2026-06-30"}))["invoices"]
+    assert row["untrusted_counterparty_name"] == "N" * 500
+    assert row["untrusted_counterparty_name_truncated"] is True
+
+
+async def test_aging_rows_are_capped_but_bands_and_totals_cover_every_invoice(
+    folder, synthetic_dir
+):
+    """205 open PPD invoices: 200 rows and 5 omitted, but counts, bands and totals cover 205."""
+    xml = (synthetic_dir / "02_issued_ppd.xml").read_text(encoding="utf-8")
+    fecha = ' Fecha="2026-01-20T11:00:00"'
+    assert xml.count(PPD_UUID) == 1 and xml.count(fecha) == 1
+    # 15, 46, 76 and 135 days before 2026-06-30: one issue date per band.
+    dates = ["2026-06-15", "2026-05-15", "2026-04-15", "2026-02-15"]
+    count = 205
+    for i in range(count):
+        text = xml.replace(PPD_UUID, f"00000000-0000-4000-8000-{i:012d}")
+        text = text.replace(fecha, f' Fecha="{dates[i % 4]}T11:00:00"')
+        (folder / f"ppd_{i:03}.xml").write_text(text, encoding="utf-8")
+
+    data = await ok("ar_aging", {"as_of_date": "2026-06-30"})
+    assert len(data["invoices"]) == 200
+    assert data["invoices_total"] == data["counts"]["receivables"] == count
+    assert data["invoices_note"] == "Y 5 facturas más que no se muestran."
+    assert data["capped_lists_note"] is not None
+    per_band = [len(range(band, count, 4)) for band in range(4)]  # 52, 51, 51, 51
+    assert [(b["band"], b["count"], b["balance"]) for b in data["bands"]] == [
+        (label, n, f"{n * 29000}.00")
+        for label, n in zip(["0-30", "31-60", "61-90", "91+"], per_band)
+    ]
+    assert data["total_open"] == f"{count * 29000}.00"
+
+
 async def test_text_at_the_limit_is_not_flagged(folder, good_xml):
     text = "y" * 500
     xml = good_xml.replace(ORIGINAL_DESCRIPTION, f'Descripcion="{text}"'.encode())
