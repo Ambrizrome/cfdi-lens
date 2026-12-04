@@ -1198,7 +1198,7 @@ def _summary_rows(groups: dict[tuple, list[tuple]], names: tuple[str, ...]) -> l
     return rows
 
 
-def summary_truth(date_from: str, date_to: str, role: str) -> dict:
+def summary_truth(date_from: str, date_to: str, role: str, uuids: dict[str, str]) -> dict:
     """Expected summarize_period result: counts and sums by month and by counterparty."""
     start, end = date.fromisoformat(date_from), date.fromisoformat(date_to)
     docs = [
@@ -1216,9 +1216,9 @@ def summary_truth(date_from: str, date_to: str, role: str) -> dict:
         by_counterparty.setdefault((counterparty.rfc, d[1], d[5]), []).append(d)
         totals.setdefault((d[1], d[5]), []).append(d)
     names = {}
-    for d in docs:
+    for d in sorted(docs, key=lambda d: (d[2], uuids[d[0]])):  # by Fecha, then UUID
         counterparty = d[4] if role == "issued" else d[3]
-        names[counterparty.rfc] = counterparty.name
+        names.setdefault(counterparty.rfc, counterparty.name)  # the first CFDI's name wins
     counterparty_rows = _summary_rows(
         by_counterparty, ("counterparty_rfc", "cfdi_type", "currency")
     )
@@ -1296,7 +1296,7 @@ def build_expected(uuids: dict[str, str]) -> dict:
             "as_of_dates": list(AS_OF_DATES),
             "results": {as_of: receivables_at(as_of, uuids) for as_of in AS_OF_DATES},
         },
-        "summaries": [summary_truth(*query) for query in SUMMARY_QUERIES],
+        "summaries": [summary_truth(*query, uuids) for query in SUMMARY_QUERIES],
         "find_duplicates": duplicates_truth(uuids),
     }
 
