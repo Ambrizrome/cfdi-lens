@@ -59,6 +59,13 @@ async def test_runner_reports_failures(tool_evals, tmp_path):
     assert len(result.failures) == 2
 
 
+def test_facts_do_not_depend_on_json_spacing(tool_evals):
+    fact = '"count": 2, "total": "40600.00"'
+    for output in ('{"count":2,"total":"40600.00"}', '{\n  "count": 2,\n  "total": "40600.00"\n}'):
+        assert tool_evals.normalized(fact) in tool_evals.normalized(output)
+    assert tool_evals.normalized(fact) not in tool_evals.normalized('{"count": 2, "total": 40600}')
+
+
 async def test_runner_restores_environment(tool_evals, monkeypatch):
     monkeypatch.delenv("CFDI_OWN_RFC", raising=False)
     monkeypatch.setenv("CFDI_DATA_DIR", "/nowhere")

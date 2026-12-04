@@ -1,6 +1,7 @@
 """The synthetic generator is deterministic and the committed data matches it."""
 
 import ast
+import json
 import re
 from decimal import Decimal
 
@@ -78,6 +79,12 @@ def test_generator_is_independent_of_the_code_under_test():
             imported.add(node.module or "")
     assert not any(name.split(".")[0] == "cfdi_mcp" for name in imported), imported
     assert not any(name.split(".")[0] == "satcfdi" for name in imported), imported
+
+
+def test_mcp_json_own_rfc_matches_the_generator(generator):
+    """The project server registration must use the own RFC the ground truth was built for."""
+    config = json.loads((REPO_ROOT / ".mcp.json").read_text(encoding="utf-8"))
+    assert config["mcpServers"]["cfdi-mcp"]["env"]["CFDI_OWN_RFC"] == generator.OWN_RFC
 
 
 def test_receivables_truth_has_both_cut_off_dates(expected):
