@@ -44,6 +44,15 @@ class AgingCountsOut(BaseModel):
     non_mxn_excluded: int  # issued PPD income invoices in another currency
     no_payment_method_excluded: int  # issued income invoices without MetodoPago
     skipped_files: int  # files the loader did not load
+    balance_mismatch_count: int = Field(
+        description="Receivables (every one, not only the rows shown) whose last reported "
+        "ImpSaldoInsoluto equals neither the computed balance nor that balance plus the "
+        "credit notes applied."
+    )
+    substituted_count: int = Field(
+        description="Receivables (every one, not only the rows shown) related with "
+        "TipoRelacion 04 by a loaded CFDI dated up to as_of."
+    )
 
 
 class AgingBandOut(BaseModel):
@@ -66,6 +75,15 @@ class AgingRowOut(BaseModel):
     status: Literal["no_payment_registered", "partially_paid", "settled", "credit_balance"]
     age_days: int
     band: str | None  # None when the balance is not positive
+    balance_mismatch: bool = Field(
+        description="True when the ImpSaldoInsoluto of the applied DoctoRelacionado with the "
+        "highest NumParcialidad equals neither computed_balance nor computed_balance plus "
+        "credit_notes_applied (same rule as the balance_mismatch warning)."
+    )
+    substituted: bool = Field(
+        description="True when a loaded CFDI dated up to as_of relates this invoice with "
+        "TipoRelacion 04 (substitution); its balance may have moved to another UUID."
+    )
 
 
 class OrphanPaymentOut(BaseModel):
@@ -126,6 +144,8 @@ def _row(item: Receivable) -> AgingRowOut:
         status=item.status,
         age_days=item.age_days,
         band=item.band,
+        balance_mismatch=item.balance_mismatch,
+        substituted=item.substituted,
     )
 
 
@@ -212,6 +232,8 @@ def ar_aging(
             non_mxn_excluded=report.non_mxn_count,
             no_payment_method_excluded=report.no_payment_method_count,
             skipped_files=len(report.skipped_files),
+            balance_mismatch_count=sum(1 for item in report.items if item.balance_mismatch),
+            substituted_count=sum(1 for item in report.items if item.substituted),
         ),
         bands=[
             AgingBandOut(band=b.band, count=b.count, balance=money(b.balance)) for b in report.bands

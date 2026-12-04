@@ -52,6 +52,8 @@ async def test_rows_match_the_ground_truth_one_by_one(case):
             "status": item["status"],
             "age_days": item["age_days"],
             "band": item["band"],
+            "balance_mismatch": item["balance_mismatch"],
+            "substituted": item["substituted"],
         }, item["key"]
     assert data["invoices_total"] == len(want)
     assert data["invoices_note"] is None
@@ -73,7 +75,10 @@ async def test_bands_totals_and_counts(case):
         "non_mxn_excluded": truth["non_mxn_count"],
         "no_payment_method_excluded": truth["no_payment_method_count"],
         "skipped_files": 0,  # the only loader issue is a duplicate UUID, whose copy was loaded
+        "balance_mismatch_count": truth["balance_mismatch_count"],
+        "substituted_count": truth["substituted_count"],
     }
+    assert truth["balance_mismatch_count"] > 0 and truth["substituted_count"] > 0
 
 
 async def test_orphans_and_ambiguous_credit_notes(case):

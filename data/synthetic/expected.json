@@ -1577,6 +1577,8 @@
         },
         "total_open": "122620.00",
         "credit_balance_total": "-520.00",
+        "balance_mismatch_count": 2,
+        "substituted_count": 1,
         "pue_count": 3,
         "non_mxn_count": 1,
         "non_mxn_invoices": [
@@ -1872,6 +1874,8 @@
         },
         "total_open": "113340.00",
         "credit_balance_total": "-520.00",
+        "balance_mismatch_count": 2,
+        "substituted_count": 1,
         "pue_count": 3,
         "non_mxn_count": 1,
         "non_mxn_invoices": [

@@ -1133,6 +1133,8 @@ def receivables_at(as_of: str, uuids: dict[str, str]) -> dict:
         "credit_balance_total": _money(
             sum((Decimal(i["balance"]) for i in items.values() if i["balance"][0] == "-"), ZERO)
         ),
+        "balance_mismatch_count": sum(1 for i in items.values() if i["balance_mismatch"]),
+        "substituted_count": sum(1 for i in items.values() if i["substituted"]),
         "pue_count": sum(1 for s in own_income if s.payment_method == "PUE"),
         "non_mxn_count": len(non_mxn_invoices),
         "non_mxn_invoices": non_mxn_invoices,
