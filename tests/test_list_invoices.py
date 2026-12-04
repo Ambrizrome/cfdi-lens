@@ -121,6 +121,38 @@ async def test_role_filter(synthetic_env, expected):
     assert {inv["role"] for inv in issued["invoices"]} == {"issued"}
 
 
+async def test_self_invoice_counts_once_as_issued(monkeypatch, tmp_path, synthetic_dir, expected):
+    """CFDI_OWN_RFC as both emisor and receptor: issued only, never received (PLAN section 5)."""
+    own_rfc = expected["own_rfc"]
+    xml = (synthetic_dir / "01_issued_pue.xml").read_bytes()
+    receiver = b'<cfdi:Receptor Rfc="AAA010101AAA"'
+    assert xml.count(receiver) == 1
+    self_xml = xml.replace(receiver, f'<cfdi:Receptor Rfc="{own_rfc}"'.encode())
+    (tmp_path / "self_invoice.xml").write_bytes(self_xml)
+    monkeypatch.setenv("CFDI_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("CFDI_OWN_RFC", own_rfc)
+    reset_store()
+    try:
+        issued = await call(**ALL, role="issued")
+        assert len(issued["invoices"]) == 1
+        assert issued["invoices"][0]["receiver"]["rfc"] == own_rfc
+        assert [row["count"] for row in issued["totals"]] == [1]
+        received = await call(**ALL, role="received")
+        assert received["invoices"] == [] and received["totals"] == []
+
+        summary = (
+            await call_tool("summarize_period", {**ALL, "role": "issued"})
+        ).structured_content
+        assert summary["invoice_count"] == 1
+        assert [row["counterparty_rfc"] for row in summary["by_counterparty"]] == [own_rfc]
+        summary = (
+            await call_tool("summarize_period", {**ALL, "role": "received"})
+        ).structured_content
+        assert summary["invoice_count"] == 0 and summary["by_counterparty"] == []
+    finally:
+        reset_store()
+
+
 async def test_role_without_own_rfc_is_an_error(synthetic_env, monkeypatch):
     monkeypatch.delenv("CFDI_OWN_RFC")
     reset_store()

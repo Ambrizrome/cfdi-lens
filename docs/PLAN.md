@@ -108,6 +108,7 @@ Result conventions (from M1):
   grouped by cfdi_type and currency, never netting credit notes or mixing currencies.
   Loader warnings (skipped files, duplicate UUID) are included in `warnings`.
 - `role` is issued/received against `CFDI_OWN_RFC`; asking for a role without it is an error.
+- A CFDI whose emisor and receptor are both `CFDI_OWN_RFC` is issued: it counts once, never as received (list_invoices, summarize_period). [reported]
 - The invoice store loads the folder once, lazily; file changes need a server restart.
 - ar_aging (M2b): `aging_basis` = days_since_issue once, at the result level (v0.2 adds
   days_overdue). Each invoice row exposes total, payments_applied, credit_notes_applied and
