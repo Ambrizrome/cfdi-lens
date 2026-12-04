@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -65,18 +66,23 @@ def output_text(result) -> str:
     return json.dumps(result.structured_content, ensure_ascii=False)
 
 
+def normalized(text: str) -> str:
+    """Drop whitespace after ':' and ',' so a fact does not depend on json.dumps spacing."""
+    return re.sub(r"([:,])\s+", r"\1", text)
+
+
 async def run_case(client: Client, case: dict) -> CaseResult:
     outcome = CaseResult(case["id"])
     texts = []
     for call in case["expected_tool_calls"]:
         result = await client.call_tool(call["tool"], call["arguments"])
         texts.append(output_text(result))
-    text = "\n".join(texts)
+    text = normalized("\n".join(texts))
     for fact in case["must_contain"]:
-        if fact not in text:
+        if normalized(fact) not in text:
             outcome.failures.append(f"missing: {fact}")
     for fact in case["must_not_contain"]:
-        if fact in text:
+        if normalized(fact) in text:
             outcome.failures.append(f"must not contain: {fact}")
     return outcome
 

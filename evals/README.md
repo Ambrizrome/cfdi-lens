@@ -26,7 +26,9 @@ exists there (except the one deliberately missing UUID).
 
 Output text: each structured result is serialized with `json.dumps(..., ensure_ascii=False)`
 (default separators); an error result becomes `ERROR: <message>`. Outputs of several calls
-are joined with newlines. Write substrings against that format.
+are joined with newlines. Write substrings against that format. Before comparing, the runner
+removes whitespace after `:` and `,` in both the output and each substring, so a substring
+does not depend on `json.dumps` spacing.
 
 ### What this layer measures
 - The tools return the right facts for the question's intended call: amounts, UUIDs, roles.

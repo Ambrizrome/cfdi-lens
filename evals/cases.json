@@ -118,7 +118,7 @@
         }
       ],
       "must_contain": ["\"count\": 2, \"subtotal\": \"35000.00\", \"total\": \"40600.00\""],
-      "must_not_contain": ["\"total\": 40600"]
+      "must_not_contain": ["\"total\": \"52200.00\""]
     },
     {
       "id": "lookup_credit_note_detail",
