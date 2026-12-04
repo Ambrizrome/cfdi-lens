@@ -59,15 +59,20 @@ Indented on purpose (no nested code fences in this file).
       instructions.py  Spanish server instructions (product layer)
       messages.py      Spanish warnings and notes returned by tools (product layer)
       prompts.py       Spanish MCP prompts (product layer)
+      config.py        settings read from environment variables (CFDI_DATA_DIR, CFDI_OWN_RFC)
+      limits.py        response size caps for every tool (section 8)
       loader.py        folder scan + satcfdi parsing -> internal models
       models.py        dataclasses / pydantic models
       store.py         in-memory index of invoices by UUID
+      queries.py       filters, period summaries and related-document links (pure functions)
       receivables.py   balance and aging logic (pure functions, easy to test)
+      duplicates.py    same-UUID and same-data duplicate groups (pure functions)
       trust/
         hosts.py       ALLOWED_HOSTS constant (section 7)
         efos.py        69-B CSV download, cache, lookup
         status.py      SAT status service client (SOAP), cache, throttling
       tools/           one module per tool
+        common.py      shared output models and helpers (untrusted text, caps, dates, errors)
     scripts/generate_synthetic.py
     data/synthetic/    generated XML + expected.json (ground truth) + fake 69-B CSV
     evals/             agent eval questions and runner (Spanish product text lives here)
@@ -106,8 +111,10 @@ Result conventions (from M1):
 - The invoice store loads the folder once, lazily; file changes need a server restart.
 - ar_aging (M2b): `aging_basis` = days_since_issue once, at the result level (v0.2 adds
   days_overdue). Each invoice row exposes total, payments_applied, credit_notes_applied and
-  computed_balance as exact decimal strings, plus status, age_days and band. Counts, bands
-  and totals cover every invoice even when rows are capped. Files the loader did not load
+  computed_balance as exact decimal strings, plus status, age_days, band and the flags
+  balance_mismatch and substituted. Counts (including balance_mismatch_count and
+  substituted_count), bands and totals cover every invoice even when rows are capped, and the
+  flags do not depend on the capped warnings list. Files the loader did not load
   (except a duplicate UUID, whose first copy was loaded) are listed with a Spanish note that
   balances may be incomplete. The Spanish aging-basis note says that days are counted from
   the issue date, not from a due date, and never calls them overdue days; the PUE note and
