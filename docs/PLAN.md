@@ -44,7 +44,7 @@ configurable number of days; due-date aging with per-customer credit days.
 ## 3. Stack
 - Python >= 3.10, virtual environment in `.venv`
 - MCP SDK v2: `pip install "mcp[cli]>=2,<3"`, `from mcp.server import MCPServer`
-- `satcfdi` for CFDI parsing and (to verify) status and 69-B helpers
+- `satcfdi` for CFDI parsing only; its status and 69-B helpers are not used (section 16, 2026-12-09)
 - `Decimal` for all money. `defusedxml` for any XML parsed outside satcfdi.
 - HTTP client for the two SAT endpoints (httpx or what satcfdi already uses), pytest, ruff
 - Target MCP spec version: 2026-07-28 (stateless; no initialize handshake or sessions)
@@ -263,32 +263,58 @@ Not verified: Pagos 1.0, payments in a currency other than MXN, `ImpuestosDR` co
 
 ## 7. Trust layer
 check_efos:
-- Reads a local copy of the 69-B CSV. [reported] Source: Listado_Completo_69-B.csv on
-  omawww.sat.gob.mx, Latin-1 / Windows-1252 encoding, header on line 3, about 20 columns,
-  statuses Presunto / Desvirtuado / Definitivo / Sentencia Favorable.
+- Reads a local copy of the 69-B CSV, downloaded over HTTPS from
+  wu1agsprosta001.blob.core.windows.net under the path
+  /agsc-publicaciones/Datos_abiertos/Documents_AGAFF/.
+  [verified 2026-12-09, satcfdi 26.11.1 sat.py:252,754-755] satcfdi downloads the list from this host.
+  [reported] That this host is the official SAT publication point; five files (Listado completo,
+  Definitivos, Desvirtuados, Presuntos, Sentencias favorables); encoding (Windows-1250 or
+  Windows-1252, sources disagree; check the letter Ñ); header row; columns; exact status names;
+  list cut-off date; reuse terms. See section 13 item 3.
+- Uses its own downloader in the HTTP client module, not satcfdi `list_69b()`, which keeps only
+  RFC and status (no oficio, no dates) and writes into site-packages.
+  [verified 2026-12-09, satcfdi 26.11.1 sat.py:34,57,261,267]
 - The copy is refreshed explicitly or by TTL, never silently on every call. Every answer
   includes the list cut-off date.
 - Wording is factual only (see section 9). Absence from the list does not mean "clean".
 
 check_cfdi_status:
 - Opt-in via environment variable (it sends invoice data to SAT).
-- [reported] SOAP 1.1 service ConsultaCFDIService, method Consulta, one string parameter
-  expresionImpresa with re, rr, tt, id and fe (last 8 characters of Sello).
-  Response fields: CodigoEstatus, Estado, EsCancelable, EstatusCancelacion, ValidacionEFOS.
+- SOAP 1.1 service ConsultaCFDIService, method Consulta, one string parameter expresionImpresa.
+  Endpoint https://consultaqr.facturaelectronica.sat.gob.mx/ConsultaCFDIService.svc, SOAPAction
+  http://tempuri.org/IConsultaCFDIService/Consulta.
+  [verified 2026-12-09, SAT ConsultaCFDIService document v1.3 (Nov 2020) and satcfdi 26.11.1 sat.py:582,584]
+  [reported] That the service answers today; rate limits beyond the SAT request not to raise
+  queries per hour; terms of use (none published found).
+- expresionImpresa: satcfdi sends ?re=...&rr=...&tt=...&id=... with no fe, tt is the XML Total
+  as is (no zero padding) and the RFC is not URL-encoded.
+  [verified 2026-12-09, satcfdi 26.11.1 sat.py:562-568]
+  [reported] Whether SAT accepts this form for CFDI 4.0, whether fe (last 8 characters of Sello)
+  applies to the SOAP call, and how SAT treats & and Ñ in an RFC. See section 13 item 2.
+- Response fields CodigoEstatus, Estado, EsCancelable, EstatusCancelacion, ValidacionEFOS.
+  [reported] Their values: CodigoEstatus "N - 601" (invalid expression), "N - 602" (not found),
+  "S - ..." (found); ValidacionEFOS 100 (on the 69-B list) and 200 (not on it); the Estado,
+  EsCancelable and EstatusCancelacion texts.
+- Uses its own client in the HTTP client module, not satcfdi `status()`, which has no timeout,
+  does not handle N 601 or N 602 and returns raw text.
+  [verified 2026-12-09, satcfdi 26.11.1 sat.py:511-519, 588-592]
+  The SOAP response is untrusted XML and is parsed with defusedxml.
 - Local cache per UUID with a date, conservative request rate with exponential backoff,
   timeouts, and a hard cap of requests per call.
 
 Allowed hosts:
-| Host | Use | Status |
-|------|-----|--------|
-| consultaqr.facturaelectronica.sat.gob.mx | check_cfdi_status (SOAP status service) | [reported], verify in section 13 item 2 |
-| omawww.sat.gob.mx | check_efos (69-B CSV download) | [reported], verify in section 13 item 3 |
+| Host | Path prefix | Use | Status |
+|------|-------------|-----|--------|
+| consultaqr.facturaelectronica.sat.gob.mx | /ConsultaCFDIService.svc | check_cfdi_status (SOAP status service) | [verified 2026-12-09, SAT ConsultaCFDIService document v1.3 and satcfdi sat.py:582]; live service [reported] |
+| wu1agsprosta001.blob.core.windows.net | /agsc-publicaciones/Datos_abiertos/Documents_AGAFF/ | check_efos (69-B CSV download) | used by satcfdi [verified 2026-12-09, satcfdi sat.py:252]; official source [reported] |
 
 - Both features use only these fixed hosts (no user-supplied URLs).
+- HTTPS only. Host matching is exact and case-insensitive, never by suffix:
+  blob.core.windows.net is a shared Azure domain. Each request path must also start with the
+  host's path prefix. Redirects to any other host or prefix are refused.
 - The code keeps them in an `ALLOWED_HOSTS` constant in `src/cfdi_mcp/trust/hosts.py`.
   A test fails if any other host is contacted.
 - All HTTP goes through a single client module that enforces ALLOWED_HOSTS (implemented in M3).
-- The reported 69-B CSV URL uses plain http; see section 8.
 - Tests never touch the network.
 
 ## 8. Security
@@ -304,10 +330,12 @@ Allowed hosts:
   entity expansion, and `huge_tree=True` relaxes libxml2 size limits, so the loader rejects
   any file with a DTD or entity declaration (`defusedxml`, `forbid_dtd=True`) before satcfdi
   sees it. Not tested: a full billion-laughs payload against satcfdi's parser, other lxml or
-  libxml2 versions.
+  libxml2 versions. Also not tested for the defusedxml pre-check [reported]: XML that expat
+  and libxml2 parse differently (e.g. encoding), very deep nesting with `huge_tree=True`, and
+  an entity requesting network access.
 - Limits on file size and file count. Limit the size of the downloaded 69-B CSV.
-- [reported] The 69-B URL is plain http. Prefer https if the host supports it; otherwise
-  treat the download as untrusted (size cap, defensive parsing, no execution of content).
+- Downloaded 69-B CSV files and SOAP responses are untrusted input: size cap, defensive
+  parsing (defusedxml for XML), no execution of content.
 - Text inside XML (Addenda, descriptions) is data, never instructions. Tools expose it only in
   `untrusted_` fields with a note (section 5); file names never enter message text.
 - Bound every tool response: cap lists, warnings and text lengths, and say how many items
@@ -429,18 +457,33 @@ Research done by a secondary source and NOT yet confirmed by us:
    (69/69-B lists only), cfdi-app (MCP + WhatsApp), sat-efos-tracker (Python, not MCP).
    The claimed gap (one Python engine combining local XML + receivables + status + 69-B)
    needs checking against the actual repositories. Note the TypeScript one already overlaps.
-2. SAT status service: endpoint, WSDL, exact expresionImpresa format (including the fe
-   parameter), response values, rate limits and terms of use. Check the WSDL and the SAT
-   service documentation; compare with satcfdi's implementation.
-3. 69-B CSV: URL, https availability, encoding, header row, columns, update frequency, reuse terms.
-4. satcfdi: exact API for status and 69-B (method names were reported, not checked), Python
-   version support, maintenance, and XXE safety.
-   Partly verified 2026-12-02 (satcfdi 26.11.1, lxml 6.2.1, Python 3.14.4):
-   - [verified] `CFDI.from_string` parses a minimal unsigned CFDI 4.0 built from a text
-     template with fake seals; `Total` comes back as `Decimal`, `Fecha` as `datetime`.
-   - [verified] Parser config and entity behavior as recorded in section 8 (internal entities
-     expand, external file entities do not, no DTD rejection). Mitigation: defusedxml pre-check.
-   - Still [reported]: status and 69-B API, support for Python 3.10 to 3.13, maintenance.
+2. SAT status service. [verified 2026-12-09, SAT ConsultaCFDIService document v1.3 and
+   satcfdi sat.py:582,584] endpoint and SOAPAction. [verified 2026-12-09, satcfdi sat.py:562-568]
+   what satcfdi sends.
+   Still [reported]: that the service answers today, the WSDL, whether SAT accepts the
+   expresionImpresa without fe for CFDI 4.0, the treatment of & and Ñ, the response values
+   (Estado, EsCancelable, EstatusCancelacion, CodigoEstatus texts, ValidacionEFOS 100/200),
+   rate limits and terms of use.
+3. 69-B CSV. [verified 2026-12-09, satcfdi sat.py:252] satcfdi downloads from
+   wu1agsprosta001.blob.core.windows.net over HTTPS. Still [reported]: that this host is the official SAT source,
+   the five file names, encoding (1250 vs 1252), header row, columns, status names, list
+   cut-off date, update frequency and reuse terms.
+4. satcfdi. [verified 2026-12-09, pip show satcfdi and dist-info METADATA] version 26.11.1,
+   MIT, declares Requires-Python >=3.10.
+   - [verified 2026-12-02, satcfdi 26.11.1 in the project venv] `CFDI.from_string` parses a
+     minimal unsigned CFDI 4.0 built from a text template with fake seals; `Total` comes back
+     as `Decimal`, `Fecha` as `datetime`.
+   - [verified 2026-12-02, satcfdi 26.11.1 in the project venv] Parser config and entity
+     behavior as recorded in section 8. Mitigation: defusedxml pre-check, enough for local
+     XML [verified 2026-12-09, project venv]. It does not cover the SOAP response (section 8).
+   - [verified 2026-12-09, satcfdi 26.11.1 sat.py:561 and sat.py:754] API: `SAT.status(cfdi) -> dict`
+     and `list_69b()`; neither is enough for M3 (section 7).
+   - Still [reported]: release date, maintenance, real support for Python 3.10 to 3.13
+     (only 3.14.4 was run).
+   Remaining checks that need the network (each one only with the owner's explicit OK):
+   one status query with a made-up UUID (expects N - 602; confirms the endpoint answers and the
+   response fields), the WSDL, and one 69-B CSV download (encoding, header, columns, status
+   names, cut-off date). M3 tools are not built on items 2 and 3 until these are done.
 5. Receivables edge cases (credit notes, advances, substitution, multi-currency, PUE
    handling, aging by issue date vs due date): validate with 2 or 3 practicing accountants.
 6. Legal: LFPDPPP 2025 obligations (reported: law of March 2025, authority moved from INAI to
@@ -506,3 +549,5 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-12-03: ar_aging rows carry balance_mismatch and substituted, and counts carry balance_mismatch_count and substituted_count over every receivable; the warnings are unchanged. Reason: with more than 20 warnings those warnings could be cut by the cap (M2b audit finding 1).
 - 2026-12-03: The 2026-12-02 entry "get_invoice returns related_documents empty with a note until M2" is superseded: M2b fills related_documents (relates_to and related_by). Reason: the P complements and credit-note relations are now indexed.
 - 2026-12-03: An invalid value in a fixed-format filter (date, limit, cfdi_type, role) is rejected with an error; it is never clipped or corrected silently. Reason: a clipped filter would return a different answer from the one asked for, without saying so.
+- 2026-12-09: check_cfdi_status and check_efos use their own HTTP clients inside the single client module (section 7) instead of satcfdi `status()` and `list_69b()`; the SOAP response is parsed with defusedxml. Reason: satcfdi's helpers have no timeout, do not handle N 601 or N 602, return raw text, keep only RFC and status from the 69-B list and write into site-packages.
+- 2026-12-09: The 69-B host in ALLOWED_HOSTS is wu1agsprosta001.blob.core.windows.net (replacing omawww.sat.gob.mx), matched exactly and pinned to the path prefix /agsc-publicaciones/Datos_abiertos/Documents_AGAFF/, HTTPS only. Reason: the CSV files are served from that host, and blob.core.windows.net is a shared Azure domain, so suffix matching would allow any tenant.
