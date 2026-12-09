@@ -330,7 +330,9 @@ Allowed hosts:
   entity expansion, and `huge_tree=True` relaxes libxml2 size limits, so the loader rejects
   any file with a DTD or entity declaration (`defusedxml`, `forbid_dtd=True`) before satcfdi
   sees it. Not tested: a full billion-laughs payload against satcfdi's parser, other lxml or
-  libxml2 versions.
+  libxml2 versions. Also not tested for the defusedxml pre-check [reported]: XML that expat
+  and libxml2 parse differently (e.g. encoding), very deep nesting with `huge_tree=True`, and
+  an entity requesting network access.
 - Limits on file size and file count. Limit the size of the downloaded 69-B CSV.
 - Downloaded 69-B CSV files and SOAP responses are untrusted input: size cap, defensive
   parsing (defusedxml for XML), no execution of content.
