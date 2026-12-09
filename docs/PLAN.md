@@ -455,18 +455,33 @@ Research done by a secondary source and NOT yet confirmed by us:
    (69/69-B lists only), cfdi-app (MCP + WhatsApp), sat-efos-tracker (Python, not MCP).
    The claimed gap (one Python engine combining local XML + receivables + status + 69-B)
    needs checking against the actual repositories. Note the TypeScript one already overlaps.
-2. SAT status service: endpoint, WSDL, exact expresionImpresa format (including the fe
-   parameter), response values, rate limits and terms of use. Check the WSDL and the SAT
-   service documentation; compare with satcfdi's implementation.
-3. 69-B CSV: URL, https availability, encoding, header row, columns, update frequency, reuse terms.
-4. satcfdi: exact API for status and 69-B (method names were reported, not checked), Python
-   version support, maintenance, and XXE safety.
-   Partly verified 2026-12-02 (satcfdi 26.11.1, lxml 6.2.1, Python 3.14.4):
-   - [verified] `CFDI.from_string` parses a minimal unsigned CFDI 4.0 built from a text
-     template with fake seals; `Total` comes back as `Decimal`, `Fecha` as `datetime`.
-   - [verified] Parser config and entity behavior as recorded in section 8 (internal entities
-     expand, external file entities do not, no DTD rejection). Mitigation: defusedxml pre-check.
-   - Still [reported]: status and 69-B API, support for Python 3.10 to 3.13, maintenance.
+2. SAT status service. [verified 2026-12-09, SAT ConsultaCFDIService document v1.3 and
+   satcfdi sat.py:582,584] endpoint and SOAPAction. [verified 2026-12-09, satcfdi sat.py:562-568]
+   what satcfdi sends.
+   Still [reported]: that the service answers today, the WSDL, whether SAT accepts the
+   expresionImpresa without fe for CFDI 4.0, the treatment of & and Ñ, the response values
+   (Estado, EsCancelable, EstatusCancelacion, CodigoEstatus texts, ValidacionEFOS 100/200),
+   rate limits and terms of use.
+3. 69-B CSV. [verified 2026-12-09, satcfdi sat.py:252] satcfdi downloads from
+   wu1agsprosta001.blob.core.windows.net over HTTPS. Still [reported]: that this host is the official SAT source,
+   the five file names, encoding (1250 vs 1252), header row, columns, status names, list
+   cut-off date, update frequency and reuse terms.
+4. satcfdi. [verified 2026-12-09, pip show satcfdi and dist-info METADATA] version 26.11.1,
+   MIT, declares Requires-Python >=3.10.
+   - [verified 2026-12-02, satcfdi 26.11.1 in the project venv] `CFDI.from_string` parses a
+     minimal unsigned CFDI 4.0 built from a text template with fake seals; `Total` comes back
+     as `Decimal`, `Fecha` as `datetime`.
+   - [verified 2026-12-02, satcfdi 26.11.1 in the project venv] Parser config and entity
+     behavior as recorded in section 8. Mitigation: defusedxml pre-check, enough for local
+     XML [verified 2026-12-09, project venv]. It does not cover the SOAP response (section 8).
+   - [verified 2026-12-09, satcfdi 26.11.1 sat.py:561 and sat.py:754] API: `SAT.status(cfdi) -> dict`
+     and `list_69b()`; neither is enough for M3 (section 7).
+   - Still [reported]: release date, maintenance, real support for Python 3.10 to 3.13
+     (only 3.14.4 was run).
+   Remaining checks that need the network (each one only with the owner's explicit OK):
+   one status query with a made-up UUID (expects N - 602; confirms the endpoint answers and the
+   response fields), the WSDL, and one 69-B CSV download (encoding, header, columns, status
+   names, cut-off date). M3 tools are not built on items 2 and 3 until these are done.
 5. Receivables edge cases (credit notes, advances, substitution, multi-currency, PUE
    handling, aging by issue date vs due date): validate with 2 or 3 practicing accountants.
 6. Legal: LFPDPPP 2025 obligations (reported: law of March 2025, authority moved from INAI to
