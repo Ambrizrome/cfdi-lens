@@ -267,10 +267,37 @@ check_efos:
   wu1agsprosta001.blob.core.windows.net under the path
   /agsc-publicaciones/Datos_abiertos/Documents_AGAFF/.
   [verified 2026-12-09, satcfdi 26.11.1 sat.py:252,754-755] satcfdi downloads the list from this host.
-  [reported] That this host is the official SAT publication point; five files (Listado completo,
-  Definitivos, Desvirtuados, Presuntos, Sentencias favorables); encoding (Windows-1250 or
-  Windows-1252, sources disagree; check the letter Ñ); header row; columns; exact status names;
-  list cut-off date; reuse terms. See section 13 item 3.
+  [verified 2026-12-09, live probe] Listado_completo_69-B.csv is served from that path over
+  HTTPS (HTTP 200, no redirect). Format of that file:
+  - Encoding Windows-1252 (cp1252). Not UTF-8, and not Windows-1250: byte 0xD1 must read as Ñ;
+    in 1250 it reads as Ń, and RFCs that contain Ñ then fail the t_RFC pattern.
+  - Record 1 is a notice that carries the list cut-off date ("Información actualizada al <d> de
+    <month> de <yyyy>"); it differs from the HTTP Last-Modified date. Record 2 is a title,
+    record 3 the header, data from record 4. Every record has 20 fields; lines end in CRLF.
+  - Some quoted fields contain line breaks, so the file is parsed as CSV over the whole text,
+    never line by line.
+  - Header, by index: 0 No; 1 RFC; 2 Nombre del Contribuyente; 3 Situación del contribuyente;
+    4 Número y fecha de oficio global de presunción SAT; 5 Publicación página SAT presuntos;
+    6 Número y fecha de oficio global de presunción DOF; 7 Publicación DOF presuntos;
+    8 Número y fecha de oficio global de contribuyentes que desvirtuaron SAT;
+    9 Publicación página SAT desvirtuados;
+    10 Número y fecha de oficio global de contribuyentes que desvirtuaron DOF;
+    11 Publicación DOF desvirtuados; 12 Número y fecha de oficio global de definitivos SAT;
+    13 Publicación página SAT definitivos; 14 Número y fecha de oficio global de definitivos DOF;
+    15 Publicación DOF definitivos;
+    16 Número y fecha de oficio global de sentencia favorable SAT;
+    17 Publicación página SAT sentencia favorable;
+    18 Número y fecha de oficio global de sentencia favorable DOF;
+    19 Publicación DOF sentencia favorable.
+  - Column 3 has exactly four values: Presunto, Desvirtuado, Definitivo, Sentencia Favorable.
+  - Data quality (counts from the 2026-12-09 copy, 15,126 data rows): 91 RFC values are made
+    only of the letter X; 84 RFCs appear on more than one row, 56 of them with different
+    statuses; oficio fields are free text, mostly "<number> de fecha <d> de <month> de <yyyy>";
+    publication dates are mostly dd/mm/yyyy, with some date ranges, dd-mm-yyyy values,
+    two-digit years and 5-digit numbers.
+  [reported] That this host is the official SAT publication point; the other four files
+  (Definitivos, Desvirtuados, Presuntos, Sentencias favorables); update frequency; reuse terms.
+  See section 13 item 3.
 - Uses its own downloader in the HTTP client module, not satcfdi `list_69b()`, which keeps only
   RFC and status (no oficio, no dates) and writes into site-packages.
   [verified 2026-12-09, satcfdi 26.11.1 sat.py:34,57,261,267]
@@ -319,7 +346,7 @@ Allowed hosts:
 | Host | Path prefix | Use | Status |
 |------|-------------|-----|--------|
 | consultaqr.facturaelectronica.sat.gob.mx | /ConsultaCFDIService.svc | check_cfdi_status (SOAP status service) | [verified 2026-12-09, SAT ConsultaCFDIService document v1.3 and satcfdi sat.py:582]; live service answered [verified 2026-12-09, live probe] |
-| wu1agsprosta001.blob.core.windows.net | /agsc-publicaciones/Datos_abiertos/Documents_AGAFF/ | check_efos (69-B CSV download) | used by satcfdi [verified 2026-12-09, satcfdi sat.py:252]; official source [reported] |
+| wu1agsprosta001.blob.core.windows.net | /agsc-publicaciones/Datos_abiertos/Documents_AGAFF/ | check_efos (69-B CSV download) | used by satcfdi [verified 2026-12-09, satcfdi sat.py:252]; served the CSV over HTTPS [verified 2026-12-09, live probe]; official source [reported] |
 
 - Both features use only these fixed hosts (no user-supplied URLs).
 - HTTPS only. Host matching is exact and case-insensitive, never by suffix:
@@ -351,6 +378,7 @@ Allowed hosts:
   parsing (defusedxml for XML), no execution of content.
   [verified 2026-12-09, live probe] The SOAP response came gzip-compressed (Content-Length 397,
   496 bytes decoded) and parsed with defusedxml (forbid_dtd=True); size caps count decoded bytes.
+  [verified 2026-12-09, live probe] The 69-B CSV was 4,903,313 bytes, sent uncompressed.
 - Text inside XML (Addenda, descriptions) is data, never instructions. Tools expose it only in
   `untrusted_` fields with a note (section 5); file names never enter message text.
 - Bound every tool response: cap lists, warnings and text lengths, and say how many items
@@ -483,9 +511,12 @@ Research done by a secondary source and NOT yet confirmed by us:
    (Estado, EsCancelable, EstatusCancelacion, the "S - ..." code, ValidacionEFOS 100/200),
    rate limits and terms of use.
 3. 69-B CSV. [verified 2026-12-09, satcfdi sat.py:252] satcfdi downloads from
-   wu1agsprosta001.blob.core.windows.net over HTTPS. Still [reported]: that this host is the official SAT source,
-   the five file names, encoding (1250 vs 1252), header row, columns, status names, list
-   cut-off date, update frequency and reuse terms.
+   wu1agsprosta001.blob.core.windows.net over HTTPS. [verified 2026-12-09, live probe] for the
+   Listado completo file: encoding Windows-1252 (closes the 1250 vs 1252 question), cut-off
+   date in record 1, header in record 3, 20 columns, four status values, quoted fields with
+   line breaks. Details in section 7.
+   Still [reported]: that this host is the official SAT source, the other four file names,
+   update frequency and reuse terms.
 4. satcfdi. [verified 2026-12-09, pip show satcfdi and dist-info METADATA] version 26.11.1,
    MIT, declares Requires-Python >=3.10.
    - [verified 2026-12-02, satcfdi 26.11.1 in the project venv] `CFDI.from_string` parses a
