@@ -529,10 +529,13 @@ Research done by a secondary source and NOT yet confirmed by us:
      and `list_69b()`; neither is enough for M3 (section 7).
    - Still [reported]: release date, maintenance, real support for Python 3.10 to 3.13
      (only 3.14.4 was run).
-   Remaining checks that need the network (each one only with the owner's explicit OK):
-   one status query with a made-up UUID (expects N - 602; confirms the endpoint answers and the
-   response fields), the WSDL, and one 69-B CSV download (encoding, header, columns, status
-   names, cut-off date). M3 tools are not built on items 2 and 3 until these are done.
+   Network checks done on 2026-12-09 with the owner's explicit OK [verified 2026-12-09, live
+   probe]: the WSDL, one status query with a made-up UUID (answer N - 602) and one 69-B CSV
+   download. These were the checks required before building M3 tools on items 2 and 3;
+   results in section 7.
+   Remaining checks that need the network (each one only with the owner's explicit OK): the
+   ConsultaResult schema (?xsd=xsd2), one malformed expression to read the N - 601 text, the
+   SAT page that links the 69-B host, and the other four 69-B files.
 5. Receivables edge cases (credit notes, advances, substitution, multi-currency, PUE
    handling, aging by issue date vs due date): validate with 2 or 3 practicing accountants.
 6. Legal: LFPDPPP 2025 obligations (reported: law of March 2025, authority moved from INAI to
