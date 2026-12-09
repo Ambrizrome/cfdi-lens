@@ -284,17 +284,30 @@ check_cfdi_status:
   Endpoint https://consultaqr.facturaelectronica.sat.gob.mx/ConsultaCFDIService.svc, SOAPAction
   http://tempuri.org/IConsultaCFDIService/Consulta.
   [verified 2026-12-09, SAT ConsultaCFDIService document v1.3 (Nov 2020) and satcfdi 26.11.1 sat.py:582,584]
-  [reported] That the service answers today; rate limits beyond the SAT request not to raise
-  queries per hour; terms of use (none published found).
+  [verified 2026-12-09, live probe] The WSDL has one SOAP 1.1 binding (BasicHttpBinding,
+  document/literal) with the single operation Consulta, this SOAPAction and this address, and
+  the service answered a synthetic query.
+  [reported] The ConsultaResult schema, which the WSDL imports from ?xsd=xsd2 (not fetched);
+  rate limits beyond the SAT request not to raise queries per hour; terms of use (none
+  published found).
 - expresionImpresa: satcfdi sends ?re=...&rr=...&tt=...&id=... with no fe, tt is the XML Total
   as is (no zero padding) and the RFC is not URL-encoded.
   [verified 2026-12-09, satcfdi 26.11.1 sat.py:562-568]
-  [reported] Whether SAT accepts this form for CFDI 4.0, whether fe (last 8 characters of Sello)
-  applies to the SOAP call, and how SAT treats & and Ñ in an RFC. See section 13 item 2.
+  [verified 2026-12-09, live probe] SAT accepts this form as a valid expression: a synthetic
+  query with no fe, the generic RFC XAXX010101000 as issuer and receiver, tt=0.00 and a
+  made-up UUID got N - 602 (not found), not N - 601.
+  [reported] Whether an existing CFDI 4.0 is found without fe, whether fe (last 8 characters
+  of Sello) changes the answer, and how SAT treats & and Ñ in an RFC. See section 13 item 2.
 - Response fields CodigoEstatus, Estado, EsCancelable, EstatusCancelacion, ValidacionEFOS.
-  [reported] Their values: CodigoEstatus "N - 601" (invalid expression), "N - 602" (not found),
-  "S - ..." (found); ValidacionEFOS 100 (on the 69-B list) and 200 (not on it); the Estado,
-  EsCancelable and EstatusCancelacion texts.
+  [verified 2026-12-09, live probe] For the synthetic not-found query: HTTP 200; the five
+  fields are children of ConsultaResult in the namespace
+  http://schemas.datacontract.org/2004/07/Sat.Cfdi.Negocio.ConsultaCfdi.Servicio;
+  CodigoEstatus is "N - 602: Comprobante no encontrado." (code, colon, text); Estado is
+  "No Encontrado"; EsCancelable, EstatusCancelacion and ValidacionEFOS are empty elements
+  without xsi:nil.
+  [reported] The N - 601 text; the "S - ..." code for a found CFDI; Estado "Vigente" and
+  "Cancelado"; the EsCancelable and EstatusCancelacion texts; ValidacionEFOS 100 (on the 69-B
+  list) and 200 (not on it).
 - Uses its own client in the HTTP client module, not satcfdi `status()`, which has no timeout,
   does not handle N 601 or N 602 and returns raw text.
   [verified 2026-12-09, satcfdi 26.11.1 sat.py:511-519, 588-592]
@@ -305,7 +318,7 @@ check_cfdi_status:
 Allowed hosts:
 | Host | Path prefix | Use | Status |
 |------|-------------|-----|--------|
-| consultaqr.facturaelectronica.sat.gob.mx | /ConsultaCFDIService.svc | check_cfdi_status (SOAP status service) | [verified 2026-12-09, SAT ConsultaCFDIService document v1.3 and satcfdi sat.py:582]; live service [reported] |
+| consultaqr.facturaelectronica.sat.gob.mx | /ConsultaCFDIService.svc | check_cfdi_status (SOAP status service) | [verified 2026-12-09, SAT ConsultaCFDIService document v1.3 and satcfdi sat.py:582]; live service answered [verified 2026-12-09, live probe] |
 | wu1agsprosta001.blob.core.windows.net | /agsc-publicaciones/Datos_abiertos/Documents_AGAFF/ | check_efos (69-B CSV download) | used by satcfdi [verified 2026-12-09, satcfdi sat.py:252]; official source [reported] |
 
 - Both features use only these fixed hosts (no user-supplied URLs).
@@ -336,6 +349,8 @@ Allowed hosts:
 - Limits on file size and file count. Limit the size of the downloaded 69-B CSV.
 - Downloaded 69-B CSV files and SOAP responses are untrusted input: size cap, defensive
   parsing (defusedxml for XML), no execution of content.
+  [verified 2026-12-09, live probe] The SOAP response came gzip-compressed (Content-Length 397,
+  496 bytes decoded) and parsed with defusedxml (forbid_dtd=True); size caps count decoded bytes.
 - Text inside XML (Addenda, descriptions) is data, never instructions. Tools expose it only in
   `untrusted_` fields with a note (section 5); file names never enter message text.
 - Bound every tool response: cap lists, warnings and text lengths, and say how many items
@@ -459,10 +474,13 @@ Research done by a secondary source and NOT yet confirmed by us:
    needs checking against the actual repositories. Note the TypeScript one already overlaps.
 2. SAT status service. [verified 2026-12-09, SAT ConsultaCFDIService document v1.3 and
    satcfdi sat.py:582,584] endpoint and SOAPAction. [verified 2026-12-09, satcfdi sat.py:562-568]
-   what satcfdi sends.
-   Still [reported]: that the service answers today, the WSDL, whether SAT accepts the
-   expresionImpresa without fe for CFDI 4.0, the treatment of & and Ñ, the response values
-   (Estado, EsCancelable, EstatusCancelacion, CodigoEstatus texts, ValidacionEFOS 100/200),
+   what satcfdi sends. [verified 2026-12-09, live probe] the service answers, the WSDL binding
+   is SOAP 1.1, the expresionImpresa without fe is accepted, and the shape of a not-found answer
+   (CodigoEstatus "N - 602: ...", Estado "No Encontrado", empty fields without xsi:nil).
+   Details in section 7.
+   Still [reported]: the ConsultaResult schema (?xsd=xsd2), whether an existing CFDI 4.0 is
+   found without fe, the treatment of & and Ñ, the N - 601 text, the values for a found CFDI
+   (Estado, EsCancelable, EstatusCancelacion, the "S - ..." code, ValidacionEFOS 100/200),
    rate limits and terms of use.
 3. 69-B CSV. [verified 2026-12-09, satcfdi sat.py:252] satcfdi downloads from
    wu1agsprosta001.blob.core.windows.net over HTTPS. Still [reported]: that this host is the official SAT source,
