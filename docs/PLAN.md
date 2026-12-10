@@ -487,8 +487,8 @@ Not legal advice; to be confirmed with a professional. Principles:
 - Report only the objective fact from the public source, with status, oficio, publication
   date and list cut-off date.
 - Never use evaluative labels such as "empresa fantasma" or "facturera".
-- Distinguish the four statuses. Presunto is not a final resolution; Desvirtuado and
-  Sentencia Favorable are not adverse. The four status names are those recorded in section 7.
+- Distinguish the four statuses. Presunto is not a final resolution. Status notes describe the
+  procedural stage and never qualify it. The four status names are those recorded in section 7.
 - Always add that the result is informative, based on open data, and needs accountant review.
 The exact Spanish text lives in `messages.py`.
 
@@ -715,3 +715,4 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-12-09: check_efos puts every text from the 69-B file in `untrusted_` fields, including the situación (`untrusted_status`, next to `status_key`) and the cut-off notice (`untrusted_list_cutoff_date_text`). Reason: the file is untrusted input (section 8), and an unknown situación or notice is free text that must stay inside the data/instruction boundary of section 5.
 - 2026-12-09: A 69-B data record without exactly 20 fields is skipped and counted in a warning, never guessed; blank records are ignored. A file that is not valid Windows-1252 is rejected. Reason: a record without 20 fields cannot be aligned with the header, and an invalid byte means the file is not the expected one.
 - 2026-12-10: The 69-B refresh command and the loading of the copy refuse a CFDI_CACHE_DIR, or its 69b/ folder, that resolves (symlinks followed) inside the project root or inside CFDI_DATA_DIR. Reason: the copy holds real taxpayer data, so it must never be committed by mistake or mixed with the invoices; checking the resolved path stops a symlink from getting around the rule.
+- 2026-12-10: The Desvirtuado and Sentencia Favorable status notes no longer end with "No es una situación adversa", and section 9 replaces "Desvirtuado and Sentencia Favorable are not adverse" with "status notes describe the procedural stage and never qualify it". Reason: M3 audit finding 1; calling a situación adverse or not adverse is a judgment on the taxpayer, which the 69-B wording rules forbid. Tests and the lookup_efos_repeated_rfc eval check that the phrase is absent.

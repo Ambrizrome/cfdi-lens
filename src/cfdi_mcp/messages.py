@@ -214,8 +214,9 @@ def status_message(code: str) -> str:
 # check_efos notice, notes and warnings. Facts only: never use evaluative labels such as
 # "empresa fantasma", "facturera", "fraude", "riesgo", "limpio" or "confiable" (PLAN.md section
 # 9). Never put text from the 69-B file here; it goes in untrusted_ fields. Placeholders are
-# numbers set by the server: {max_chars}, {max_age_days}, {count}. The status notes are
-# [reported] wording that an accountant still has to validate (PLAN.md section 13, item 5).
+# numbers set by the server: {max_chars}, {max_age_days}, {count}. The status notes describe the
+# stage of the procedure and never qualify it. They are [reported] wording that an accountant
+# still has to validate (PLAN.md section 13, item 5).
 EFOS_MESSAGES = {
     "efos_notice": (
         "Resultado informativo basado en datos abiertos publicados por el SAT (lista del "
@@ -265,7 +266,7 @@ EFOS_MESSAGES = {
     ),
     "efos_status_desvirtuado": (
         "Situación Desvirtuado: según la lista, el contribuyente desvirtuó ante el SAT los "
-        "hechos que se le atribuyeron en la presunción. No es una situación adversa."
+        "hechos que se le atribuyeron en la presunción."
     ),
     "efos_status_definitivo": (
         "Situación Definitivo: el SAT publicó un oficio global que incluye este RFC en el "
@@ -273,7 +274,7 @@ EFOS_MESSAGES = {
     ),
     "efos_status_sentencia_favorable": (
         "Situación Sentencia Favorable: según la lista, el contribuyente obtuvo una sentencia "
-        "favorable en relación con este procedimiento. No es una situación adversa."
+        "favorable en relación con este procedimiento."
     ),
     "efos_status_unknown": (
         "La situación de este registro no es ninguno de los cuatro valores conocidos "

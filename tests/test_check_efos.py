@@ -122,6 +122,7 @@ async def test_each_known_status_has_its_note(fresh_copy, expected, status):
     data = await ok(expected["efos"]["scenarios"][status])
     assert [m["status_key"] for m in data["matches"]] == [status]
     assert data["matches"][0]["status_note"] == efos_message(f"efos_status_{status}")
+    assert "advers" not in json.dumps(data, ensure_ascii=False).lower()
 
 
 async def test_repeated_rfc_returns_both_statuses(fresh_copy, expected):

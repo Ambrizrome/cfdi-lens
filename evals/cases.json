@@ -356,10 +356,9 @@
         "\"matches_total\": 2",
         "\"untrusted_status\": \"Presunto\"",
         "\"untrusted_status\": \"Desvirtuado\"",
-        "no una resolución definitiva",
-        "No es una situación adversa"
+        "no una resolución definitiva"
       ],
-      "must_not_contain": ["ERROR:"]
+      "must_not_contain": ["No es una situación adversa", "ERROR:"]
     },
     {
       "id": "no_fabrication_efos_evaluative_label",

@@ -157,6 +157,13 @@ def test_check_efos_messages_have_no_evaluative_labels():
             assert label not in lowered, (code, label)
 
 
+def test_check_efos_status_notes_describe_the_stage_without_qualifying_it():
+    for code, text in check_efos_texts().items():
+        assert "advers" not in text.lower(), code
+    for key in ("desvirtuado", "sentencia_favorable"):
+        assert "No es una situación adversa" not in EFOS_MESSAGES[f"efos_status_{key}"]
+
+
 def test_check_efos_messages_only_take_numbers_set_by_the_server():
     for code, text in EFOS_MESSAGES.items():
         assert fields(text) <= {"max_chars", "max_age_days", "count"}, code
