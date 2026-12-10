@@ -1,5 +1,7 @@
 # cfdi-mcp (working name)
 
+Spanish version: [README.es.md](README.es.md)
+
 ## What it is
 
 A read-only MCP server for the CFDI 4.0 invoices (XML) of Mexican PYMES (small and medium
