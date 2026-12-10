@@ -187,6 +187,13 @@ def test_check_efos_notes_that_point_to_the_refresh_command():
     assert "python -m cfdi_mcp.trust.efos refresh" in TOOL_MESSAGES["efos_copy_invalid"]
 
 
+def test_copy_invalid_names_every_cause():
+    text = TOOL_MESSAGES["efos_copy_invalid"]
+    for cause in ("pesa más de lo permitido", "no tiene el formato esperado"):
+        assert cause in text
+    assert "o no es un archivo regular" in text  # symlink, folder or named pipe
+
+
 def test_refresh_command_messages_are_fixed_and_factual():
     allowed = {"path", "loaded_rows", "discarded_rows", "cutoff", "max_bytes", "detail"}
     for code, text in EFOS_REFRESH_MESSAGES.items():

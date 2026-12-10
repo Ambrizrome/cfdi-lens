@@ -145,8 +145,9 @@ TOOL_MESSAGES = {
         "de ambas, o quita la variable para usar ~/.cache/cfdi-mcp."
     ),
     "efos_copy_invalid": (
-        "No se pudo leer la copia local de la lista 69-B: pesa más de lo permitido o no tiene el "
-        "formato esperado. Para reemplazarla, ejecuta python -m cfdi_mcp.trust.efos refresh."
+        "No se pudo leer la copia local de la lista 69-B: pesa más de lo permitido, no tiene el "
+        "formato esperado o no es un archivo regular. Para reemplazarla, ejecuta "
+        "python -m cfdi_mcp.trust.efos refresh."
     ),
     # check_cfdi_status errors. Never add the exception text, the response or the URL.
     "status_check_disabled": (
