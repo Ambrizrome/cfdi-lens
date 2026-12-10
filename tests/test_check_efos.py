@@ -189,6 +189,24 @@ async def test_missing_or_bad_meta_gives_an_unknown_copy_date(cache, synthetic_d
     assert [w["code"] for w in data["warnings"]] == ["efos_copy_date_unknown"]
 
 
+@pytest.mark.parametrize(
+    ("ahead", "zone"),
+    [
+        (timedelta(minutes=5), timezone.utc),
+        (timedelta(minutes=5), timezone(timedelta(hours=-6))),
+        (timedelta(days=3650), timezone.utc),
+    ],
+)
+async def test_download_date_in_the_future_is_an_unknown_copy_date(
+    cache, synthetic_dir, expected, ahead, zone
+):
+    write_copy(cache, synthetic(synthetic_dir, expected), datetime.now(zone) + ahead)
+    data = await ok(expected["efos"]["scenarios"]["presunto"])
+    assert data["downloaded_at"] is None
+    assert [w["code"] for w in data["warnings"]] == ["efos_copy_date_unknown"]
+    assert data["found"] is True
+
+
 async def test_unrecognized_cutoff_keeps_the_text_with_a_warning(cache, synthetic_dir, expected):
     record = expected["efos"]["cutoff_unrecognized"]
     raw = synthetic(synthetic_dir, expected, "cutoff_unrecognized")

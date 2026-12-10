@@ -246,7 +246,7 @@ EFOS_MESSAGES = {
         "ejecuta python -m cfdi_mcp.trust.efos refresh."
     ),
     "efos_copy_date_unknown": (
-        "No se pudo leer la fecha de descarga de la copia local de la lista 69-B, así que no se "
+        "La copia local de la lista 69-B no tiene una fecha de descarga válida, así que no se "
         "sabe qué tan reciente es (downloaded_at va vacío). Para actualizarla, ejecuta "
         "python -m cfdi_mcp.trust.efos refresh."
     ),

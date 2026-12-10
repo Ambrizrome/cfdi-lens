@@ -376,7 +376,11 @@ def _parsed_copy(path: Path, key: tuple[int, int]) -> EfosList:
 
 
 def read_downloaded_at(path: Path) -> datetime | None:
-    """downloaded_at from meta.json as a UTC datetime; None if missing, invalid or naive."""
+    """downloaded_at from meta.json as a UTC datetime.
+
+    None if meta.json is missing or invalid, or the date has no time zone or is in the future:
+    a future date would make the copy look newer than it can be.
+    """
     try:
         raw = _read_meta(path)
         moment = datetime.fromisoformat(json.loads(raw)["downloaded_at"])
@@ -384,7 +388,10 @@ def read_downloaded_at(path: Path) -> datetime | None:
         return None
     if moment.tzinfo is None:
         return None
-    return moment.astimezone(timezone.utc)
+    moment = moment.astimezone(timezone.utc)
+    if moment > datetime.now(timezone.utc):
+        return None
+    return moment
 
 
 def _read_meta(path: Path) -> bytes:
