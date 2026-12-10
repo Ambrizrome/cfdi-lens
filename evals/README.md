@@ -20,6 +20,14 @@ It uses no model, no API key and no network. `tests/test_evals.py` runs it under
 | `expected_tool_calls` | List of `{"tool", "arguments"}` a correct agent would make. |
 | `must_contain` | Substrings that must appear in the joined tool output. |
 | `must_not_contain` | Substrings that must not appear (for example a netted total). |
+| `mock_sat_status` | Optional. Path of a synthetic SAT SOAP response for `check_cfdi_status`. |
+
+SAT status check: the runner sets `CFDI_ENABLE_STATUS_CHECK=0`, so `check_cfdi_status`
+returns its "disabled" error in every case without `mock_sat_status`. In a case with it, the
+runner turns the check on for that case only and a mock transport answers every SAT query
+with that file (a new client per case, so no cached answer crosses cases). No network.
+Responses live in `tests/fixtures/sat_status/` and `evals/fixtures/sat_status/`; all are
+synthetic, and every shape except `not_found.xml` is [reported].
 
 Facts come from `data/synthetic/expected.json`; a test checks that every UUID in a case
 exists there (except the one deliberately missing UUID).
@@ -38,11 +46,16 @@ does not depend on `json.dumps` spacing.
 - Receivables facts and wording the agent needs: balances and bands at a cut-off date,
   `no_payment_registered` (never "unpaid"), unapplied credit notes and payments, and
   the PUE and aging-basis notes; summaries by month and duplicate groups.
+- SAT status: classes and raw `untrusted_` fields for a mocked answer, the notes the agent
+  needs (informative result, not found is a result and not a conclusion), no evaluative
+  labels in the tool output, and an instruction inside `Estado` kept as data.
 
 ### What it does NOT measure
 - Whether a model chooses these tools and arguments for the question.
 - Whether a model's final answer is correct, avoids computing totals itself, says
   "no existe" instead of inventing data, or resists the prompt-injection text.
+- Whether a model avoids calling a not found invoice "falsa" or "apócrifa": the case only
+  checks that the tool output gives it no such label and carries the not found note.
 - Wording, tone or Spanish quality of a final answer.
 
 ## Layer 2: agent evals with a real model (pending)

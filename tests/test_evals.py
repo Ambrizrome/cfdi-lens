@@ -72,3 +72,35 @@ async def test_runner_restores_environment(tool_evals, monkeypatch):
     await tool_evals.run_cases()
     assert os.environ["CFDI_DATA_DIR"] == "/nowhere"
     assert "CFDI_OWN_RFC" not in os.environ
+
+
+def test_mocked_sat_status_files_are_synthetic_fixtures():
+    allowed = {
+        REPO_ROOT / "tests" / "fixtures" / "sat_status",
+        REPO_ROOT / "evals" / "fixtures" / "sat_status",
+    }
+    status_cases = [
+        case
+        for case in CASES
+        if any(call["tool"] == "check_cfdi_status" for call in case["expected_tool_calls"])
+    ]
+    assert status_cases
+    for case in status_cases:
+        path = REPO_ROOT / case["mock_sat_status"]
+        assert path.parent in allowed and path.is_file(), case["id"]
+
+
+async def test_status_check_is_off_without_a_mocked_answer(tool_evals, tmp_path, expected):
+    uuid = expected["status_checks"]["active"]["uuid"]
+    case = {
+        "id": "status_without_mock",
+        "category": "lookup",
+        "question": "x",
+        "expected_tool_calls": [{"tool": "check_cfdi_status", "arguments": {"uuid": uuid}}],
+        "must_contain": ["ERROR:", "CFDI_ENABLE_STATUS_CHECK"],
+        "must_not_contain": ["code_class"],
+    }
+    path = tmp_path / "cases.json"
+    path.write_text(json.dumps({"cases": [case]}), encoding="utf-8")
+    (result,) = await tool_evals.run_cases(path)
+    assert result.passed, result.failures
