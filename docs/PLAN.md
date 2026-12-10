@@ -109,6 +109,16 @@ Result conventions (from M1):
   grouped by cfdi_type and currency, never netting credit notes or mixing currencies.
   Loader warnings (skipped files, duplicate UUID) are included in `warnings`.
 - `role` is issued/received against `CFDI_OWN_RFC`; asking for a role without it is an error.
+- Invalid arguments (M4): an argument with the wrong JSON type or an invalid value is an error
+  with a fixed Spanish message from messages.py (invalid_date, invalid_limit,
+  invalid_cfdi_type, invalid_role, invalid_rfc, invalid_uuid), never pydantic text or the
+  value received. The parameters are typed Any with the declared input schema
+  (WithJsonSchema), so the schema the model sees does not change, and the tool checks the
+  value itself; limit accepts what the SDK accepted before ("5", 5.0). cfdi_type and role
+  are never corrected (no case folding). What the SDK still adds in English: every tool error
+  starts with "Error executing tool <name>: ", and a missing required argument is rejected
+  by the SDK before the tool runs, with pydantic's English text, which can repeat the other
+  arguments.
 - A CFDI whose emisor and receptor are both `CFDI_OWN_RFC` is issued: it counts once, never as received (list_invoices, summarize_period). [reported]
 - The invoice store loads the folder once, lazily; file changes need a server restart.
 - ar_aging (M2b): `aging_basis` = days_since_issue once, at the result level (v0.2 adds
@@ -741,3 +751,5 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-12-10: listado_completo.csv and meta.json in the 69-B copy must be regular files. A symlink (never followed, even a dangling one), a folder or a named pipe makes the copy invalid (efos_copy_invalid, whose text now also says "o no es un archivo regular"). For meta.json this changes the earlier rule: a meta.json that exists but is not a regular file was a "date unknown" warning and is now this error; a missing or damaged meta.json is still "date unknown". Reason: the server must never read a file outside the copy folder through a link, and opening a named pipe would block the tool. A symlinked copy is repaired by running refresh, because os.replace replaces the link itself.
 - 2026-12-10: A downloaded_at in meta.json more than 5 minutes (EFOS_CLOCK_SKEW_SECONDS) after the current time is treated as unknown: downloaded_at is null with the efos_copy_date_unknown warning. Up to 5 minutes ahead is accepted as clock skew, so a clock set slightly back after a refresh does not hide the date. Reason: a date in the future would make the copy look newer than it can be and could hide the age warning.
 - 2026-12-10: Deferred (M3 r2 audit, new finding 4): the 69-B copy files are checked with lstat and then opened by path, so a file swapped for a symlink between the two steps would be followed once (TOCTOU). Accepted for now: whoever can write in the copy folder already controls the copy, and the usual fix, opening with O_NOFOLLOW, does not exist on Windows.
+- 2026-12-10: get_invoice related_by reads an index built once when the store loads (related UUID to the relations that name it; sources by date, then UUID; every source, including CFDI issued by a third party) instead of scanning every loaded CFDI on each call. The results are unchanged: the ground-truth tests did not change. Reason: each call sorted and scanned the whole folder, while the store is loaded once and does not change until a restart.
+- 2026-12-10: A tool argument with a wrong JSON type or an invalid value gets a fixed Spanish message from messages.py, never pydantic's English text or the value received. Parameters are typed Any with the declared input schema (WithJsonSchema) and checked in the tool; the SDK is not patched. The SDK prefix "Error executing tool <name>: " and the SDK error for a missing required argument stay in English, documented in section 5. Reason: M1 audit finding 6; the SDK validation text is English and repeats the value received, which can be anything the model sent.
