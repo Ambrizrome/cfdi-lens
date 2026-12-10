@@ -351,6 +351,13 @@ check_cfdi_status:
   made-up UUID got N - 602 (not found), not N - 601.
   [reported] Whether an existing CFDI 4.0 is found without fe, whether fe (last 8 characters
   of Sello) changes the answer, and how SAT treats & and Ñ in an RFC. See section 13 item 2.
+- This server's request (section 5) sends the same expression with no fe, and: the SOAP body
+  carries it as escaped XML text (& written as &amp;), with no CDATA section; id is the UUID
+  in upper case, as the loader stores it, even when the XML writes it in lower case; tt is
+  str(Decimal) of the parsed Total, so it is the XML value as written except for leading
+  zeros.
+  [reported] That SAT answers these three forms as it answered the live probe, which sent the
+  expression inside CDATA: no request in this form has been sent to SAT.
 - Response fields CodigoEstatus, Estado, EsCancelable, EstatusCancelacion, ValidacionEFOS.
   [verified 2026-12-09, live probe] For the synthetic not-found query: HTTP 200; the five
   fields are children of ConsultaResult in the namespace
