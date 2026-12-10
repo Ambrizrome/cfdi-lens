@@ -267,10 +267,37 @@ check_efos:
   wu1agsprosta001.blob.core.windows.net under the path
   /agsc-publicaciones/Datos_abiertos/Documents_AGAFF/.
   [verified 2026-12-09, satcfdi 26.11.1 sat.py:252,754-755] satcfdi downloads the list from this host.
-  [reported] That this host is the official SAT publication point; five files (Listado completo,
-  Definitivos, Desvirtuados, Presuntos, Sentencias favorables); encoding (Windows-1250 or
-  Windows-1252, sources disagree; check the letter Ñ); header row; columns; exact status names;
-  list cut-off date; reuse terms. See section 13 item 3.
+  [verified 2026-12-09, live probe] Listado_completo_69-B.csv is served from that path over
+  HTTPS (HTTP 200, no redirect). Format of that file:
+  - Encoding Windows-1252 (cp1252). Not UTF-8, and not Windows-1250: byte 0xD1 must read as Ñ;
+    in 1250 it reads as Ń, and RFCs that contain Ñ then fail the t_RFC pattern.
+  - Record 1 is a notice that carries the list cut-off date ("Información actualizada al <d> de
+    <month> de <yyyy>"); it differs from the HTTP Last-Modified date. Record 2 is a title,
+    record 3 the header, data from record 4. Every record has 20 fields; lines end in CRLF.
+  - Some quoted fields contain line breaks, so the file is parsed as CSV over the whole text,
+    never line by line.
+  - Header, by index: 0 No; 1 RFC; 2 Nombre del Contribuyente; 3 Situación del contribuyente;
+    4 Número y fecha de oficio global de presunción SAT; 5 Publicación página SAT presuntos;
+    6 Número y fecha de oficio global de presunción DOF; 7 Publicación DOF presuntos;
+    8 Número y fecha de oficio global de contribuyentes que desvirtuaron SAT;
+    9 Publicación página SAT desvirtuados;
+    10 Número y fecha de oficio global de contribuyentes que desvirtuaron DOF;
+    11 Publicación DOF desvirtuados; 12 Número y fecha de oficio global de definitivos SAT;
+    13 Publicación página SAT definitivos; 14 Número y fecha de oficio global de definitivos DOF;
+    15 Publicación DOF definitivos;
+    16 Número y fecha de oficio global de sentencia favorable SAT;
+    17 Publicación página SAT sentencia favorable;
+    18 Número y fecha de oficio global de sentencia favorable DOF;
+    19 Publicación DOF sentencia favorable.
+  - Column 3 has exactly four values: Presunto, Desvirtuado, Definitivo, Sentencia Favorable.
+  - Data quality (snapshot 2026-12-09, 15,126 data rows): 91 RFC values are made
+    only of the letter X; 84 RFCs appear on more than one row, 56 of them with different
+    statuses; oficio fields are free text, mostly "<number> de fecha <d> de <month> de <yyyy>";
+    publication dates are mostly dd/mm/yyyy, with some date ranges, dd-mm-yyyy values,
+    two-digit years and 5-digit numbers.
+  [reported] That this host is the official SAT publication point; the other four files
+  (Definitivos, Desvirtuados, Presuntos, Sentencias favorables); update frequency; reuse terms.
+  See section 13 item 3.
 - Uses its own downloader in the HTTP client module, not satcfdi `list_69b()`, which keeps only
   RFC and status (no oficio, no dates) and writes into site-packages.
   [verified 2026-12-09, satcfdi 26.11.1 sat.py:34,57,261,267]
@@ -284,17 +311,30 @@ check_cfdi_status:
   Endpoint https://consultaqr.facturaelectronica.sat.gob.mx/ConsultaCFDIService.svc, SOAPAction
   http://tempuri.org/IConsultaCFDIService/Consulta.
   [verified 2026-12-09, SAT ConsultaCFDIService document v1.3 (Nov 2020) and satcfdi 26.11.1 sat.py:582,584]
-  [reported] That the service answers today; rate limits beyond the SAT request not to raise
-  queries per hour; terms of use (none published found).
+  [verified 2026-12-09, live probe] The WSDL has one SOAP 1.1 binding (BasicHttpBinding,
+  document/literal) with the single operation Consulta, this SOAPAction and this address, and
+  the service answered a synthetic query.
+  [reported] The ConsultaResult schema, which the WSDL imports from ?xsd=xsd2 (not fetched);
+  rate limits beyond the SAT request not to raise queries per hour; terms of use (none
+  published found).
 - expresionImpresa: satcfdi sends ?re=...&rr=...&tt=...&id=... with no fe, tt is the XML Total
   as is (no zero padding) and the RFC is not URL-encoded.
   [verified 2026-12-09, satcfdi 26.11.1 sat.py:562-568]
-  [reported] Whether SAT accepts this form for CFDI 4.0, whether fe (last 8 characters of Sello)
-  applies to the SOAP call, and how SAT treats & and Ñ in an RFC. See section 13 item 2.
+  [verified 2026-12-09, live probe] SAT accepts this form as a valid expression: a synthetic
+  query with no fe, the generic RFC XAXX010101000 as issuer and receiver, tt=0.00 and a
+  made-up UUID got N - 602 (not found), not N - 601.
+  [reported] Whether an existing CFDI 4.0 is found without fe, whether fe (last 8 characters
+  of Sello) changes the answer, and how SAT treats & and Ñ in an RFC. See section 13 item 2.
 - Response fields CodigoEstatus, Estado, EsCancelable, EstatusCancelacion, ValidacionEFOS.
-  [reported] Their values: CodigoEstatus "N - 601" (invalid expression), "N - 602" (not found),
-  "S - ..." (found); ValidacionEFOS 100 (on the 69-B list) and 200 (not on it); the Estado,
-  EsCancelable and EstatusCancelacion texts.
+  [verified 2026-12-09, live probe] For the synthetic not-found query: HTTP 200; the five
+  fields are children of ConsultaResult in the namespace
+  http://schemas.datacontract.org/2004/07/Sat.Cfdi.Negocio.ConsultaCfdi.Servicio;
+  CodigoEstatus is "N - 602: Comprobante no encontrado." (code, colon, text); Estado is
+  "No Encontrado"; EsCancelable, EstatusCancelacion and ValidacionEFOS are empty elements
+  without xsi:nil.
+  [reported] The N - 601 text; the "S - ..." code for a found CFDI; Estado "Vigente" and
+  "Cancelado"; the EsCancelable and EstatusCancelacion texts; ValidacionEFOS 100 (on the 69-B
+  list) and 200 (not on it).
 - Uses its own client in the HTTP client module, not satcfdi `status()`, which has no timeout,
   does not handle N 601 or N 602 and returns raw text.
   [verified 2026-12-09, satcfdi 26.11.1 sat.py:511-519, 588-592]
@@ -305,8 +345,8 @@ check_cfdi_status:
 Allowed hosts:
 | Host | Path prefix | Use | Status |
 |------|-------------|-----|--------|
-| consultaqr.facturaelectronica.sat.gob.mx | /ConsultaCFDIService.svc | check_cfdi_status (SOAP status service) | [verified 2026-12-09, SAT ConsultaCFDIService document v1.3 and satcfdi sat.py:582]; live service [reported] |
-| wu1agsprosta001.blob.core.windows.net | /agsc-publicaciones/Datos_abiertos/Documents_AGAFF/ | check_efos (69-B CSV download) | used by satcfdi [verified 2026-12-09, satcfdi sat.py:252]; official source [reported] |
+| consultaqr.facturaelectronica.sat.gob.mx | /ConsultaCFDIService.svc | check_cfdi_status (SOAP status service) | [verified 2026-12-09, SAT ConsultaCFDIService document v1.3 and satcfdi sat.py:582]; live service answered [verified 2026-12-09, live probe] |
+| wu1agsprosta001.blob.core.windows.net | /agsc-publicaciones/Datos_abiertos/Documents_AGAFF/ | check_efos (69-B CSV download) | used by satcfdi [verified 2026-12-09, satcfdi sat.py:252]; served the CSV over HTTPS [verified 2026-12-09, live probe]; official source [reported] |
 
 - Both features use only these fixed hosts (no user-supplied URLs).
 - HTTPS only. Host matching is exact and case-insensitive, never by suffix:
@@ -336,6 +376,9 @@ Allowed hosts:
 - Limits on file size and file count. Limit the size of the downloaded 69-B CSV.
 - Downloaded 69-B CSV files and SOAP responses are untrusted input: size cap, defensive
   parsing (defusedxml for XML), no execution of content.
+  [verified 2026-12-09, live probe] The SOAP response came gzip-compressed (Content-Length 397,
+  496 bytes decoded) and parsed with defusedxml (forbid_dtd=True); size caps count decoded bytes.
+  [verified 2026-12-09, live probe] The 69-B CSV was 4,903,313 bytes, sent uncompressed.
 - Text inside XML (Addenda, descriptions) is data, never instructions. Tools expose it only in
   `untrusted_` fields with a note (section 5); file names never enter message text.
 - Bound every tool response: cap lists, warnings and text lengths, and say how many items
@@ -459,15 +502,21 @@ Research done by a secondary source and NOT yet confirmed by us:
    needs checking against the actual repositories. Note the TypeScript one already overlaps.
 2. SAT status service. [verified 2026-12-09, SAT ConsultaCFDIService document v1.3 and
    satcfdi sat.py:582,584] endpoint and SOAPAction. [verified 2026-12-09, satcfdi sat.py:562-568]
-   what satcfdi sends.
-   Still [reported]: that the service answers today, the WSDL, whether SAT accepts the
-   expresionImpresa without fe for CFDI 4.0, the treatment of & and Ñ, the response values
-   (Estado, EsCancelable, EstatusCancelacion, CodigoEstatus texts, ValidacionEFOS 100/200),
+   what satcfdi sends. [verified 2026-12-09, live probe] the service answers, the WSDL binding
+   is SOAP 1.1, the expresionImpresa without fe is accepted, and the shape of a not-found answer
+   (CodigoEstatus "N - 602: ...", Estado "No Encontrado", empty fields without xsi:nil).
+   Details in section 7.
+   Still [reported]: the ConsultaResult schema (?xsd=xsd2), whether an existing CFDI 4.0 is
+   found without fe, the treatment of & and Ñ, the N - 601 text, the values for a found CFDI
+   (Estado, EsCancelable, EstatusCancelacion, the "S - ..." code, ValidacionEFOS 100/200),
    rate limits and terms of use.
 3. 69-B CSV. [verified 2026-12-09, satcfdi sat.py:252] satcfdi downloads from
-   wu1agsprosta001.blob.core.windows.net over HTTPS. Still [reported]: that this host is the official SAT source,
-   the five file names, encoding (1250 vs 1252), header row, columns, status names, list
-   cut-off date, update frequency and reuse terms.
+   wu1agsprosta001.blob.core.windows.net over HTTPS. [verified 2026-12-09, live probe] for the
+   Listado completo file: encoding Windows-1252 (closes the 1250 vs 1252 question), cut-off
+   date in record 1, header in record 3, 20 columns, four status values, quoted fields with
+   line breaks. Details in section 7.
+   Still [reported]: that this host is the official SAT source, the other four file names,
+   update frequency and reuse terms.
 4. satcfdi. [verified 2026-12-09, pip show satcfdi and dist-info METADATA] version 26.11.1,
    MIT, declares Requires-Python >=3.10.
    - [verified 2026-12-02, satcfdi 26.11.1 in the project venv] `CFDI.from_string` parses a
@@ -480,10 +529,16 @@ Research done by a secondary source and NOT yet confirmed by us:
      and `list_69b()`; neither is enough for M3 (section 7).
    - Still [reported]: release date, maintenance, real support for Python 3.10 to 3.13
      (only 3.14.4 was run).
-   Remaining checks that need the network (each one only with the owner's explicit OK):
-   one status query with a made-up UUID (expects N - 602; confirms the endpoint answers and the
-   response fields), the WSDL, and one 69-B CSV download (encoding, header, columns, status
-   names, cut-off date). M3 tools are not built on items 2 and 3 until these are done.
+   The network checks required before building M3 tools on items 2 and 3 were closed on
+   2026-12-09 with the owner's explicit OK [verified 2026-12-09, live probe]: the WSDL, one
+   status query with a made-up UUID (answer N - 602) and one 69-B CSV download; results in
+   section 7. The M3 gate is closed.
+   Still [reported] and not blocking M3: the ConsultaResult schema (?xsd=xsd2), the N - 601
+   text, the SAT page that names the 69-B host as its official source, the other four 69-B
+   CSV files, the "S - " code prefix for a found CFDI, and the Estado values Vigente and
+   Cancelado. Reason: the tools return unknown values as raw text without interpreting them
+   (section 16, 2026-12-09). Checking any of them needs the network, each time only with the
+   owner's explicit OK.
 5. Receivables edge cases (credit notes, advances, substitution, multi-currency, PUE
    handling, aging by issue date vs due date): validate with 2 or 3 practicing accountants.
 6. Legal: LFPDPPP 2025 obligations (reported: law of March 2025, authority moved from INAI to
@@ -551,3 +606,9 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-12-03: An invalid value in a fixed-format filter (date, limit, cfdi_type, role) is rejected with an error; it is never clipped or corrected silently. Reason: a clipped filter would return a different answer from the one asked for, without saying so.
 - 2026-12-09: check_cfdi_status and check_efos use their own HTTP clients inside the single client module (section 7) instead of satcfdi `status()` and `list_69b()`; the SOAP response is parsed with defusedxml. Reason: satcfdi's helpers have no timeout, do not handle N 601 or N 602, return raw text, keep only RFC and status from the 69-B list and write into site-packages.
 - 2026-12-09: The 69-B host in ALLOWED_HOSTS is wu1agsprosta001.blob.core.windows.net (replacing omawww.sat.gob.mx), matched exactly and pinned to the path prefix /agsc-publicaciones/Datos_abiertos/Documents_AGAFF/, HTTPS only. Reason: the CSV files are served from that host, and blob.core.windows.net is a shared Azure domain, so suffix matching would allow any tenant.
+- 2026-12-09: check_efos returns every 69-B row that matches the RFC, never just one. Reason: in the 2026-12-09 copy, 84 RFCs appear on more than one row and 56 of them with different statuses (section 7); returning one row would hide a status.
+- 2026-12-09: 69-B rows whose RFC value is made only of the letter X are discarded when the list is loaded, so no lookup can match them. Reason: they are not RFCs (they fail the t_RFC pattern; 91 rows in the 2026-12-09 copy).
+- 2026-12-09: 69-B oficio and publication date fields are always returned as their original text. A publication date is also parsed only when it is a single dd/mm/yyyy date; any other value leaves the parsed date empty and never rejects the row or the file. Reason: oficio fields are free text and dates mix formats (ranges, dd-mm-yyyy, two-digit years, 5-digit numbers); a guessed date would hide an assumption.
+- 2026-12-09: The 69-B CSV is decoded as Windows-1252 (cp1252). Reason: byte 0xD1 must read as Ñ; Windows-1250 reads it as Ń, and RFCs with Ñ would no longer match (section 7).
+- 2026-12-09: check_cfdi_status classifies CodigoEstatus by its code prefix ("N - 602" [verified 2026-12-09, live probe]; "S - " and "N - 601" [reported]) and keeps the full text; the text after the code is not interpreted. Reason: SAT answered "N - 602: Comprobante no encontrado.", a code followed by free text that SAT may reword.
+- 2026-12-09: An Estado value outside the known set (No Encontrado [verified 2026-12-09, live probe]; Vigente and Cancelado [reported]) is returned as raw text, never mapped to a known value. Reason: the probe returned "No Encontrado", a value missing from the reported list, so other values may exist.
