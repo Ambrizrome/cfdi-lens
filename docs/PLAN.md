@@ -558,8 +558,8 @@ one P complement settling several invoices; credit note (E, relation 01); advanc
 non-MXN invoice; credit note relating two invoices (ambiguous); payment dated after a
 cut-off date; overpaid PPD; payment to a UUID with no file; possible duplicate (the same
 supplier invoice captured twice: same issuer, receiver, issue day and total, different UUID);
-invoice from a supplier present in a fake 69-B CSV (statuses Presunto, Definitivo,
-Desvirtuado); cancelled invoice via a mocked status response.
+invoice from a supplier present in a fake 69-B CSV (statuses Presunto, Desvirtuado,
+Definitivo, Sentencia Favorable); cancelled invoice via a mocked status response.
 Scenarios added for the M2a correction: PPD with a partial payment and an applied credit
 note, in two variants (REP ImpSaldoInsoluto reflects the credit note; REP ImpSaldoInsoluto
 does not reflect it), both with the same computed balance and no balance_mismatch; PPD with a
