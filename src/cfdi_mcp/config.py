@@ -9,6 +9,9 @@ CFDI_ENABLE_STATUS_CHECK  "1" or "true" lets check_cfdi_status query SAT (off by
 CFDI_CACHE_DIR       folder for downloaded public data (the 69-B list copy in 69b/);
                      default ~/.cache/cfdi-mcp; it may not resolve inside the project or
                      inside CFDI_DATA_DIR
+
+A leading ~ in CFDI_DATA_DIR and CFDI_CACHE_DIR is expanded to the home folder before the
+path is used or checked. An unknown ~user is left as written.
 """
 
 from __future__ import annotations
@@ -52,18 +55,25 @@ def status_check_enabled(env: Mapping[str, str] | None = None) -> bool:
     return env.get("CFDI_ENABLE_STATUS_CHECK", "").strip().lower() in ("1", "true")
 
 
+def _env_path(env: Mapping[str, str], name: str) -> Path | None:
+    """The folder in env[name] with a leading ~ expanded, or None when it is not set.
+
+    os.path.expanduser leaves an unknown ~user as written; Path.expanduser would raise.
+    """
+    raw = env.get(name, "").strip()
+    return Path(os.path.expanduser(raw)) if raw else None
+
+
 def cache_dir(env: Mapping[str, str] | None = None) -> Path:
     """CFDI_CACHE_DIR, or ~/.cache/cfdi-mcp. Read on every call, like the status opt-in."""
     env = os.environ if env is None else env
-    raw = env.get("CFDI_CACHE_DIR", "").strip()
-    return Path(raw).expanduser() if raw else Path.home() / ".cache" / "cfdi-mcp"
+    return _env_path(env, "CFDI_CACHE_DIR") or Path.home() / ".cache" / "cfdi-mcp"
 
 
 def data_dir_from_env(env: Mapping[str, str] | None = None) -> Path | None:
     """CFDI_DATA_DIR as the loader reads it, or None when it is not set."""
     env = os.environ if env is None else env
-    raw = env.get("CFDI_DATA_DIR", "").strip()
-    return Path(raw) if raw else None
+    return _env_path(env, "CFDI_DATA_DIR")
 
 
 def project_root() -> Path | None:
@@ -81,12 +91,12 @@ def project_root() -> Path | None:
 def settings_from_env(env: Mapping[str, str] | None = None) -> Settings:
     """Build Settings from environment variables (os.environ by default)."""
     env = os.environ if env is None else env
-    data_dir = env.get("CFDI_DATA_DIR", "").strip()
-    if not data_dir:
+    data_dir = data_dir_from_env(env)
+    if data_dir is None:
         raise ValueError("CFDI_DATA_DIR is not set")
     own_rfc = env.get("CFDI_OWN_RFC", "").strip().upper() or None
     return Settings(
-        data_dir=Path(data_dir),
+        data_dir=data_dir,
         own_rfc=own_rfc,
         max_file_bytes=_positive_int(env, "CFDI_MAX_FILE_BYTES", DEFAULT_MAX_FILE_BYTES),
         max_files=_positive_int(env, "CFDI_MAX_FILES", DEFAULT_MAX_FILES),

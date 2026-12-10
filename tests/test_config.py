@@ -1,5 +1,6 @@
 """Settings from environment variables."""
 
+import os
 from pathlib import Path
 
 import pytest
@@ -66,6 +67,29 @@ def test_cache_dir_defaults_to_the_user_cache_outside_the_repository():
 def test_cache_dir_from_the_environment():
     assert cache_dir({"CFDI_CACHE_DIR": " /tmp/cfdi-cache "}) == Path("/tmp/cfdi-cache")
     assert cache_dir({"CFDI_CACHE_DIR": "~/x"}) == Path.home() / "x"
+
+
+@pytest.fixture
+def home(tmp_path, monkeypatch):
+    """A temporary home folder for ~ (HOME on POSIX, USERPROFILE on Windows)."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    return tmp_path
+
+
+def test_tilde_is_expanded_in_cfdi_data_dir_and_cfdi_cache_dir(home):
+    env = {"CFDI_DATA_DIR": " ~/facturas ", "CFDI_CACHE_DIR": "~/cache"}
+    assert data_dir_from_env(env) == home / "facturas"
+    assert settings_from_env(env).data_dir == home / "facturas"
+    assert cache_dir(env) == home / "cache"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows guesses a folder for any ~user")
+def test_an_unknown_tilde_user_is_left_as_written():
+    env = {"CFDI_DATA_DIR": "~no-such-user-7731/x", "CFDI_CACHE_DIR": "~no-such-user-7731/y"}
+    assert data_dir_from_env(env) == Path("~no-such-user-7731/x")
+    assert settings_from_env(env).data_dir == Path("~no-such-user-7731/x")
+    assert cache_dir(env) == Path("~no-such-user-7731/y")
 
 
 def test_data_dir_from_env_reads_cfdi_data_dir_as_the_loader_does():

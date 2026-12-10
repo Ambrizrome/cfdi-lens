@@ -14,6 +14,15 @@ def fresh_store():
     reset_store()
 
 
+def test_cfdi_data_dir_with_tilde_is_expanded(monkeypatch, synthetic_dir, expected):
+    monkeypatch.setenv("HOME", str(synthetic_dir.parent))
+    monkeypatch.setenv("USERPROFILE", str(synthetic_dir.parent))
+    monkeypatch.setenv("CFDI_DATA_DIR", "~/" + synthetic_dir.name)
+    loaded = get_store()
+    assert loaded.settings.data_dir == synthetic_dir
+    assert len(loaded.result.invoices) == expected["invoice_count"]
+
+
 def test_loads_once_and_reuses(monkeypatch, synthetic_dir, expected):
     calls = []
     real_load = store.load_invoices
