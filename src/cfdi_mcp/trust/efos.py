@@ -1,4 +1,4 @@
-"""The 69-B list (artículo 69-B del CFF): parse and index (PLAN.md section 7).
+"""The 69-B list (artículo 69-B del CFF): parse, index and read the local copy (PLAN.md section 7).
 
 Input is the SAT open-data file Listado_completo_69-B.csv. Format facts [verified 2026-12-09,
 live probe], recorded in PLAN.md section 7: Windows-1252 (cp1252); record 1 is a notice with
@@ -12,19 +12,33 @@ notice is exactly "Información actualizada al <d> de <mes> de <aaaa>", and a pu
 when it is a single dd/mm/yyyy. Anything else leaves the parsed date empty and never rejects
 the row or the file. Oficios are never parsed. A header that is not exactly the 20 columns
 rejects the whole file: without it the columns cannot be aligned.
+
+The local copy lives in <CFDI_CACHE_DIR>/69b/ (listado_completo.csv and meta.json), outside
+the repository, because it holds real taxpayer data. Reading it never downloads anything. The
+parsed list is kept in memory and parsed again only when the file's mtime or size changes.
 """
 
 from __future__ import annotations
 
 import csv
 import io
+import json
 import re
+import threading
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timezone
+from pathlib import Path
 from typing import Literal
 
+from cfdi_mcp.limits import EFOS_CSV_MAX_DECODED_BYTES
+
 ENCODING = "cp1252"
+SOURCE_FILE = "Listado_completo_69-B.csv"  # the only 69-B file this server uses
+COPY_DIR = "69b"  # under CFDI_CACHE_DIR
+COPY_FILE = "listado_completo.csv"
+META_FILE = "meta.json"
+_META_MAX_BYTES = 64 * 1024
 HEADER_RECORD = 3  # 1-based: record 1 notice, record 2 title, record 3 header
 
 # Column index -> (exact header name, key): the only column map of this module. Columns 4 to
@@ -266,3 +280,88 @@ def parse_list(raw: bytes) -> EfosList:
         skipped_records=skipped,
         rows_by_rfc={rfc: tuple(rows) for rfc, rows in by_rfc.items()},
     )
+
+
+# --- Local copy -----------------------------------------------------------------------------
+
+
+class EfosCopyMissing(Exception):
+    """There is no local copy of the list yet."""
+
+
+class EfosCopyInvalid(Exception):
+    """The local copy cannot be read, is over the size cap or is not a 69-B list."""
+
+
+@dataclass(frozen=True)
+class LocalCopy:
+    efos_list: EfosList
+    downloaded_at: datetime | None  # UTC, from meta.json; None if missing or unreadable
+
+
+_lock = threading.Lock()
+_loaded: tuple[Path, tuple[int, int], EfosList] | None = None  # path, (mtime_ns, size), list
+
+
+def reset_local_copy() -> None:
+    """Forget the parsed list (tests)."""
+    global _loaded
+    with _lock:
+        _loaded = None
+
+
+def _read_capped(path: Path, max_bytes: int) -> bytes:
+    with path.open("rb") as handle:
+        raw = handle.read(max_bytes + 1)
+    if len(raw) > max_bytes:
+        raise EfosCopyInvalid("the local copy is over the size cap")
+    return raw
+
+
+def _parsed_copy(path: Path, key: tuple[int, int]) -> EfosList:
+    global _loaded
+    with _lock:
+        if _loaded is not None and _loaded[0] == path and _loaded[1] == key:
+            return _loaded[2]
+        try:
+            efos_list = parse_list(_read_capped(path, EFOS_CSV_MAX_DECODED_BYTES))
+        except OSError:
+            raise EfosCopyInvalid("the local copy cannot be read") from None
+        except EfosListInvalid:
+            raise EfosCopyInvalid("the local copy is not a 69-B list") from None
+        _loaded = (path, key, efos_list)
+        return efos_list
+
+
+def read_downloaded_at(path: Path) -> datetime | None:
+    """downloaded_at from meta.json as a UTC datetime; None if missing, invalid or naive."""
+    try:
+        raw = _read_meta(path)
+        moment = datetime.fromisoformat(json.loads(raw)["downloaded_at"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if moment.tzinfo is None:
+        return None
+    return moment.astimezone(timezone.utc)
+
+
+def _read_meta(path: Path) -> bytes:
+    with path.open("rb") as handle:
+        raw = handle.read(_META_MAX_BYTES + 1)
+    if len(raw) > _META_MAX_BYTES:
+        raise ValueError("meta.json is over the size cap")
+    return raw
+
+
+def load_local_copy(cache_dir: Path) -> LocalCopy:
+    """The parsed local copy. Raises EfosCopyMissing or EfosCopyInvalid; never downloads."""
+    directory = cache_dir / COPY_DIR
+    path = directory / COPY_FILE
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        raise EfosCopyMissing("there is no local copy of the 69-B list") from None
+    except OSError:
+        raise EfosCopyInvalid("the local copy cannot be read") from None
+    efos_list = _parsed_copy(path, (stat.st_mtime_ns, stat.st_size))
+    return LocalCopy(efos_list, read_downloaded_at(directory / META_FILE))

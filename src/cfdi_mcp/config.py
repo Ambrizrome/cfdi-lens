@@ -6,6 +6,8 @@ CFDI_MAX_FILE_BYTES  per-file size cap (default 5 MB)
 CFDI_MAX_FILES       cap on the number of XML files read (default 10,000)
 CFDI_ENABLE_STATUS_CHECK  "1" or "true" lets check_cfdi_status query SAT (off by default:
                      the query sends the issuer RFC, receiver RFC, total and UUID to SAT)
+CFDI_CACHE_DIR       folder for downloaded public data (the 69-B list copy in 69b/);
+                     default ~/.cache/cfdi-mcp, outside the repository
 """
 
 from __future__ import annotations
@@ -47,6 +49,13 @@ def status_check_enabled(env: Mapping[str, str] | None = None) -> bool:
     """
     env = os.environ if env is None else env
     return env.get("CFDI_ENABLE_STATUS_CHECK", "").strip().lower() in ("1", "true")
+
+
+def cache_dir(env: Mapping[str, str] | None = None) -> Path:
+    """CFDI_CACHE_DIR, or ~/.cache/cfdi-mcp. Read on every call, like the status opt-in."""
+    env = os.environ if env is None else env
+    raw = env.get("CFDI_CACHE_DIR", "").strip()
+    return Path(raw).expanduser() if raw else Path.home() / ".cache" / "cfdi-mcp"
 
 
 def settings_from_env(env: Mapping[str, str] | None = None) -> Settings:

@@ -4,7 +4,13 @@ from string import Formatter
 
 import pytest
 
-from cfdi_mcp.messages import LOAD_MESSAGES, RECEIVABLES_MESSAGES, STATUS_MESSAGES, TOOL_MESSAGES
+from cfdi_mcp.messages import (
+    EFOS_MESSAGES,
+    LOAD_MESSAGES,
+    RECEIVABLES_MESSAGES,
+    STATUS_MESSAGES,
+    TOOL_MESSAGES,
+)
 
 # date_from/date_to are echoed only after passing the YYYY-MM-DD check; uuid only after the
 # UUID pattern check; the rest are numbers or parameter names set by the server.
@@ -131,3 +137,43 @@ def test_cancellation_notice_points_to_the_opt_in_status_check():
     assert text.startswith("No se verificó ante el SAT si alguna de estas facturas")
     assert "una factura a la vez con check_cfdi_status" in text
     assert "CFDI_ENABLE_STATUS_CHECK" in text
+
+
+EVALUATIVE_LABELS = ("fantasma", "facturera", "fraude", "riesgo", "limpio", "confiable")
+
+
+def check_efos_texts() -> dict[str, str]:
+    texts = dict(EFOS_MESSAGES)
+    texts.update({k: v for k, v in TOOL_MESSAGES.items() if k.startswith("efos_")})
+    texts["invalid_rfc"] = TOOL_MESSAGES["invalid_rfc"]
+    return texts
+
+
+def test_check_efos_messages_have_no_evaluative_labels():
+    for code, text in check_efos_texts().items():
+        lowered = text.lower()
+        for label in EVALUATIVE_LABELS:
+            assert label not in lowered, (code, label)
+
+
+def test_check_efos_messages_only_take_numbers_set_by_the_server():
+    for code, text in EFOS_MESSAGES.items():
+        assert fields(text) <= {"max_chars", "max_age_days", "count"}, code
+
+
+def test_check_efos_has_one_note_per_status_and_one_for_unknown():
+    for key in ("presunto", "desvirtuado", "definitivo", "sentencia_favorable", "unknown"):
+        assert f"efos_status_{key}" in EFOS_MESSAGES
+
+
+def test_check_efos_notice_is_informative_and_asks_for_review():
+    text = EFOS_MESSAGES["efos_notice"]
+    assert "artículo 69-B del CFF" in text
+    assert "No es una opinión sobre el contribuyente" in text
+    assert "Revísalo con tu contador" in text
+
+
+def test_check_efos_notes_that_point_to_the_refresh_command():
+    for code in ("efos_unavailable", "efos_copy_old", "efos_copy_date_unknown"):
+        assert "python -m cfdi_mcp.trust.efos refresh" in EFOS_MESSAGES[code], code
+    assert "python -m cfdi_mcp.trust.efos refresh" in TOOL_MESSAGES["efos_copy_invalid"]

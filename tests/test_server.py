@@ -18,6 +18,7 @@ EXPECTED_TOOLS = {
     "summarize_period",
     "find_duplicates",
     "check_cfdi_status",
+    "check_efos",
 }
 # Tools that reach an external service; every other tool reads only the local folder.
 OPEN_WORLD_TOOLS = {"check_cfdi_status"}

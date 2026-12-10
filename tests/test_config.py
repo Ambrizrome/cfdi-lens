@@ -7,6 +7,7 @@ import pytest
 from cfdi_mcp.config import (
     DEFAULT_MAX_FILE_BYTES,
     DEFAULT_MAX_FILES,
+    cache_dir,
     settings_from_env,
     status_check_enabled,
 )
@@ -54,3 +55,13 @@ def test_status_check_enabled_values(value, enabled):
 def test_status_check_is_off_unless_explicitly_enabled(value):
     assert status_check_enabled({"CFDI_ENABLE_STATUS_CHECK": value}) is False
     assert status_check_enabled({}) is False
+
+
+def test_cache_dir_defaults_to_the_user_cache_outside_the_repository():
+    assert cache_dir({}) == Path.home() / ".cache" / "cfdi-mcp"
+    assert cache_dir({"CFDI_CACHE_DIR": "   "}) == Path.home() / ".cache" / "cfdi-mcp"
+
+
+def test_cache_dir_from_the_environment():
+    assert cache_dir({"CFDI_CACHE_DIR": " /tmp/cfdi-cache "}) == Path("/tmp/cfdi-cache")
+    assert cache_dir({"CFDI_CACHE_DIR": "~/x"}) == Path.home() / "x"

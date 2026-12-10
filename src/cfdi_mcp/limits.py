@@ -23,3 +23,8 @@ STATUS_RESPONSE_MAX_BYTES = 64 * 1024  # decoded (after gzip) SOAP response size
 STATUS_TIMEOUT_SECONDS = 10  # per request, no retries
 STATUS_MIN_INTERVAL_SECONDS = 1  # minimum time between two real queries to SAT
 STATUS_CACHE_TTL_SECONDS = 900  # in-memory cache per UUID, found and not_found answers only
+
+# check_efos: local copy of the 69-B list (PLAN.md sections 7 and 8).
+EFOS_CSV_MAX_DECODED_BYTES = 25_000_000  # list size cap in decoded bytes (2026-12-09: 4,903,313)
+EFOS_MAX_MATCHES = 20  # check_efos rows per RFC; matches_total counts every row
+EFOS_COPY_MAX_AGE_DAYS = 30  # an older local copy gets the efos_copy_old warning
