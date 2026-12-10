@@ -569,7 +569,7 @@ Current: M3
 - M0 (done 2026-12-01): setup and hello world. SDK verified, server registered in Claude Code, `mcp dev` tried.
 - M1 (done 2026-12-02): loader with satcfdi, `list_invoices`, `get_invoice`, synthetic generator, eval scaffold. Audits: docs/audits/M1a-2026-12-02.md, M1-2026-12-02.md, M1-2026-12-02-r2.md (PASS).
 - M2 (done 2026-12-03): `summarize_period`, `find_duplicates`, `ar_aging` with credit notes and 1:N payments. Audits: docs/audits/M2a-2026-12-02.md, M2a-2026-12-02-r2.md, M2b-2026-12-02.md, M2b-r2-2026-12-03.md (PASS).
-- M3: trust layer (`check_efos`, `check_cfdi_status`) after items 2 to 4 of section 13 are verified.
+- M3: trust layer (`check_efos`, `check_cfdi_status`). Gate closed 2026-12-09: the checks of section 13 items 2 to 4 that M3 needs are verified; the remaining [reported] items do not block M3 (section 13 item 4).
 - M4: hardening, README (en + es), release v0.1.0, pilot with 3 to 5 accountants.
 
 ## 15. Decisions pending
