@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from cfdi_mcp.limits import MAX_CONCEPTS_PER_INVOICE, MAX_RELATED_DOCUMENTS
 from cfdi_mcp.loader import UUID_PATTERN
 from cfdi_mcp.messages import tool_message
-from cfdi_mcp.queries import Link, invoice_role, links_from, links_to
+from cfdi_mcp.queries import Link, invoice_role, links_from
 from cfdi_mcp.tools.common import (
     PartyOut,
     WarningOut,
@@ -176,7 +176,7 @@ def get_invoice(
         "related_documents_omitted",
     )
     related_by, related_by_total, related_by_note = cap_list(
-        [_related_by(link) for link in links_to(store.result.invoices, invoice.uuid)],
+        [_related_by(link) for link in store.related_by.get(invoice.uuid, ())],
         MAX_RELATED_DOCUMENTS,
         "related_documents_omitted",
     )

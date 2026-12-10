@@ -181,7 +181,15 @@ def links_from(invoice: Invoice) -> list[Link]:
     return links
 
 
-def links_to(invoices: Iterable[Invoice], uuid: str) -> list[Link]:
-    """Every relation in the loaded CFDI that names uuid, by the source's date, then UUID."""
-    ordered = sorted(invoices, key=lambda inv: (inv.date, inv.uuid))
-    return [link for inv in ordered for link in links_from(inv) if link.target_uuid == uuid]
+def related_by_index(invoices: Iterable[Invoice]) -> Mapping[str, tuple[Link, ...]]:
+    """For every UUID that a loaded CFDI names, the relations that name it.
+
+    Built once when the store loads, for get_invoice related_by. Sources are ordered by date,
+    then UUID; the relations of one source keep the order of links_from. Every source counts,
+    including CFDI issued by a third party: the index describes the XML, it applies nothing.
+    """
+    index: dict[str, list[Link]] = {}
+    for invoice in sorted(invoices, key=lambda inv: (inv.date, inv.uuid)):
+        for link in links_from(invoice):
+            index.setdefault(link.target_uuid, []).append(link)
+    return MappingProxyType({uuid: tuple(links) for uuid, links in index.items()})

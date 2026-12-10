@@ -14,6 +14,7 @@ from types import MappingProxyType
 from cfdi_mcp.config import Settings, settings_from_env
 from cfdi_mcp.loader import load_invoices
 from cfdi_mcp.models import Invoice, LoadResult
+from cfdi_mcp.queries import Link, related_by_index
 
 
 class StoreUnavailable(Exception):
@@ -29,6 +30,7 @@ class InvoiceStore:
     settings: Settings
     result: LoadResult
     by_uuid: Mapping[str, Invoice]
+    related_by: Mapping[str, tuple[Link, ...]]  # related UUID -> relations that name it
 
     @classmethod
     def from_settings(cls, settings: Settings) -> InvoiceStore:
@@ -41,7 +43,12 @@ class InvoiceStore:
         except OSError:  # missing folder, not a directory, no permission
             raise StoreUnavailable("data_dir_not_found") from None
         by_uuid = MappingProxyType({inv.uuid: inv for inv in result.invoices})
-        return cls(settings=settings, result=result, by_uuid=by_uuid)
+        return cls(
+            settings=settings,
+            result=result,
+            by_uuid=by_uuid,
+            related_by=related_by_index(result.invoices),
+        )
 
 
 _lock = threading.Lock()
