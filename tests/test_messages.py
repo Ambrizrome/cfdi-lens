@@ -124,3 +124,10 @@ def test_status_not_found_note_says_it_is_a_result_not_an_error():
     assert "Es un resultado de la consulta, no un error" in text
     assert "no es una conclusión sobre el comprobante" in text
     assert "emisión reciente" in text
+
+
+def test_cancellation_notice_points_to_the_opt_in_status_check():
+    text = RECEIVABLES_MESSAGES["cancellation_not_verified"]
+    assert text.startswith("No se verificó ante el SAT si alguna de estas facturas")
+    assert "una factura a la vez con check_cfdi_status" in text
+    assert "CFDI_ENABLE_STATUS_CHECK" in text

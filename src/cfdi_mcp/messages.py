@@ -237,7 +237,9 @@ RECEIVABLES_MESSAGES = {
     ),
     "cancellation_not_verified": (
         "No se verificó ante el SAT si alguna de estas facturas, pagos o notas de crédito está "
-        "cancelada; un comprobante cancelado puede estar afectando estos saldos."
+        "cancelada; un comprobante cancelado puede estar afectando estos saldos. Si la consulta "
+        "al SAT está activada (CFDI_ENABLE_STATUS_CHECK), puedes consultar el estatus de una "
+        "factura a la vez con check_cfdi_status."
     ),
     "criteria_note": (
         "Criterios de cálculo, pendientes de validar por un contador: se toman las facturas de "
