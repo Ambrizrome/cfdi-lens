@@ -17,6 +17,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel, TypeAdapter, ValidationError, WithJsonSchema
 
 from cfdi_mcp.limits import MAX_UNTRUSTED_TEXT_CHARS, MAX_WARNINGS_PER_RESPONSE
+from cfdi_mcp.loader import RFC_PATTERN
 from cfdi_mcp.messages import tool_message
 from cfdi_mcp.models import Invoice, LoadIssue, LoadResult, Party
 from cfdi_mcp.queries import invoice_role
@@ -94,11 +95,24 @@ _INTEGER = TypeAdapter(int)
 
 
 def integer_argument(value: object, code: str, **values: object) -> int:
-    """value as an integer, accepting what the SDK accepted before ("5", 5.0); else the error."""
+    """value as an integer, accepting what the SDK accepted before ("5", 5.0); else the error.
+
+    A boolean is an error: pydantic would read true as 1, a filter corrected without saying so.
+    """
+    if isinstance(value, bool):
+        raise tool_error(code, **values)
     try:
         return _INTEGER.validate_python(value)
     except ValidationError:
         raise tool_error(code, **values) from None
+
+
+def rfc_argument(value: object) -> str:
+    """An RFC trimmed and upper-cased that matches the loader's RFC pattern; else invalid_rfc."""
+    normalized = string_argument(value, "invalid_rfc").strip().upper()
+    if not RFC_PATTERN.fullmatch(normalized):
+        raise tool_error("invalid_rfc")
+    return normalized
 
 
 def parse_date(name: str, value: object) -> date:

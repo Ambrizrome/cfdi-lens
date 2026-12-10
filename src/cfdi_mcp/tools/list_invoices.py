@@ -27,7 +27,7 @@ from cfdi_mcp.tools.common import (
     money,
     open_store,
     parse_date,
-    string_argument,
+    rfc_argument,
     summary_out,
     tool_error,
     untrusted_text_note,
@@ -112,7 +112,7 @@ def list_invoices(
     if role is not None:
         role = choice_argument(role, ROLES, "invalid_role")
     if counterparty_rfc is not None:
-        counterparty_rfc = string_argument(counterparty_rfc, "invalid_rfc")
+        counterparty_rfc = rfc_argument(counterparty_rfc)
 
     store = open_store()
     own_rfc = store.settings.own_rfc
@@ -124,7 +124,7 @@ def list_invoices(
         date_from=start,
         date_to=end,
         cfdi_type=cfdi_type,
-        counterparty_rfc=counterparty_rfc.strip().upper() if counterparty_rfc else None,
+        counterparty_rfc=counterparty_rfc,
         role=role,
         own_rfc=own_rfc,
     )

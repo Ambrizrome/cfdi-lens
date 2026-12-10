@@ -20,6 +20,23 @@ CASES = [
     ("list_invoices", {**PERIOD, "cfdi_type": NUMBER}, "invalid_cfdi_type", {}),
     ("list_invoices", {**PERIOD, "role": {"value": SECRET}}, "invalid_role", {}),
     ("list_invoices", {**PERIOD, "counterparty_rfc": NUMBER}, "invalid_rfc", {}),
+    ("list_invoices", {**PERIOD, "counterparty_rfc": SECRET}, "invalid_rfc", {}),
+    ("list_invoices", {**PERIOD, "counterparty_rfc": ""}, "invalid_rfc", {}),
+    ("list_invoices", {**PERIOD, "counterparty_rfc": "   "}, "invalid_rfc", {}),
+    ("list_invoices", {**PERIOD, "counterparty_rfc": "EKU9003173C9X"}, "invalid_rfc", {}),
+    ("list_invoices", {**PERIOD, "counterparty_rfc": "EKU-900317-3C9"}, "invalid_rfc", {}),
+    (
+        "list_invoices",
+        {**PERIOD, "limit": True},
+        "invalid_limit",
+        {"max_limit": MAX_INVOICE_LIMIT},
+    ),
+    (
+        "list_invoices",
+        {**PERIOD, "limit": False},
+        "invalid_limit",
+        {"max_limit": MAX_INVOICE_LIMIT},
+    ),
     (
         "list_invoices",
         {**PERIOD, "limit": SECRET},
@@ -60,6 +77,16 @@ async def test_limit_still_accepts_what_the_sdk_accepted(synthetic_env, limit):
     )
     assert result.is_error is False, result.content[0].text
     assert result.structured_content["count"] == 5
+
+
+async def test_counterparty_rfc_is_trimmed_and_upper_cased_like_check_efos(synthetic_env, expected):
+    """The same rule as check_efos (PLAN.md section 5); any other change is an error."""
+    own = expected["own_rfc"]
+    exact = await call_tool("list_invoices", {**PERIOD, "counterparty_rfc": own})
+    padded = await call_tool("list_invoices", {**PERIOD, "counterparty_rfc": f"  {own.lower()} "})
+    assert exact.is_error is False and padded.is_error is False
+    assert padded.structured_content == exact.structured_content
+    assert exact.structured_content["total_matches"] > 0
 
 
 async def test_cfdi_type_and_role_are_never_corrected(synthetic_env):
