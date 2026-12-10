@@ -115,9 +115,10 @@ Result conventions (from M1):
   value received. The parameters are typed Any with the declared input schema
   (WithJsonSchema), so the schema the model sees does not change, and the tool checks the
   value itself; limit accepts what the SDK accepted before ("5", 5.0), but not a boolean
-  (true or false is invalid_limit). counterparty_rfc follows the check_efos rule: trimmed
-  and upper-cased, then it must match the loader's RFC pattern, otherwise invalid_rfc (an
-  empty or blank string too). cfdi_type and role are never corrected (no case folding).
+  (true or false is invalid_limit). counterparty_rfc is trimmed and upper-cased as in
+  check_efos, then it must match the loader's RFC pattern, otherwise invalid_rfc; "" no
+  longer means "no filter" and is invalid_rfc too, like a blank string. cfdi_type and role
+  are never corrected (no case folding).
   What the SDK still adds in English: every tool error
   starts with "Error executing tool <name>: ", and a missing required argument is rejected
   by the SDK before the tool runs, with pydantic's English text, which can repeat the other
@@ -449,7 +450,11 @@ Allowed hosts:
   not stopped: it can keep reading until an httpx per-operation timeout ends it or until it
   reads the next body chunk after the deadline, and its result is then dropped. The worker
   only reads: the 69-B copy and the status cache are written by the caller, after `fetch`
-  returns.
+  returns. Accepted cost: the worker does not check the deadline while the response headers
+  arrive, so a server that sends them slowly, a few bytes at a time, can keep it alive past
+  the timeout (each read is still bounded by the httpx timeouts). `fetch` still returns on
+  time; the risk is limited to the hosts in ALLOWED_HOSTS, and check_cfdi_status starts at
+  most one query per second.
 - Tests never touch the network.
 
 ## 8. Security
@@ -768,3 +773,4 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-12-10: fetch keeps its total deadline with a daemon worker thread: the request runs in the worker, the caller waits for the time left and then raises Timeout (the same error type as before) and drops any later result. Accepted cost: after a Timeout the worker thread and its socket can stay alive for a while, until an httpx per-operation timeout ends the worker or it reads the next body chunk after the deadline. The worker only reads; the 69-B copy and the status cache are written by the caller, after fetch returns. The 1 s minimum between status queries is still measured from the start of the previous query, so a query sent after a Timeout can overlap with the worker of the previous one. Reason: httpcore takes the read timeout once per response body [verified 2026-12-10, httpcore 1.0.9 _sync/http11.py:199-200], so a per-read timeout cannot shrink as the deadline gets close, and the check between chunks missed a single blocked read (deferred from M3). The other options were a custom httpcore network backend (strict and without threads, but 60 to 80 lines tied to httpcore internals), a 1 s per-operation timeout (a slow but valid SAT answer would fail) and documenting the old behavior.
 - 2026-12-10: A boolean list_invoices limit (true or false) is invalid_limit. Reason: pydantic reads true as 1 and false as 0, and the 2026-12-03 rule forbids correcting a filter without saying so.
 - 2026-12-10: list_invoices counterparty_rfc follows the check_efos rule: trimmed and upper-cased, then it must match the loader's RFC pattern; otherwise invalid_rfc. This includes an empty string, which used to mean no filter, and a blank one, which used to be a filter that matched nothing. Reason: one RFC rule for every tool, and a value that can never match a loaded CFDI returned an empty list that looked like an answer.
+- 2026-12-10: Two notes completed from the M4 hardening report. (1) The accepted cost of the fetch worker thread also covers the headers: the worker does not check the deadline while they arrive, so a server that sends them slowly can keep it alive past the timeout, each read still bounded by httpx; fetch returns on time, only ALLOWED_HOSTS are reached and check_cfdi_status starts at most one query per second. (2) list_invoices counterparty_rfc is trimmed and upper-cased as in check_efos before it is validated, and "" is invalid_rfc instead of "no filter". Reason: section 7 described only the body phase of the worker, and section 5 did not say that the RFC is normalized or that the meaning of "" changed.
