@@ -4,7 +4,7 @@ from string import Formatter
 
 import pytest
 
-from cfdi_mcp.messages import LOAD_MESSAGES, RECEIVABLES_MESSAGES, TOOL_MESSAGES
+from cfdi_mcp.messages import LOAD_MESSAGES, RECEIVABLES_MESSAGES, STATUS_MESSAGES, TOOL_MESSAGES
 
 # date_from/date_to are echoed only after passing the YYYY-MM-DD check; uuid only after the
 # UUID pattern check; the rest are numbers or parameter names set by the server.
@@ -89,3 +89,38 @@ def test_pue_note_states_settled_at_issuance_and_the_sat_reissue_rule():
 def test_skipped_and_capped_notes_say_what_the_totals_cover():
     assert "pueden estar incompletos" in RECEIVABLES_MESSAGES["skipped_files_note"]
     assert "sí incluyen todos los elementos" in RECEIVABLES_MESSAGES["capped_lists_note"]
+
+
+def test_status_notes_are_fixed_text_without_evaluative_labels():
+    status_texts = {**STATUS_MESSAGES}
+    status_texts.update({k: v for k, v in TOOL_MESSAGES.items() if k.startswith("status_")})
+    assert set(STATUS_MESSAGES) == {
+        "status_result_note",
+        "status_not_found_note",
+        "status_unknown_note",
+        "status_validacion_efos_note",
+    }
+    for code, text in status_texts.items():
+        assert fields(text) == set(), code
+        lowered = text.lower()
+        for word in ("apócrif", "apocrif", "fals", "fraud", "fantasma", "facturera", "ilegal"):
+            assert word not in lowered, (code, word)
+
+
+def test_status_check_disabled_says_what_is_sent_and_how_to_enable_it():
+    text = TOOL_MESSAGES["status_check_disabled"]
+    for item in ("RFC emisor", "RFC receptor", "el total", "UUID", "CFDI_ENABLE_STATUS_CHECK"):
+        assert item in text, item
+
+
+def test_status_result_note_is_informative_and_asks_for_review():
+    text = STATUS_MESSAGES["status_result_note"]
+    assert "queried_at" in text
+    assert "Es informativo y requiere revisión de tu contador" in text
+
+
+def test_status_not_found_note_says_it_is_a_result_not_an_error():
+    text = STATUS_MESSAGES["status_not_found_note"]
+    assert "Es un resultado de la consulta, no un error" in text
+    assert "no es una conclusión sobre el comprobante" in text
+    assert "emisión reciente" in text

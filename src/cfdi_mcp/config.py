@@ -4,6 +4,8 @@ CFDI_DATA_DIR        folder with the CFDI XML files (required)
 CFDI_OWN_RFC         RFC of the user's own company, used to tell issued from received invoices
 CFDI_MAX_FILE_BYTES  per-file size cap (default 5 MB)
 CFDI_MAX_FILES       cap on the number of XML files read (default 10,000)
+CFDI_ENABLE_STATUS_CHECK  "1" or "true" lets check_cfdi_status query SAT (off by default:
+                     the query sends the issuer RFC, receiver RFC, total and UUID to SAT)
 """
 
 from __future__ import annotations
@@ -36,6 +38,15 @@ def _positive_int(env: Mapping[str, str], name: str, default: int) -> int:
     if value <= 0:
         raise ValueError(f"{name} must be a positive integer, got {raw!r}")
     return value
+
+
+def status_check_enabled(env: Mapping[str, str] | None = None) -> bool:
+    """True only if CFDI_ENABLE_STATUS_CHECK is "1" or "true" (case and spaces ignored).
+
+    Read on every call, so the opt-in never depends on the cached invoice store.
+    """
+    env = os.environ if env is None else env
+    return env.get("CFDI_ENABLE_STATUS_CHECK", "").strip().lower() in ("1", "true")
 
 
 def settings_from_env(env: Mapping[str, str] | None = None) -> Settings:

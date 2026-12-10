@@ -129,12 +129,67 @@ TOOL_MESSAGES = {
         "o una nota de crédito se aplicó a un saldo. Para saldos usa ar_aging."
     ),
     "related_documents_omitted": "Y {omitted} documentos relacionados más que no se muestran.",
+    # check_cfdi_status errors. Never add the exception text, the response or the URL.
+    "status_check_disabled": (
+        "La consulta de estatus ante el SAT está desactivada. Al activarla, el servidor envía "
+        "al SAT el RFC emisor, el RFC receptor, el total y el UUID de la factura que se "
+        "consulta. Para activarla, define la variable de entorno CFDI_ENABLE_STATUS_CHECK con "
+        "el valor 1 o true en la configuración del servidor y vuelve a iniciarlo."
+    ),
+    "status_request_failed": (
+        "No se pudo consultar el estatus en el SAT: la conexión falló o el servicio respondió "
+        "con un error. Intenta de nuevo más tarde."
+    ),
+    "status_timeout": (
+        "El servicio de estatus del SAT no respondió a tiempo. Intenta de nuevo más tarde."
+    ),
+    "status_response_too_large": (
+        "La respuesta del servicio de estatus del SAT superó el tamaño permitido y se descartó."
+    ),
+    "status_response_invalid": (
+        "No se pudo interpretar la respuesta del servicio de estatus del SAT: no es un XML "
+        "válido o no trae el resultado esperado."
+    ),
 }
 
 
 def tool_message(code: str, **values: object) -> str:
     """Return the Spanish message for a tool error, warning or note code."""
     return TOOL_MESSAGES[code].format(**values)
+
+
+# check_cfdi_status notes. Fixed text with no placeholders. Never use evaluative labels such as
+# "apócrifo", "falso" or "fraude": a SAT answer is a fact at one moment, not a judgment.
+STATUS_MESSAGES = {
+    "status_result_note": (
+        "Este resultado refleja la respuesta del servicio de estatus del SAT en la fecha y hora "
+        "de queried_at (UTC); si from_cache es true, viene de una consulta anterior hecha en ese "
+        "momento. Los campos que empiezan con untrusted_ son el texto de esa respuesta, tal cual. "
+        "Es informativo y requiere revisión de tu contador antes de tomar decisiones."
+    ),
+    "status_not_found_note": (
+        "El SAT respondió que no encontró el comprobante con los datos consultados (RFC emisor, "
+        "RFC receptor, total y UUID tomados del XML cargado). Es un resultado de la consulta, no "
+        "un error. Que no lo encuentre no es una conclusión sobre el comprobante: puede deberse "
+        "a que algún dato no coincide con el registrado en el SAT o a una emisión reciente. "
+        "Revísalo con tu contador."
+    ),
+    "status_unknown_note": (
+        "El SAT devolvió un valor que este servidor no reconoce (code_class o estado_class vale "
+        "unknown). Se muestra tal cual en los campos untrusted_ y requiere revisión de tu "
+        "contador."
+    ),
+    "status_validacion_efos_note": (
+        "El código de untrusted_validacion_efos se muestra sin interpretar: este servidor no "
+        "traduce ese código. Para el estatus de un RFC en la lista del artículo 69-B usa "
+        "check_efos."
+    ),
+}
+
+
+def status_message(code: str) -> str:
+    """Return the fixed Spanish text for a check_cfdi_status note code."""
+    return STATUS_MESSAGES[code]
 
 
 # Receivables (cuentas por cobrar). Fixed text with no placeholders: the invoice concerned

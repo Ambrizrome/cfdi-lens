@@ -4,7 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from cfdi_mcp.config import DEFAULT_MAX_FILE_BYTES, DEFAULT_MAX_FILES, settings_from_env
+from cfdi_mcp.config import (
+    DEFAULT_MAX_FILE_BYTES,
+    DEFAULT_MAX_FILES,
+    settings_from_env,
+    status_check_enabled,
+)
 
 
 def test_defaults():
@@ -38,3 +43,14 @@ def test_data_dir_is_required():
 def test_limits_must_be_positive_integers(value):
     with pytest.raises(ValueError, match="CFDI_MAX_FILES"):
         settings_from_env({"CFDI_DATA_DIR": "d", "CFDI_MAX_FILES": value})
+
+
+@pytest.mark.parametrize(("value", "enabled"), [("1", True), ("true", True), (" TRUE ", True)])
+def test_status_check_enabled_values(value, enabled):
+    assert status_check_enabled({"CFDI_ENABLE_STATUS_CHECK": value}) is enabled
+
+
+@pytest.mark.parametrize("value", ["", "0", "false", "yes", "on", "2"])
+def test_status_check_is_off_unless_explicitly_enabled(value):
+    assert status_check_enabled({"CFDI_ENABLE_STATUS_CHECK": value}) is False
+    assert status_check_enabled({}) is False
