@@ -5,14 +5,20 @@ import json
 import re
 from decimal import Decimal
 
+import pytest
 from conftest import REPO_ROOT
+
+
+def files_under(root):
+    """Relative paths of every file under root, subfolders included (data/synthetic/69b)."""
+    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
 
 
 def test_generator_reproduces_committed_files(generator, synthetic_dir, tmp_path):
     generator.generate(tmp_path)
-    generated = sorted(p.name for p in tmp_path.iterdir())
-    committed = sorted(p.name for p in synthetic_dir.iterdir())
-    assert generated == committed
+    generated = files_under(tmp_path)
+    assert generated == files_under(synthetic_dir)
+    assert "69b/listado_completo.csv" in generated
     for name in generated:
         assert (tmp_path / name).read_bytes() == (synthetic_dir / name).read_bytes(), name
 
@@ -41,6 +47,15 @@ ALLOWED_RFCS = {
     "KKK010101KKK",
     "LLL010101LLL",
     "PPP010101PPP",  # RfcProvCertif of the fake TimbreFiscalDigital
+    # Fake RFCs that appear only in the synthetic 69-B lists (data/synthetic/69b).
+    "NNN010101NNN",
+    "QQQ010101QQQ",
+    "RRR010101RRR",
+    "TTT010101TTT",
+    "UUU010101UUU",
+    "VVV010101VVV",
+    "WWW010101WWW",
+    "PEÑ010101AA1",  # Ñ in the RFC, to check the Windows-1252 decoding
 }
 RFC_ATTRIBUTE = re.compile(r'\b\w*Rfc\w*="([^"]*)"')
 # Anything shaped like an RFC, also inside free text (names, descriptions).
@@ -57,6 +72,9 @@ def test_generated_data_uses_only_allowed_rfcs(synthetic_dir, expected):
         assert set(RFC_TOKEN.findall(text)) <= ALLOWED_RFCS, path.name
     text = (synthetic_dir / "expected.json").read_text(encoding="utf-8")
     assert set(RFC_TOKEN.findall(text)) <= ALLOWED_RFCS
+    for path in sorted((synthetic_dir / "69b").glob("*.csv")):
+        tokens = set(RFC_TOKEN.findall(path.read_bytes().decode("cp1252")))
+        assert tokens and tokens <= ALLOWED_RFCS, path.name
     for entry in expected["invoices"].values():
         assert {entry["issuer_rfc"], entry["receiver_rfc"]} <= ALLOWED_RFCS, entry["file"]
 
@@ -145,3 +163,31 @@ def test_status_checks_point_to_loaded_invoices_and_existing_fixtures(expected):
             invoice["total"],
         ), scenario
         assert (fixtures / check["mocked_response"]).is_file(), scenario
+
+
+def test_fake_69b_truth_is_consistent(expected, synthetic_dir):
+    efos = expected["efos"]
+    main = efos["listado_completo"]
+    assert main["loaded_rows"] + main["discarded_rows"] == main["data_records"]
+    assert main["discarded_rows"] == 1
+    assert sum(len(rows) for rows in main["rfcs"].values()) == main["loaded_rows"]
+    scenarios = efos["scenarios"]
+    assert scenarios["discarded"] not in main["rfcs"]
+    assert scenarios["not_found"] not in main["rfcs"]
+    for status in ("presunto", "desvirtuado", "definitivo", "sentencia_favorable"):
+        assert [row["status_key"] for row in main["rfcs"][scenarios[status]]] == [status]
+    repeated = main["rfcs"][scenarios["repeated"]]
+    assert [row["status"] for row in repeated] == ["Presunto", "Desvirtuado"]
+    assert main["rfcs"][scenarios["unknown_status"]][0]["status_key"] is None
+    assert "\n" in main["rfcs"][scenarios["multiline_name"]][0]["name"]
+    # The supplier of received invoices is on the list (PLAN.md section 11 scenario).
+    issuers = {invoice["issuer_rfc"] for invoice in expected["invoices"].values()}
+    assert scenarios["supplier_with_invoice"] in issuers
+    for record in (main, efos["cutoff_unrecognized"], efos["bad_header"]):
+        raw = (synthetic_dir / record["file"]).read_bytes()
+        assert raw.endswith(b"\r\n")
+        raw.decode("cp1252")  # Windows-1252, as the SAT file (PLAN.md section 7)
+    main_raw = (synthetic_dir / main["file"]).read_bytes()
+    assert "Ñ".encode("cp1252") in main_raw  # in the RFC; UTF-8 would be two bytes
+    with pytest.raises(UnicodeDecodeError):
+        main_raw.decode("utf-8")
