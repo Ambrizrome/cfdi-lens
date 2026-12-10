@@ -69,6 +69,7 @@ Indented on purpose (no nested code fences in this file).
       duplicates.py    same-UUID and same-data duplicate groups (pure functions)
       trust/
         hosts.py       ALLOWED_HOSTS constant (section 7)
+        http_client.py the only HTTP client: allowed hosts, no redirects, size and time caps
         efos.py        69-B CSV download, cache, lookup
         status.py      SAT status service client (SOAP), cache, throttling
       tools/           one module per tool
