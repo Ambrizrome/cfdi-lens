@@ -1,6 +1,7 @@
 """The single HTTP client: allowed hosts, HTTPS only, no redirects, decoded size cap. No network."""
 
 import gzip
+import logging
 import socket
 
 import httpx
@@ -242,3 +243,21 @@ def test_socket_guard_blocks_connections_and_dns():
         socket.getaddrinfo("example.com", 443)
     with socket.socket() as sock, pytest.raises(NetworkDisabledError):
         sock.connect(("127.0.0.1", 9))
+
+
+def test_httpx_and_httpcore_never_log_requests(caplog):
+    assert logging.getLogger("httpx").level == logging.WARNING
+    assert logging.getLogger("httpcore").level == logging.WARNING
+    caplog.set_level(logging.DEBUG)  # the root logger would let INFO and DEBUG through
+    sat = Recorder(streamed(200, b"ok"))
+    fetch(
+        "POST",
+        STATUS_URL,
+        content=b"x",
+        max_bytes=100,
+        timeout=5,
+        transport=httpx.MockTransport(sat),
+    )
+    assert len(sat.requests) == 1
+    library_records = [r for r in caplog.records if r.name.split(".")[0] in ("httpx", "httpcore")]
+    assert library_records == []

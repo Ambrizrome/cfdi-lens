@@ -7,11 +7,13 @@ needs a timeout, and caps the decoded (decompressed) body while streaming, so a 
 body that expands past max_bytes is cut as soon as it passes the cap.
 
 Error messages are fixed English text. They never include the response body, the URL or
-the text of the underlying exception.
+the text of the underlying exception. The httpx and httpcore loggers are set to WARNING, so
+requests are never written to the server's log output.
 """
 
 from __future__ import annotations
 
+import logging
 import time
 import zlib
 from collections.abc import Mapping
@@ -19,6 +21,10 @@ from collections.abc import Mapping
 import httpx
 
 from cfdi_mcp.trust.hosts import ALLOWED_HOSTS
+
+# httpx logs every request at INFO ("HTTP Request: POST <url> ..."), httpcore at DEBUG.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 # Clock for the total deadline; a module attribute so tests can replace it.
 _monotonic = time.monotonic
