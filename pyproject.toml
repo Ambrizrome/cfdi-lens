@@ -20,6 +20,9 @@ dev = [
     "pytest-asyncio",
     "ruff",
 ]
+evals = [
+    "anthropic",
+]
 
 [project.scripts]
 cfdi-mcp = "cfdi_mcp.server:main"
