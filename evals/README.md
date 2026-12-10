@@ -76,6 +76,10 @@ Claude API (the one network exception in PLAN.md §7) and costs money, so pytest
 and neither does an agent (CLAUDE.md). `tests/test_layer2_runner.py` drives it with a fake
 client and no network.
 
+For v0.1 the owner closes layer 2 without the API: six of these cases are run by hand in
+Claude Code and graded with the same checks by `grade_manual.py`. The steps are in
+[layer2_manual.md](layer2_manual.md).
+
 ### How it works
 - Starts the real server over stdio, as `.mcp.json` does, with `CFDI_DATA_DIR` set to
   `data/synthetic`, `CFDI_ENABLE_STATUS_CHECK=0` and a temporary `CFDI_CACHE_DIR` holding the
