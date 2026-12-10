@@ -290,7 +290,7 @@ check_efos:
     18 Número y fecha de oficio global de sentencia favorable DOF;
     19 Publicación DOF sentencia favorable.
   - Column 3 has exactly four values: Presunto, Desvirtuado, Definitivo, Sentencia Favorable.
-  - Data quality (counts from the 2026-12-09 copy, 15,126 data rows): 91 RFC values are made
+  - Data quality (snapshot 2026-12-09, 15,126 data rows): 91 RFC values are made
     only of the letter X; 84 RFCs appear on more than one row, 56 of them with different
     statuses; oficio fields are free text, mostly "<number> de fecha <d> de <month> de <yyyy>";
     publication dates are mostly dd/mm/yyyy, with some date ranges, dd-mm-yyyy values,
@@ -529,13 +529,16 @@ Research done by a secondary source and NOT yet confirmed by us:
      and `list_69b()`; neither is enough for M3 (section 7).
    - Still [reported]: release date, maintenance, real support for Python 3.10 to 3.13
      (only 3.14.4 was run).
-   Network checks done on 2026-12-09 with the owner's explicit OK [verified 2026-12-09, live
-   probe]: the WSDL, one status query with a made-up UUID (answer N - 602) and one 69-B CSV
-   download. These were the checks required before building M3 tools on items 2 and 3;
-   results in section 7.
-   Remaining checks that need the network (each one only with the owner's explicit OK): the
-   ConsultaResult schema (?xsd=xsd2), one malformed expression to read the N - 601 text, the
-   SAT page that links the 69-B host, and the other four 69-B files.
+   The network checks required before building M3 tools on items 2 and 3 were closed on
+   2026-12-09 with the owner's explicit OK [verified 2026-12-09, live probe]: the WSDL, one
+   status query with a made-up UUID (answer N - 602) and one 69-B CSV download; results in
+   section 7. The M3 gate is closed.
+   Still [reported] and not blocking M3: the ConsultaResult schema (?xsd=xsd2), the N - 601
+   text, the SAT page that names the 69-B host as its official source, the other four 69-B
+   CSV files, the "S - " code prefix for a found CFDI, and the Estado values Vigente and
+   Cancelado. Reason: the tools return unknown values as raw text without interpreting them
+   (section 16, 2026-12-09). Checking any of them needs the network, each time only with the
+   owner's explicit OK.
 5. Receivables edge cases (credit notes, advances, substitution, multi-currency, PUE
    handling, aging by issue date vs due date): validate with 2 or 3 practicing accountants.
 6. Legal: LFPDPPP 2025 obligations (reported: law of March 2025, authority moved from INAI to
@@ -607,5 +610,5 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-12-09: 69-B rows whose RFC value is made only of the letter X are discarded when the list is loaded, so no lookup can match them. Reason: they are not RFCs (they fail the t_RFC pattern; 91 rows in the 2026-12-09 copy).
 - 2026-12-09: 69-B oficio and publication date fields are always returned as their original text. A publication date is also parsed only when it is a single dd/mm/yyyy date; any other value leaves the parsed date empty and never rejects the row or the file. Reason: oficio fields are free text and dates mix formats (ranges, dd-mm-yyyy, two-digit years, 5-digit numbers); a guessed date would hide an assumption.
 - 2026-12-09: The 69-B CSV is decoded as Windows-1252 (cp1252). Reason: byte 0xD1 must read as Ñ; Windows-1250 reads it as Ń, and RFCs with Ñ would no longer match (section 7).
-- 2026-12-09: check_cfdi_status classifies CodigoEstatus by its code prefix ("S - ", "N - 601", "N - 602") and keeps the full text; the text after the code is not interpreted. Reason: SAT answered "N - 602: Comprobante no encontrado.", a code followed by free text that SAT may reword.
-- 2026-12-09: An Estado value outside the known set (Vigente, Cancelado, No Encontrado) is returned as raw text, never mapped to a known value. Reason: the probe returned "No Encontrado", a value missing from the reported list, so other values may exist.
+- 2026-12-09: check_cfdi_status classifies CodigoEstatus by its code prefix ("N - 602" [verified 2026-12-09, live probe]; "S - " and "N - 601" [reported]) and keeps the full text; the text after the code is not interpreted. Reason: SAT answered "N - 602: Comprobante no encontrado.", a code followed by free text that SAT may reword.
+- 2026-12-09: An Estado value outside the known set (No Encontrado [verified 2026-12-09, live probe]; Vigente and Cancelado [reported]) is returned as raw text, never mapped to a known value. Reason: the probe returned "No Encontrado", a value missing from the reported list, so other values may exist.
