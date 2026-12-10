@@ -1,0 +1,2 @@
+<!-- Synthetic. Values chosen to be unknown to the classifier. -->
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><ConsultaResponse xmlns="http://tempuri.org/"><ConsultaResult xmlns:a="http://schemas.datacontract.org/2004/07/Sat.Cfdi.Negocio.ConsultaCfdi.Servicio" xmlns:i="http://www.w3.org/2001/XMLSchema-instance"><a:CodigoEstatus>X - 999: Valor nuevo del servicio.</a:CodigoEstatus><a:EsCancelable/><a:Estado>En revisión</a:Estado><a:EstatusCancelacion/><a:ValidacionEFOS>300</a:ValidacionEFOS></ConsultaResult></ConsultaResponse></s:Body></s:Envelope>

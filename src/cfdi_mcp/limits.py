@@ -17,3 +17,9 @@ MAX_SUMMARY_ROWS = 100  # summarize_period, per list (by month, by counterparty,
 MAX_DUPLICATE_GROUPS = 50  # find_duplicates, per rule
 MAX_DUPLICATE_GROUP_MEMBERS = 20  # find_duplicates, files or UUIDs listed per group
 MAX_RELATED_DOCUMENTS = 50  # get_invoice, per list (relates_to, related_by)
+
+# check_cfdi_status: SAT status service (PLAN.md sections 7 and 8).
+STATUS_RESPONSE_MAX_BYTES = 64 * 1024  # decoded (after gzip) SOAP response size cap
+STATUS_TIMEOUT_SECONDS = 10  # per request, no retries
+STATUS_MIN_INTERVAL_SECONDS = 1  # minimum time between two real queries to SAT
+STATUS_CACHE_TTL_SECONDS = 900  # in-memory cache per UUID, found and not_found answers only
