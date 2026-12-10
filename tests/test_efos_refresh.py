@@ -132,7 +132,9 @@ def test_failed_refresh_keeps_the_previous_copy(tmp_path, lists, blob, error):
 def test_altered_header_is_rejected_before_replacing_the_copy(tmp_path, lists):
     run_refresh(tmp_path, FakeBlob(lists("listado_completo")))
     before = copy_files(tmp_path)
-    with pytest.raises(efos.EfosListInvalid, match="Situacion del contribuyente"):
+    with pytest.raises(
+        efos.EfosListInvalid, match="missing columns: .Situación del contribuyente."
+    ):
         run_refresh(tmp_path, FakeBlob(lists("bad_header")))
     assert copy_files(tmp_path) == before
 
@@ -224,7 +226,9 @@ def test_main_too_large_and_invalid_messages(tmp_path, lists, monkeypatch, capsy
     assert efos.main(["refresh"], transport=httpx.MockTransport(blob)) == 1
     err = capsys.readouterr().err
     assert err.startswith(efos_refresh_message("efos_refresh_invalid", detail="")[:60])
-    assert "Situacion del contribuyente" in err  # column names only, to fix the parser
+    assert "'Situación del contribuyente'" in err  # missing column, from our own table
+    assert "Situacion del contribuyente" not in err  # cell text from the file is never shown
+    assert "unexpected cells: 1 " in err
     monkeypatch.setattr(efos, "EFOS_CSV_MAX_DECODED_BYTES", 10)
     assert efos.main(["refresh"], transport=httpx.MockTransport(blob)) == 1
     assert capsys.readouterr().err.strip() == efos_refresh_message(

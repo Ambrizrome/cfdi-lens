@@ -136,12 +136,13 @@ _MONTHS = {
 }
 _CUTOFF = re.compile(r"Información actualizada al ([0-9]{1,2}) de ([A-Za-z]+) de ([0-9]{4})")
 _PUBLICATION_DATE = re.compile(r"([0-9]{2})/([0-9]{2})/([0-9]{4})")
-_MAX_NAMES_IN_ERROR = 20
-_MAX_NAME_CHARS_IN_ERROR = 80
 
 
 class EfosListInvalid(ValueError):
-    """The bytes cannot be read as a 69-B list. Messages name columns, never row data."""
+    """The bytes cannot be read as a 69-B list.
+
+    Messages name only columns of the expected header (HEADER), never text from the file.
+    """
 
 
 @dataclass(frozen=True)
@@ -216,14 +217,12 @@ def _text(value: str) -> str | None:
     return value if value.strip() else None
 
 
-def _clipped_names(names: list[str]) -> str:
-    shown = [repr(name[:_MAX_NAME_CHARS_IN_ERROR]) for name in names[:_MAX_NAMES_IN_ERROR]]
-    omitted = len(names) - len(shown)
-    return "[" + ", ".join(shown) + (f", and {omitted} more" if omitted > 0 else "") + "]"
-
-
 def check_header(fields: list[str]) -> None:
-    """Raise EfosListInvalid unless the cells are the 20 columns, in order (spaces trimmed)."""
+    """Raise EfosListInvalid unless the cells are the 20 columns, in order (spaces trimmed).
+
+    The error lists the missing columns, which come from HEADER, and only counts the
+    unexpected cells: their text comes from the downloaded file and is never shown.
+    """
     names = [cell.strip() for cell in fields]
     if tuple(names) == HEADER:
         return
@@ -233,9 +232,11 @@ def check_header(fields: list[str]) -> None:
         raise EfosListInvalid(
             "the header has the 69-B columns in another order or repeated (PLAN.md section 7)"
         )
+    missing_text = ", ".join(repr(name) for name in missing) or "none"
     raise EfosListInvalid(
         "the header does not match the 69-B columns (PLAN.md section 7): "
-        f"missing {_clipped_names(missing)}; unexpected {_clipped_names(unexpected)}"
+        f"missing columns: {missing_text}; unexpected cells: {len(unexpected)} "
+        "(their text is not shown)"
     )
 
 
