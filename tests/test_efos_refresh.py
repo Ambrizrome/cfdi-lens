@@ -5,14 +5,16 @@ import hashlib
 import json
 import subprocess
 import sys
-from datetime import datetime, timezone
+import threading
+import time
+from datetime import datetime, timedelta, timezone
 
 import httpx
 import pytest
 
 from cfdi_mcp.limits import EFOS_DOWNLOAD_TIMEOUT_SECONDS
 from cfdi_mcp.messages import efos_refresh_message
-from cfdi_mcp.trust import efos
+from cfdi_mcp.trust import efos, http_client
 from cfdi_mcp.trust.http_client import BadStatus, Timeout, TooLarge, TrustHTTPError
 
 NOW = datetime(2026, 12, 9, 22, 0, 0, tzinfo=timezone.utc)
@@ -127,6 +129,42 @@ def test_failed_refresh_keeps_the_previous_copy(tmp_path, lists, blob, error):
     with pytest.raises(error):
         run_refresh(tmp_path, blob)
     assert copy_files(tmp_path) == before
+
+
+def test_timeout_keeps_the_previous_copy_although_the_worker_finishes_later(
+    tmp_path, lists, monkeypatch
+):
+    run_refresh(tmp_path, FakeBlob(lists("listado_completo")))
+    directory = tmp_path / "69b"
+    before = copy_files(tmp_path)
+    mtimes = {path.name: path.stat().st_mtime_ns for path in directory.iterdir()}
+    bodies: list[bytes] = []  # what the worker read, after fetch had given up
+
+    def spy(*args):
+        body = original(*args)
+        bodies.append(body)
+        return body
+
+    original = http_client._request
+    monkeypatch.setattr(http_client, "_request", spy)
+    monkeypatch.setattr(efos, "EFOS_DOWNLOAD_TIMEOUT_SECONDS", 0.3)
+
+    def late_end():
+        yield lists("listado_completo")  # a valid list, read before the deadline
+        time.sleep(1.0)  # but the stream only ends after it
+
+    def handler(request):
+        return httpx.Response(200, content=late_end())
+
+    later = NOW + timedelta(hours=1)  # meta.json would change if this download were written
+    with pytest.raises(Timeout):
+        efos.refresh(tmp_path, transport=httpx.MockTransport(handler), now=lambda: later)
+    for thread in threading.enumerate():
+        if thread.name == http_client.WORKER_THREAD_NAME:
+            thread.join(5)
+    assert bodies == [lists("listado_completo")]  # the worker did finish reading
+    assert copy_files(tmp_path) == before
+    assert {path.name: path.stat().st_mtime_ns for path in directory.iterdir()} == mtimes
 
 
 def test_altered_header_is_rejected_before_replacing_the_copy(tmp_path, lists):

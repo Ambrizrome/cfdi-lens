@@ -6,6 +6,7 @@ probe did not show.
 """
 
 import gzip
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -20,7 +21,7 @@ from cfdi_mcp.limits import (
     STATUS_TIMEOUT_SECONDS,
 )
 from cfdi_mcp.trust import status
-from cfdi_mcp.trust.http_client import BadStatus, TooLarge
+from cfdi_mcp.trust.http_client import WORKER_THREAD_NAME, BadStatus, Timeout, TooLarge
 from cfdi_mcp.trust.status import (
     SOAP_ACTION,
     STATUS_URL,
@@ -392,6 +393,38 @@ def test_throttle_waits_for_the_minimum_interval_and_never_fails():
     status_client.check(OWN_RFC, GENERIC_RFC, "2.00", "77777777-7777-4777-8777-777777777777")
     assert len(clock.sleeps) == 1
     assert len(sat.requests) == 3
+
+
+def test_timeout_caches_nothing_and_the_interval_counts_from_the_query_start(monkeypatch):
+    monkeypatch.setattr(status, "STATUS_TIMEOUT_SECONDS", 0.3)
+    released = threading.Event()
+
+    def late_end():
+        yield fixture("found_vigente_reported.xml")  # a "found" answer, before the deadline
+        released.wait(1.0)  # but the stream only ends after it
+
+    def late_answer(request):
+        return httpx.Response(200, content=late_end())
+
+    clock = FakeClock()
+    status_client = StatusClient(
+        transport=httpx.MockTransport(late_answer),
+        monotonic=clock.monotonic,
+        sleep=clock.sleep,
+        now=lambda: NOW,
+    )
+    with pytest.raises(Timeout):
+        status_client.check(OWN_RFC, GENERIC_RFC, "1160.00", UUID_A)
+    released.set()
+    for thread in threading.enumerate():
+        if thread.name == WORKER_THREAD_NAME:
+            thread.join(5)
+    assert status_client._cache == {}  # the worker ended; its "found" answer was dropped
+    clock.now += 0.25
+    status_client._transport = FakeSat(fixture("not_found.xml")).transport
+    assert status_client.check(OWN_RFC, GENERIC_RFC, "1160.00", UUID_A).from_cache is False
+    # Measured from the start of the query that timed out, as before the worker thread.
+    assert clock.sleeps == [pytest.approx(STATUS_MIN_INTERVAL_SECONDS - 0.25)]
 
 
 def test_cache_hits_do_not_wait():
