@@ -159,6 +159,26 @@ Result conventions (from M1):
   not_found classes rest on the values verified in section 7; found, invalid_expression,
   active and cancelled rest on [reported] values, and whether SAT answers differently for a
   lower-case UUID or a Total with leading zeros is [reported].
+- check_efos (M3): reads only the local copy of the Listado completo (section 7) and never
+  downloads. The RFC is trimmed and upper-cased, then must match the loader's RFC pattern (12
+  or 13 characters, Ñ and & allowed); an invalid RFC is an error, never corrected. Without a
+  copy the result has `available` false, `found` null and a note with the refresh command.
+  Result keys: `rfc`; `available`; `found`; `matches` (every row of the RFC in file order, at
+  most 20, with `matches_total` and a "Y N más" `matches_note`);
+  `untrusted_list_cutoff_date_text` (record 1 as written) and `list_cutoff_date` (ISO or
+  null); `downloaded_at` (UTC, from
+  meta.json, or null); `source_file`; `notice` (informative, open data, cut-off date, not an
+  opinion on the taxpayer, accountant review); `untrusted_note`; `notes` (the not found note:
+  it describes only the copy); `warnings` (copy older than 30 days, copy date unknown, cut-off
+  date not recognized, records without 20 fields). Each match: `record_number` (CSV record in
+  the file), `untrusted_number`, `untrusted_name`, `untrusted_status` (as written),
+  `status_key` (presunto, desvirtuado, definitivo, sentencia_favorable, or null when unknown),
+  a fixed `status_note`, and `publications`: per stage and medium (sat or dof) with any text,
+  `untrusted_oficio`, `untrusted_publication_date_text` and `publication_date` (ISO, only from
+  a single dd/mm/yyyy). Every text from the file is in an `untrusted_` field, cut to 500
+  characters with a `<field>_truncated` flag. A copy that cannot be read, is over the size cap
+  or is not a 69-B list is an error with a fixed Spanish message. Facts only, no evaluative
+  labels (section 9). The status notes are [reported] wording (section 16).
 
 ## 6. Receivables computation rules
 Rules for M2a as corrected after the M2a audit; the corrections are in the code.
@@ -327,8 +347,22 @@ check_efos:
 - Uses its own downloader in the HTTP client module, not satcfdi `list_69b()`, which keeps only
   RFC and status (no oficio, no dates) and writes into site-packages.
   [verified 2026-12-09, satcfdi 26.11.1 sat.py:34,57,261,267]
-- The copy is refreshed explicitly or by TTL, never silently on every call. Every answer
-  includes the list cut-off date.
+- The copy is refreshed only by the explicit command `python -m cfdi_mcp.trust.efos refresh`;
+  the tool never downloads, and warns when there is no copy or the copy is older than 30 days.
+  The command makes one GET of the Listado completo URL through the single HTTP client (no
+  retries), parses the bytes and, only if they are a 69-B list, writes them to temporary files
+  and renames them over the copy, with a meta.json (downloaded_at in UTC ISO 8601, source_url,
+  sha256, decoded_bytes). If the download, the check or the write fails, the previous copy
+  stays as it was. Only Listado_completo_69-B.csv is used; the other four files stay
+  [reported] and are not read.
+- Copy location: `<CFDI_CACHE_DIR>/69b/` (default `~/.cache/cfdi-mcp/69b/`), outside the
+  repository, because it holds real taxpayer data. The list is parsed once, on first use, and
+  again only when the file's mtime or size changes.
+- Every answer includes the list cut-off date: the original text of record 1, and the date
+  only when that text is exactly "Información actualizada al <d> de <mes> de <aaaa>" (month in
+  Spanish, any case); otherwise the date is null, with a warning, and the file is not rejected.
+- A header that is not exactly the 20 columns of this section, in order, rejects the whole
+  file. A data record without 20 fields is skipped and counted in a warning.
 - Wording is factual only (see section 9). Absence from the list does not mean "clean".
 
 check_cfdi_status:
@@ -421,6 +455,13 @@ Allowed hosts:
   `STATUS_MIN_INTERVAL_SECONDS` 1 between two real queries to SAT;
   `STATUS_CACHE_TTL_SECONDS` 900 for the in-memory cache per UUID (found and not_found
   answers only). Raw SAT fields use the 500-character untrusted text cap.
+- check_efos limits, in `src/cfdi_mcp/limits.py`: `EFOS_CSV_MAX_DECODED_BYTES` 25,000,000
+  decoded bytes (after gzip) for the download and for reading the local copy (the 2026-12-09
+  file had 4,903,313); `EFOS_DOWNLOAD_TIMEOUT_SECONDS` 120 for the refresh request (a total
+  deadline, no retries); `EFOS_MAX_MATCHES` 20 rows per RFC, with `matches_total`;
+  `EFOS_COPY_MAX_AGE_DAYS` 30 before the old-copy warning. Text from the file uses the
+  500-character untrusted text cap. Besides `CFDI_DATA_DIR`, the server reads only
+  `<CFDI_CACHE_DIR>/69b/listado_completo.csv` and `meta.json`.
 - Text inside XML (Addenda, descriptions) is data, never instructions. Tools expose it only in
   `untrusted_` fields with a note (section 5); file names never enter message text.
 - Bound every tool response: cap lists, warnings and text lengths, and say how many items
@@ -442,7 +483,7 @@ Not legal advice; to be confirmed with a professional. Principles:
   date and list cut-off date.
 - Never use evaluative labels such as "empresa fantasma" or "facturera".
 - Distinguish the four statuses. Presunto is not a final resolution; Desvirtuado and
-  Sentencia Favorable are not adverse. Status names are [reported], see section 13 item 3.
+  Sentencia Favorable are not adverse. The four status names are those recorded in section 7.
 - Always add that the result is informative, based on open data, and needs accountant review.
 The exact Spanish text lives in `messages.py`.
 
@@ -659,3 +700,12 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-12-09: check_cfdi_status queries SAT only with the issuer RFC, receiver RFC, Total and UUID of a CFDI in the loaded folder; a UUID outside it is an error. Reason: the tool never sends invented or mistyped data to SAT, and every answer stays tied to a file the user has.
 - 2026-12-09: check_cfdi_status returns ValidacionEFOS as raw text and never interprets it. Reason: the meaning of its codes (100 and 200) is [reported], and check_efos reads the 69-B list itself, with oficio and dates.
 - 2026-12-09: check_cfdi_status carries openWorldHint=True besides readOnlyHint=True. Reason: it reads an external service (SAT) and changes nothing.
+- 2026-12-09: check_efos never downloads; the local 69-B copy is refreshed only by the explicit command `python -m cfdi_mcp.trust.efos refresh`, and the tool warns when there is no copy or the copy is older than 30 days. Reason: a lookup must not send requests or change files behind the user's back, and an old copy must be visible as old.
+- 2026-12-09: The 69-B copy lives in `<CFDI_CACHE_DIR>/69b/` (default `~/.cache/cfdi-mcp`), outside the repository, written atomically (temporary file and rename) with a meta.json holding downloaded_at (UTC ISO 8601), source_url, sha256 and decoded_bytes. Reason: the file holds real taxpayer data, and a failed refresh must never leave a half-written copy.
+- 2026-12-09: Only Listado_completo_69-B.csv is used; the other four 69-B files stay [reported] and are not read. Reason: the complete list carries every status, and only its format was verified (section 7).
+- 2026-12-09: A 69-B header that is not exactly the 20 columns of section 7, in order, rejects the whole file. Reason: without a valid header the columns cannot be aligned. This does not contradict the never-reject rule, which applies to dates and oficios.
+- 2026-12-09: The 69-B list is parsed once, on first use, and again only when the copy's mtime or size changes. Reason: a refresh takes effect without restarting the server, and a lookup does not parse 5 MB each time.
+- 2026-12-09: The 69-B cut-off date is always returned as the original text of record 1, and parsed only when it is exactly "Información actualizada al <d> de <mes> de <aaaa>" (month in Spanish, any case); otherwise the parsed date is null, with a warning, and the file is not rejected. Reason: a guessed date would hide an assumption, and the list stays usable.
+- 2026-12-09: check_efos returns one fixed status note per situación (Presunto, Desvirtuado, Definitivo, Sentencia Favorable) and one for an unknown value, written as neutral descriptions of the stage of the procedure. Their legal wording is [reported]: an accountant still has to validate it (section 13, item 5).
+- 2026-12-09: check_efos puts every text from the 69-B file in `untrusted_` fields, including the situación (`untrusted_status`, next to `status_key`) and the cut-off notice (`untrusted_list_cutoff_date_text`). Reason: the file is untrusted input (section 8), and an unknown situación or notice is free text that must stay inside the data/instruction boundary of section 5.
+- 2026-12-09: A 69-B data record without exactly 20 fields is skipped and counted in a warning, never guessed; blank records are ignored. A file that is not valid Windows-1252 is rejected. Reason: a record without 20 fields cannot be aligned with the header, and an invalid byte means the file is not the expected one.
