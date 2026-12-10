@@ -3,6 +3,7 @@
 import json
 import os
 import re
+from pathlib import Path
 
 from conftest import REPO_ROOT
 
@@ -69,8 +70,10 @@ def test_facts_do_not_depend_on_json_spacing(tool_evals):
 async def test_runner_restores_environment(tool_evals, monkeypatch):
     monkeypatch.delenv("CFDI_OWN_RFC", raising=False)
     monkeypatch.setenv("CFDI_DATA_DIR", "/nowhere")
+    monkeypatch.setenv("CFDI_CACHE_DIR", "/nowhere-cache")
     await tool_evals.run_cases()
     assert os.environ["CFDI_DATA_DIR"] == "/nowhere"
+    assert os.environ["CFDI_CACHE_DIR"] == "/nowhere-cache"
     assert "CFDI_OWN_RFC" not in os.environ
 
 
@@ -104,3 +107,20 @@ async def test_status_check_is_off_without_a_mocked_answer(tool_evals, tmp_path,
     path.write_text(json.dumps({"cases": [case]}), encoding="utf-8")
     (result,) = await tool_evals.run_cases(path)
     assert result.passed, result.failures
+
+
+def test_check_efos_cases_use_rfcs_from_expected_json(expected):
+    efos = expected["efos"]
+    known = set(efos["listado_completo"]["rfcs"]) | {efos["scenarios"]["not_found"]}
+    efos_cases = [case for case in CASES if case["expected_tool_calls"][0]["tool"] == "check_efos"]
+    assert len(efos_cases) >= 5
+    for case in efos_cases:
+        for call in case["expected_tool_calls"]:
+            assert call["arguments"]["rfc"] in known, case["id"]
+
+
+def test_runner_removes_its_temporary_69b_copy(tool_evals):
+    with tool_evals.synthetic_environment():
+        cache = Path(os.environ["CFDI_CACHE_DIR"])
+        assert (cache / "69b" / "listado_completo.csv").is_file()
+    assert not cache.exists()

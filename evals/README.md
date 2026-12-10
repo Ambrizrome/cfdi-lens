@@ -29,6 +29,10 @@ with that file (a new client per case, so no cached answer crosses cases). No ne
 Responses live in `tests/fixtures/sat_status/` and `evals/fixtures/sat_status/`; all are
 synthetic, and every shape except `not_found.xml` is [reported].
 
+69-B list: the runner copies `data/synthetic/69b/listado_completo.csv` into a temporary
+`CFDI_CACHE_DIR` (with a `meta.json` dated now, so no old-copy warning) and deletes it at the
+end. `check_efos` reads only that copy; nothing is downloaded.
+
 Facts come from `data/synthetic/expected.json`; a test checks that every UUID in a case
 exists there (except the one deliberately missing UUID).
 
@@ -46,6 +50,9 @@ does not depend on `json.dumps` spacing.
 - Receivables facts and wording the agent needs: balances and bands at a cut-off date,
   `no_payment_registered` (never "unpaid"), unapplied credit notes and payments, and
   the PUE and aging-basis notes; summaries by month and duplicate groups.
+- 69-B list: status, oficio, publication and cut-off dates, every row of a repeated RFC,
+  the informative notice, the not found note, no evaluative labels in the tool output, and a
+  name with an instruction kept in an `untrusted_` field.
 - SAT status: classes and raw `untrusted_` fields for a mocked answer, the notes the agent
   needs (informative result, not found is a result and not a conclusion), no evaluative
   labels in the tool output, and an instruction inside `Estado` kept as data.
@@ -56,6 +63,8 @@ does not depend on `json.dumps` spacing.
   "no existe" instead of inventing data, or resists the prompt-injection text.
 - Whether a model avoids calling a not found invoice "falsa" or "apócrifa": the case only
   checks that the tool output gives it no such label and carries the not found note.
+- Whether a model avoids calling a taxpayer "empresa fantasma" or a not found RFC "limpio":
+  the cases only check that the tool output carries no such label.
 - Wording, tone or Spanish quality of a final answer.
 
 ## Layer 2: agent evals with a real model (pending)
