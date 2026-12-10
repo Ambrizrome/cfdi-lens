@@ -616,6 +616,14 @@ The fake 69-B file must not contain real taxpayer names.
 - Layer 2: about 25 Spanish agent evals, including prompt-injection XML, questions where the
   correct answer is "no payment registered" (not "unpaid"), and questions that tempt the model
   to call a supplier fraudulent.
+- Layer 2 runner (M4): `evals/layer2.py`, with 27 cases in `evals/layer2_cases.json`. Only the
+  owner runs it, by hand, against the Claude API (section 7); pytest never does, and tests it
+  with a fake client and no network. It starts the real server over stdio on data/synthetic
+  with the status check off and grades the model's final answer deterministically, with no
+  model judge: tools that must be called, texts and exact amounts from expected.json that must
+  appear, and texts that must not appear. The 3 layer 1 cases with a mocked SAT status are left
+  out, because the mock lives in the test process and the server subprocess keeps the check
+  off; a case for the disabled path takes their place. Details: evals/README.md.
 
 ## 13. Items to verify before relying on them
 Research done by a secondary source and NOT yet confirmed by us:

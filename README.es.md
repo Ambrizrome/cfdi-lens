@@ -158,8 +158,9 @@ Detalles: [docs/PLAN.md](docs/PLAN.md) §7 y §8.
   repositorio solo hay datos sintéticos.
 - Evaluaciones: la capa 1, `.venv/bin/python evals/run_tool_evals.py`, revisa los resultados
   de las herramientas para preguntas en español, sin modelo ni internet (ver
-  [evals/README.md](evals/README.md)). La capa 2, evaluaciones del agente con un modelo, está
-  pendiente.
+  [evals/README.md](evals/README.md)). La capa 2, `.venv/bin/python -m evals.layer2`, califica
+  las respuestas de un modelo real a través de la API de Claude; cuesta dinero, nunca corre en
+  las pruebas y se ejecuta a mano.
 - Plan y auditorías: [docs/PLAN.md](docs/PLAN.md) y las auditorías de cada etapa en
   [docs/audits/](docs/audits/).
 

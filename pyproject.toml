@@ -32,6 +32,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # evals/ imports as a package: python -m evals.layer2
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 

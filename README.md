@@ -149,7 +149,8 @@ Details: [docs/PLAN.md](docs/PLAN.md) §7 and §8.
   repository.
 - Evals: layer 1, `.venv/bin/python evals/run_tool_evals.py`, checks the tool results for
   Spanish questions without a model or network (see [evals/README.md](evals/README.md)).
-  Layer 2, agent evals with a model, is pending.
+  Layer 2, `.venv/bin/python -m evals.layer2`, grades a real model's answers through the
+  Claude API; it costs money, never runs in the tests and is run by hand.
 - Plan and audits: [docs/PLAN.md](docs/PLAN.md) and the milestone audits in
   [docs/audits/](docs/audits/).
 

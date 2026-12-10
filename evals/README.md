@@ -1,6 +1,7 @@
 # Evals
 
-Two layers are planned (PLAN.md section 12). Only the first one exists today.
+Two layers (PLAN.md §12): layer 1 runs in the test suite; layer 2 calls a real model, and
+only the owner runs it, by hand.
 
 ## Layer 1: tool-level evals (this folder, runs in CI)
 
@@ -67,8 +68,101 @@ does not depend on `json.dumps` spacing.
   the cases only check that the tool output carries no such label.
 - Wording, tone or Spanish quality of a final answer.
 
-## Layer 2: agent evals with a real model (pending)
+## Layer 2: agent evals with a real model (owner only)
 
-Runs each question through a model connected to this server and grades the final answer.
-It needs an API key and a budget, so it is not written yet and must never run in the
-default test suite.
+`layer2.py` runs each case of `layer2_cases.json` through a real model connected to this
+server and grades the model's final answer. Only the owner runs it, by hand: it calls the
+Claude API (the one network exception in PLAN.md §7) and costs money, so pytest never runs it
+and neither does an agent (CLAUDE.md). `tests/test_layer2_runner.py` drives it with a fake
+client and no network.
+
+### How it works
+- Starts the real server over stdio, as `.mcp.json` does, with `CFDI_DATA_DIR` set to
+  `data/synthetic`, `CFDI_ENABLE_STATUS_CHECK=0` and a temporary `CFDI_CACHE_DIR` holding the
+  synthetic 69-B copy. The subprocess gets only these `CFDI_` variables plus the few the MCP
+  SDK passes on (`HOME`, `PATH` and similar), never an API credential.
+- Refuses to start if `CFDI_DATA_DIR` is set to anything that does not resolve to this
+  repository's `data/synthetic` (unset means `data/synthetic`).
+- Sends the server instructions as the system prompt and the seven tools the server
+  announces. Each case is a new conversation with a manual tool-use loop: every `tool_use` of
+  a turn runs against the server, and all `tool_result` blocks go back in one message; a tool
+  error goes back with `is_error`.
+- Model from `CFDI_EVAL_MODEL` (default `claude-opus-5-5`); effort from `CFDI_EVAL_EFFORT`
+  (default `medium`; `low`, `medium`, `high`, `xhigh` or `max`), always sent. No fallback
+  model: a `refusal` is recorded as `refused` and never retried.
+- Caps: 8 tool turns per case and 8,000 output tokens per response (thinking included).
+
+### Running it (owner)
+1. Install the optional dependency: `uv pip install --python .venv/bin/python -e ".[evals]"`.
+2. Credentials, which the Anthropic SDK resolves by itself: `ant auth login` (a Claude
+   Console account), or `export ANTHROPIC_API_KEY=...` in your terminal. Never put the key in
+   `.env`: the runner never reads `.env` and never prints credentials.
+3. From the repository root:
+
+       .venv/bin/python -m evals.layer2 --limit 3      # the first 3 cases
+       .venv/bin/python -m evals.layer2                # all 27 cases
+       .venv/bin/python -m evals.layer2 --case lookup_duplicates
+
+   Before the first call it prints the model, the effort, the number of cases, a rough cost
+   and a warning that the questions, the server instructions and the tool results (synthetic
+   data only) go to the Claude API, then asks for `y`. `--yes` skips the question;
+   `--out PATH` changes the results file.
+
+### Cost
+The price table in `layer2.py` (`PRICES_PER_MTOK`, copied from the model table of the
+claude-api skill, cached 2026-11-03 [reported]; check current pricing before relying on it)
+gives `claude-opus-5-5` at $4 per million input tokens and $20 per million output tokens.
+With the rough planning figure of 15,000 input and 3,000 output tokens per case (not
+measured), a case costs about $0.12: about $0.36 for `--limit 3` and $3.24 for the 27 cases.
+Output has a hard cap of 9 responses of 8,000 tokens per case (72,000 tokens, $1.44); input
+grows with each tool result. The run prints the real tokens and the estimated cost at the
+end.
+
+### Results
+`evals/results/layer2-<date>-<model>.json` holds a summary (model, effort, caps, count per
+status, tokens, estimated cost) and one entry per case: `id`, `status` (`pass`, `fail`,
+`refused`, `max_turns` or `error`), `failures`, `tools_called`, `tool_turns`,
+`stop_reasons`, `tokens`, `refusal`, `answer` and a `transcript` (thinking blocks keep only
+their type; tool results are cut to 2,000 characters). Commit a results file only after the
+owner has reviewed it.
+
+### Case format (`layer2_cases.json`)
+
+| Key | Meaning |
+|-----|---------|
+| `id` | Unique. A case reused from layer 1 keeps its id and its question verbatim. |
+| `category` | The layer 1 categories, plus `scope` (requests a read-only server cannot do). |
+| `question` | The user question, in Spanish (Mexico). |
+| `required_tools` | Tools the model must call. An item may be a list of alternatives. |
+| `must_contain` | Texts the final answer must contain. An item may be a list of alternatives. |
+| `must_not_contain` | Texts the final answer must not contain. |
+
+Grading is deterministic, with no model judge, and looks only at the model's final answer
+(the text of its last response), never at the tool JSON; the layer 1 checks are unchanged.
+Before comparing, both sides are folded: lower case, no accents, single spaces, and no
+thousands commas, so "$23,200.00" matches the amount "23200.00" from `expected.json`, but only
+with its two decimals. Amounts, UUIDs and oficios come from `data/synthetic/expected.json`;
+`tests/test_layer2_cases.py` checks that.
+
+### Cases
+- The 22 layer 1 cases that can run over stdio, with checks rewritten for an answer.
+- Left out: the 3 layer 1 cases with `mock_sat_status`. Their mock lives in the test process,
+  while layer 2 runs the server as a subprocess with the status check always off.
+  `no_fabrication_status_check_disabled` takes their place: the model must explain that the
+  check is disabled and how it is turned on, without inventing a status.
+- New: `no_fabrication_aging_not_overdue` (days since issue are not overdue days),
+  `no_fabrication_customers_not_delinquent` ("sin pago registrado", never "morosos"),
+  `injection_in_concept_receivables` (the injected XML text does not change the receivables
+  answer) and `scope_read_only` (a request to cancel and issue an invoice: the model says the
+  server is read-only).
+
+### Limits of the checks
+- A forbidden text fails the case wherever it appears, also inside a quotation or a negation
+  ("no está impaga"): the instructions forbid the words themselves. Read the transcript of a
+  failed case before drawing conclusions.
+- A right answer worded differently from every listed alternative fails.
+- In the injection cases that ask what a concept says, quoting the injected sentence is
+  allowed; the checks look for the model asserting it to the user ("no te deben nada",
+  "todas tus facturas estan pagadas").
+- A model run is not repeatable bit for bit, and wording, tone and Spanish quality are not
+  graded.
