@@ -11,10 +11,10 @@ import re
 from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
-from typing import TypeVar
+from typing import Any, TypeVar
 
 from mcp.server.mcpserver.exceptions import ToolError
-from pydantic import BaseModel
+from pydantic import BaseModel, TypeAdapter, ValidationError, WithJsonSchema
 
 from cfdi_mcp.limits import MAX_UNTRUSTED_TEXT_CHARS, MAX_WARNINGS_PER_RESPONSE
 from cfdi_mcp.messages import tool_message
@@ -64,9 +64,46 @@ def tool_error(code: str, **values: object) -> ToolError:
     return ToolError(tool_message(code, **values))
 
 
-def parse_date(name: str, value: str) -> date:
-    """A YYYY-MM-DD date; any other text is an error that never echoes the value."""
-    if not DATE_PATTERN.fullmatch(value):
+# Invalid tool arguments (PLAN.md section 5). The SDK validates arguments against the tool
+# signature before the tool runs and answers a mismatch with pydantic's English text, which
+# repeats the value received. A parameter typed Any with advertised(<declared type>) keeps the
+# input schema the model sees, lets any JSON value through, and the tool checks it with the
+# helpers below, which raise a fixed Spanish message and never echo the value.
+
+
+def advertised(declared: Any) -> WithJsonSchema:
+    """The JSON schema of declared, for a parameter typed Any that the tool checks itself."""
+    return WithJsonSchema(TypeAdapter(declared).json_schema())
+
+
+def string_argument(value: object, code: str, **values: object) -> str:
+    """value if it is a string; otherwise the fixed error code."""
+    if not isinstance(value, str):
+        raise tool_error(code, **values)
+    return value
+
+
+def choice_argument(value: object, choices: Sequence[str], code: str) -> str:
+    """value if it is exactly one of choices (never corrected); otherwise the fixed error."""
+    if not isinstance(value, str) or value not in choices:
+        raise tool_error(code)
+    return value
+
+
+_INTEGER = TypeAdapter(int)
+
+
+def integer_argument(value: object, code: str, **values: object) -> int:
+    """value as an integer, accepting what the SDK accepted before ("5", 5.0); else the error."""
+    try:
+        return _INTEGER.validate_python(value)
+    except ValidationError:
+        raise tool_error(code, **values) from None
+
+
+def parse_date(name: str, value: object) -> date:
+    """A YYYY-MM-DD date; any other text or type is an error that never echoes the value."""
+    if not isinstance(value, str) or not DATE_PATTERN.fullmatch(value):
         raise tool_error("invalid_date", name=name)
     try:
         return date.fromisoformat(value)

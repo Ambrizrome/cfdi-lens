@@ -68,6 +68,14 @@ TOOL_MESSAGES = {
         "está configurado."
     ),
     "invalid_limit": "El límite debe ser un número entre 1 y {max_limit}.",
+    "invalid_cfdi_type": (
+        "El tipo de comprobante (cfdi_type) debe ser I (ingreso), E (egreso o nota de crédito) "
+        "o P (pago)."
+    ),
+    "invalid_role": (
+        "El rol (role) debe ser issued (facturas emitidas por la empresa) o received (facturas "
+        "recibidas)."
+    ),
     "truncated": (
         "Se muestran {count} de {total_matches} facturas que cumplen los filtros. Los totales "
         "incluyen las {total_matches}. Acota las fechas o los filtros para ver el resto."

@@ -7,12 +7,14 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from types import MappingProxyType
-from typing import Literal
+from typing import Literal, get_args
 
 from cfdi_mcp.models import Invoice, PaidDocument, Payment
 
 Role = Literal["issued", "received"]
 CfdiType = Literal["I", "E", "P"]
+ROLES: tuple[str, ...] = get_args(Role)
+CFDI_TYPES: tuple[str, ...] = get_args(CfdiType)
 
 
 def invoice_role(invoice: Invoice, own_rfc: str | None) -> Role | None:

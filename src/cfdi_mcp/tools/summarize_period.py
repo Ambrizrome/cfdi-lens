@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import BaseModel, Field
 
 from cfdi_mcp.limits import MAX_SUMMARY_ROWS
 from cfdi_mcp.messages import tool_message
-from cfdi_mcp.queries import PeriodRow, Role
+from cfdi_mcp.queries import ROLES, PeriodRow, Role
 from cfdi_mcp.queries import summarize_period as summarize
 from cfdi_mcp.tools.common import (
     WarningOut,
+    advertised,
     cap_list,
     cap_warnings,
+    choice_argument,
     clip,
     load_warnings,
     open_store,
@@ -74,10 +76,15 @@ def _amounts(row: PeriodRow) -> dict:
 
 
 def summarize_period(
-    date_from: Annotated[str, Field(description="First issue date, inclusive (YYYY-MM-DD).")],
-    date_to: Annotated[str, Field(description="Last issue date, inclusive (YYYY-MM-DD).")],
+    date_from: Annotated[
+        Any, advertised(str), Field(description="First issue date, inclusive (YYYY-MM-DD).")
+    ],
+    date_to: Annotated[
+        Any, advertised(str), Field(description="Last issue date, inclusive (YYYY-MM-DD).")
+    ],
     role: Annotated[
-        Role,
+        Any,
+        advertised(Role),
         Field(
             description="issued (emitidas by the own company) or received (recibidas). "
             "Requires CFDI_OWN_RFC."
@@ -99,6 +106,7 @@ def summarize_period(
     end = parse_date("date_to", date_to)
     if start > end:
         raise tool_error("date_range_inverted", date_from=date_from, date_to=date_to)
+    role = choice_argument(role, ROLES, "invalid_role")
     store = open_store()
     own_rfc = store.settings.own_rfc
     if own_rfc is None:

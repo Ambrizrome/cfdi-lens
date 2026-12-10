@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -13,12 +13,14 @@ from cfdi_mcp.queries import Link, invoice_role, links_from
 from cfdi_mcp.tools.common import (
     PartyOut,
     WarningOut,
+    advertised,
     cap_list,
     cap_warnings,
     clip,
     money,
     open_store,
     party_out,
+    string_argument,
     tool_error,
     untrusted_text_note,
     warning_out,
@@ -137,7 +139,8 @@ def _related_by(link: Link) -> RelatedByOut:
 
 def get_invoice(
     uuid: Annotated[
-        str,
+        Any,
+        advertised(str),
         Field(
             description="Folio fiscal (UUID) of the CFDI, e.g. 6F9619FF-8B86-D011-B42D-00C04FC964FF."
         ),
@@ -156,7 +159,7 @@ def get_invoice(
     at 50 (see *_total), and never say whether something was applied to a balance: use
     ar_aging for balances.
     """
-    normalized = uuid.strip().upper()
+    normalized = string_argument(uuid, "invalid_uuid").strip().upper()
     if not UUID_PATTERN.fullmatch(normalized):
         raise tool_error("invalid_uuid")
 
