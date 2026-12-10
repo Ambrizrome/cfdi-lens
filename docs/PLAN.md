@@ -461,7 +461,8 @@ Allowed hosts:
   deadline, no retries); `EFOS_MAX_MATCHES` 20 rows per RFC, with `matches_total`;
   `EFOS_COPY_MAX_AGE_DAYS` 30 before the old-copy warning. Text from the file uses the
   500-character untrusted text cap. Besides `CFDI_DATA_DIR`, the server reads only
-  `<CFDI_CACHE_DIR>/69b/listado_completo.csv` and `meta.json`.
+  `<CFDI_CACHE_DIR>/69b/listado_completo.csv` and `meta.json`. Both must be regular files: a
+  symlink (never followed) or any other kind of file makes the copy invalid.
 - The refresh command and the loading of the 69-B copy refuse a `CFDI_CACHE_DIR`, or a `69b/`
   folder in it, that resolves (`resolve()`, symlinks followed) inside the project root or
   inside `CFDI_DATA_DIR`, with a fixed Spanish message. The refresh checks before any request

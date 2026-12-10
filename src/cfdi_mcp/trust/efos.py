@@ -16,7 +16,9 @@ rejects the whole file: without it the columns cannot be aligned.
 The local copy lives in <CFDI_CACHE_DIR>/69b/ (listado_completo.csv and meta.json), outside
 the repository, because it holds real taxpayer data: a CFDI_CACHE_DIR or 69b/ folder that
 resolves (symlinks followed) inside the project or inside CFDI_DATA_DIR is refused, both to
-refresh and to read. Reading it never downloads anything. The
+refresh and to read. listado_completo.csv and meta.json must be regular files: a symlink, or
+anything else that is not a regular file, makes the copy invalid and is never followed.
+Reading it never downloads anything. The
 parsed list is kept in memory and parsed again only when the file's mtime or size changes.
 
 Only the command `python -m cfdi_mcp.trust.efos refresh` downloads: one GET of SOURCE_URL
@@ -33,6 +35,7 @@ import io
 import json
 import os
 import re
+import stat
 import sys
 import tempfile
 import threading
@@ -392,6 +395,23 @@ def _read_meta(path: Path) -> bytes:
     return raw
 
 
+def _regular_file(path: Path) -> os.stat_result | None:
+    """lstat of a copy file, or None if it does not exist; symlinks are never followed.
+
+    Raises EfosCopyInvalid if it cannot be checked or is not a regular file (a symlink, even a
+    dangling one, a folder or a named pipe, which would block the read).
+    """
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    except OSError:
+        raise EfosCopyInvalid(f"{path.name} cannot be read") from None
+    if not stat.S_ISREG(info.st_mode):
+        raise EfosCopyInvalid(f"{path.name} is a symlink or not a regular file")
+    return info
+
+
 def load_local_copy(cache_dir: Path) -> LocalCopy:
     """The parsed local copy; never downloads.
 
@@ -399,14 +419,13 @@ def load_local_copy(cache_dir: Path) -> LocalCopy:
     """
     directory = copy_directory(cache_dir)
     path = directory / COPY_FILE
-    try:
-        stat = path.stat()
-    except FileNotFoundError:
-        raise EfosCopyMissing("there is no local copy of the 69-B list") from None
-    except OSError:
-        raise EfosCopyInvalid("the local copy cannot be read") from None
-    efos_list = _parsed_copy(path, (stat.st_mtime_ns, stat.st_size))
-    return LocalCopy(efos_list, read_downloaded_at(directory / META_FILE))
+    info = _regular_file(path)
+    if info is None:
+        raise EfosCopyMissing("there is no local copy of the 69-B list")
+    meta = directory / META_FILE
+    _regular_file(meta)
+    efos_list = _parsed_copy(path, (info.st_mtime_ns, info.st_size))
+    return LocalCopy(efos_list, read_downloaded_at(meta))
 
 
 # --- Explicit refresh -------------------------------------------------------------------------

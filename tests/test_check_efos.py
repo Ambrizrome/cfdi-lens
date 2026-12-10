@@ -213,6 +213,41 @@ async def test_copy_over_the_size_cap_is_a_fixed_error(fresh_copy, monkeypatch, 
     assert message == tool_message("efos_copy_invalid")
 
 
+@pytest.mark.parametrize("name", ["listado_completo.csv", "meta.json"])
+async def test_copy_file_that_is_a_symlink_is_a_fixed_error(fresh_copy, expected, name):
+    rfc = expected["efos"]["scenarios"]["presunto"]
+    await ok(rfc)  # loaded and kept in memory before the swap
+    path = fresh_copy / "69b" / name
+    target = fresh_copy / f"elsewhere-{name}"
+    path.rename(target)  # the same valid file, now reached through a link
+    path.symlink_to(target)
+    assert await error(rfc) == tool_message("efos_copy_invalid")
+    with pytest.raises(efos.EfosCopyInvalid):
+        efos.load_local_copy(fresh_copy)
+
+
+async def test_dangling_symlink_copy_is_a_fixed_error_not_a_missing_copy(cache, expected):
+    directory = cache / "69b"
+    directory.mkdir()
+    (directory / "listado_completo.csv").symlink_to(cache / "does-not-exist.csv")
+    assert await error(expected["efos"]["scenarios"]["presunto"]) == tool_message(
+        "efos_copy_invalid"
+    )
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs named pipes")
+@pytest.mark.parametrize("name", ["listado_completo.csv", "meta.json"])
+async def test_copy_file_that_is_a_named_pipe_is_refused_without_reading(
+    fresh_copy, expected, name
+):
+    path = fresh_copy / "69b" / name
+    path.unlink()
+    os.mkfifo(path)  # opening it to read would block until a writer appears
+    assert await error(expected["efos"]["scenarios"]["presunto"]) == tool_message(
+        "efos_copy_invalid"
+    )
+
+
 async def test_list_is_parsed_once_and_again_when_the_file_changes(
     fresh_copy, synthetic_dir, expected, monkeypatch
 ):
