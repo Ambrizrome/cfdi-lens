@@ -28,3 +28,4 @@ STATUS_CACHE_TTL_SECONDS = 900  # in-memory cache per UUID, found and not_found 
 EFOS_CSV_MAX_DECODED_BYTES = 25_000_000  # list size cap in decoded bytes (2026-12-09: 4,903,313)
 EFOS_MAX_MATCHES = 20  # check_efos rows per RFC; matches_total counts every row
 EFOS_COPY_MAX_AGE_DAYS = 30  # an older local copy gets the efos_copy_old warning
+EFOS_DOWNLOAD_TIMEOUT_SECONDS = 120  # refresh command: one request, total deadline, no retries

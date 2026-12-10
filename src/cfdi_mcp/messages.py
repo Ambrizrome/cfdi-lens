@@ -282,6 +282,54 @@ def efos_message(code: str, **values: object) -> str:
     return EFOS_MESSAGES[code].format(**values)
 
 
+# Output of the command `python -m cfdi_mcp.trust.efos refresh`, shown in the terminal of the
+# person who runs it, never to the model. Placeholders are set by the server: {path} (the copy
+# folder under CFDI_CACHE_DIR), {loaded_rows}, {discarded_rows}, {cutoff} (ISO date),
+# {max_bytes}, and {detail} (an English parser message that names columns, never row data).
+EFOS_REFRESH_MESSAGES = {
+    "efos_refresh_usage": (
+        "Uso: python -m cfdi_mcp.trust.efos refresh. Descarga del SAT el archivo "
+        "Listado_completo_69-B.csv (lista del artículo 69-B del CFF) y reemplaza la copia local "
+        "en la carpeta de CFDI_CACHE_DIR."
+    ),
+    "efos_refresh_done": (
+        "Copia local de la lista 69-B actualizada en {path}: {loaded_rows} registros cargados y "
+        "{discarded_rows} descartados por tener un RFC formado solo por X. Fecha de corte: "
+        "{cutoff}."
+    ),
+    "efos_refresh_done_no_cutoff": (
+        "Copia local de la lista 69-B actualizada en {path}: {loaded_rows} registros cargados y "
+        "{discarded_rows} descartados por tener un RFC formado solo por X. El aviso del primer "
+        "renglón no trae la fecha de corte con el formato esperado."
+    ),
+    "efos_refresh_failed": (
+        "No se pudo descargar la lista 69-B: la conexión falló o el servidor respondió con un "
+        "error. La copia local anterior, si existe, quedó intacta."
+    ),
+    "efos_refresh_timeout": (
+        "La descarga de la lista 69-B no terminó a tiempo. La copia local anterior, si existe, "
+        "quedó intacta."
+    ),
+    "efos_refresh_too_large": (
+        "La lista 69-B descargada pesa más de {max_bytes} bytes y se descartó. La copia local "
+        "anterior, si existe, quedó intacta."
+    ),
+    "efos_refresh_invalid": (
+        "La lista 69-B descargada no tiene el formato esperado y no se guardó; la copia local "
+        "anterior, si existe, quedó intacta. Detalle técnico (en inglés): {detail}"
+    ),
+    "efos_refresh_write_failed": (
+        "No se pudo guardar la copia local de la lista 69-B en la carpeta de CFDI_CACHE_DIR. "
+        "Revisa que se pueda escribir en ella y vuelve a ejecutar el comando."
+    ),
+}
+
+
+def efos_refresh_message(code: str, **values: object) -> str:
+    """Return the Spanish text for an output line of the 69-B refresh command."""
+    return EFOS_REFRESH_MESSAGES[code].format(**values)
+
+
 # Receivables (cuentas por cobrar). Fixed text with no placeholders: the invoice concerned
 # goes in the warning's uuid field and the CFDI that caused it in related_uuid (both are
 # validated UUIDs). Never use evaluative words such as "impaga" or "moroso".

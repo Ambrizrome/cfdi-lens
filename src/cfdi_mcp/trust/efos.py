@@ -16,25 +16,42 @@ rejects the whole file: without it the columns cannot be aligned.
 The local copy lives in <CFDI_CACHE_DIR>/69b/ (listado_completo.csv and meta.json), outside
 the repository, because it holds real taxpayer data. Reading it never downloads anything. The
 parsed list is kept in memory and parsed again only when the file's mtime or size changes.
+
+Only the command `python -m cfdi_mcp.trust.efos refresh` downloads: one GET of SOURCE_URL
+through the single HTTP client, then the bytes are parsed and, only if they are a 69-B list,
+written to temporary files and renamed over the copy, with a meta.json (downloaded_at,
+source_url, sha256, decoded_bytes). If anything fails, the previous copy stays as it was.
 """
 
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import json
+import os
 import re
+import sys
+import tempfile
 import threading
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Literal
 
-from cfdi_mcp.limits import EFOS_CSV_MAX_DECODED_BYTES
+import httpx
+
+from cfdi_mcp.config import cache_dir
+from cfdi_mcp.limits import EFOS_CSV_MAX_DECODED_BYTES, EFOS_DOWNLOAD_TIMEOUT_SECONDS
+from cfdi_mcp.messages import efos_refresh_message
+from cfdi_mcp.trust import http_client
+from cfdi_mcp.trust.hosts import ALLOWED_HOSTS
 
 ENCODING = "cp1252"
 SOURCE_FILE = "Listado_completo_69-B.csv"  # the only 69-B file this server uses
+_SOURCE_HOST = "wu1agsprosta001.blob.core.windows.net"
+SOURCE_URL = f"https://{_SOURCE_HOST}{ALLOWED_HOSTS[_SOURCE_HOST]}{SOURCE_FILE}"
 COPY_DIR = "69b"  # under CFDI_CACHE_DIR
 COPY_FILE = "listado_completo.csv"
 META_FILE = "meta.json"
@@ -365,3 +382,113 @@ def load_local_copy(cache_dir: Path) -> LocalCopy:
         raise EfosCopyInvalid("the local copy cannot be read") from None
     efos_list = _parsed_copy(path, (stat.st_mtime_ns, stat.st_size))
     return LocalCopy(efos_list, read_downloaded_at(directory / META_FILE))
+
+
+# --- Explicit refresh -------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class RefreshResult:
+    directory: Path
+    efos_list: EfosList
+    meta: dict
+
+
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _write_temp(directory: Path, name: str, data: bytes) -> Path:
+    """Write data to a new temporary file next to its final name; return its path."""
+    handle, temp = tempfile.mkstemp(dir=directory, prefix=f".{name}.", suffix=".tmp")
+    try:
+        with os.fdopen(handle, "wb") as file:
+            file.write(data)
+            file.flush()
+            os.fsync(file.fileno())
+    except BaseException:
+        Path(temp).unlink(missing_ok=True)
+        raise
+    return Path(temp)
+
+
+def refresh(
+    cache_dir: Path,
+    *,
+    transport: httpx.BaseTransport | None = None,
+    now: Callable[[], datetime] = _utc_now,
+) -> RefreshResult:
+    """Download the Listado completo, check that it is a 69-B list, then replace the copy.
+
+    Raises the http_client errors, EfosListInvalid or OSError; in every case the previous
+    copy is left as it was (nothing is written before the download parses).
+    """
+    raw = http_client.fetch(
+        "GET",
+        SOURCE_URL,
+        max_bytes=EFOS_CSV_MAX_DECODED_BYTES,
+        timeout=EFOS_DOWNLOAD_TIMEOUT_SECONDS,
+        transport=transport,
+    )
+    efos_list = parse_list(raw)
+    meta = {
+        "downloaded_at": now().isoformat(timespec="seconds"),
+        "source_url": SOURCE_URL,
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "decoded_bytes": len(raw),
+    }
+    directory = cache_dir / COPY_DIR
+    directory.mkdir(parents=True, exist_ok=True)
+    temps: list[Path] = []
+    try:
+        temps.append(_write_temp(directory, COPY_FILE, raw))
+        temps.append(_write_temp(directory, META_FILE, (json.dumps(meta) + "\n").encode()))
+        os.replace(temps[0], directory / COPY_FILE)
+        os.replace(temps[1], directory / META_FILE)
+    finally:
+        for temp in temps:
+            temp.unlink(missing_ok=True)  # already renamed on success
+    return RefreshResult(directory, efos_list, meta)
+
+
+def main(argv: list[str], *, transport: httpx.BaseTransport | None = None) -> int:
+    """`python -m cfdi_mcp.trust.efos refresh`. Messages are fixed text from messages.py."""
+    if argv != ["refresh"]:
+        print(efos_refresh_message("efos_refresh_usage"), file=sys.stderr)
+        return 2
+    try:
+        result = refresh(cache_dir(), transport=transport)
+    except http_client.Timeout:
+        print(efos_refresh_message("efos_refresh_timeout"), file=sys.stderr)
+        return 1
+    except http_client.TooLarge:
+        message = efos_refresh_message(
+            "efos_refresh_too_large", max_bytes=EFOS_CSV_MAX_DECODED_BYTES
+        )
+        print(message, file=sys.stderr)
+        return 1
+    except http_client.TrustHTTPError:
+        print(efos_refresh_message("efos_refresh_failed"), file=sys.stderr)
+        return 1
+    except EfosListInvalid as error:
+        print(efos_refresh_message("efos_refresh_invalid", detail=error), file=sys.stderr)
+        return 1
+    except OSError:
+        print(efos_refresh_message("efos_refresh_write_failed"), file=sys.stderr)
+        return 1
+    efos_list = result.efos_list
+    counts = {
+        "path": result.directory,
+        "loaded_rows": efos_list.loaded_rows,
+        "discarded_rows": efos_list.discarded_rows,
+    }
+    if efos_list.cutoff_date is None:
+        print(efos_refresh_message("efos_refresh_done_no_cutoff", **counts))
+    else:
+        cutoff = efos_list.cutoff_date.isoformat()
+        print(efos_refresh_message("efos_refresh_done", cutoff=cutoff, **counts))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

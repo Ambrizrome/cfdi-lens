@@ -6,6 +6,7 @@ import pytest
 
 from cfdi_mcp.messages import (
     EFOS_MESSAGES,
+    EFOS_REFRESH_MESSAGES,
     LOAD_MESSAGES,
     RECEIVABLES_MESSAGES,
     STATUS_MESSAGES,
@@ -177,3 +178,13 @@ def test_check_efos_notes_that_point_to_the_refresh_command():
     for code in ("efos_unavailable", "efos_copy_old", "efos_copy_date_unknown"):
         assert "python -m cfdi_mcp.trust.efos refresh" in EFOS_MESSAGES[code], code
     assert "python -m cfdi_mcp.trust.efos refresh" in TOOL_MESSAGES["efos_copy_invalid"]
+
+
+def test_refresh_command_messages_are_fixed_and_factual():
+    allowed = {"path", "loaded_rows", "discarded_rows", "cutoff", "max_bytes", "detail"}
+    for code, text in EFOS_REFRESH_MESSAGES.items():
+        assert fields(text) <= allowed, code
+        for label in EVALUATIVE_LABELS:
+            assert label not in text.lower(), (code, label)
+    for code in ("efos_refresh_failed", "efos_refresh_timeout", "efos_refresh_invalid"):
+        assert "anterior, si existe, quedó intacta" in EFOS_REFRESH_MESSAGES[code], code
