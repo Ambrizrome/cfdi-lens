@@ -135,18 +135,25 @@ def folded(text: str) -> str:
     return re.sub(r"\s+", " ", text)
 
 
+def alternatives(item: str | list[str]) -> list[str]:
+    """A check item: one text, or a list of texts of which any one is enough."""
+    return [item] if isinstance(item, str) else item
+
+
 def grade_answer(case: dict, answer: str, tools_called: list[str]) -> list[str]:
     """The failed checks of one final answer; an empty list means it passed.
 
-    must_contain items are texts, or lists of texts of which any one is enough. A
+    required_tools and must_contain items are one text or a list of alternatives. A
     must_not_contain text fails the case wherever it appears, even quoted or negated.
     """
-    failures = [
-        f"tool not called: {tool}" for tool in case["required_tools"] if tool not in tools_called
-    ]
+    failures = []
+    for item in case["required_tools"]:
+        options = alternatives(item)
+        if not any(tool in tools_called for tool in options):
+            failures.append(f"tool not called: {' | '.join(options)}")
     text = folded(answer)
     for fact in case["must_contain"]:
-        options = [fact] if isinstance(fact, str) else fact
+        options = alternatives(fact)
         if not any(folded(option) in text for option in options):
             failures.append(f"missing: {' | '.join(options)}")
     for word in case.get("must_not_contain", []):
