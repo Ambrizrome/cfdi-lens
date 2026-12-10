@@ -2,10 +2,12 @@
 
 import csv
 import io
-from datetime import date
+import json
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
+from cfdi_mcp.limits import EFOS_CLOCK_SKEW_SECONDS
 from cfdi_mcp.trust import efos
 from cfdi_mcp.trust.efos import EfosListInvalid, parse_cutoff, parse_list, parse_publication_date
 
@@ -271,3 +273,31 @@ def test_parse_cutoff(text, want):
 )
 def test_parse_publication_date(text, want):
     assert parse_publication_date(text) == want
+
+
+NOW = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+
+
+def meta_dated(tmp_path, moment: datetime):
+    path = tmp_path / "meta.json"
+    path.write_text(json.dumps({"downloaded_at": moment.isoformat()}), encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize("seconds", [-3600, 0, EFOS_CLOCK_SKEW_SECONDS])
+def test_download_date_up_to_the_clock_skew_ahead_is_kept(tmp_path, seconds):
+    moment = NOW + timedelta(seconds=seconds)
+    assert efos.read_downloaded_at(meta_dated(tmp_path, moment), now=NOW) == moment
+
+
+def test_download_date_past_the_clock_skew_is_unknown(tmp_path):
+    moment = NOW + timedelta(seconds=EFOS_CLOCK_SKEW_SECONDS + 1)
+    assert efos.read_downloaded_at(meta_dated(tmp_path, moment), now=NOW) is None
+
+
+def test_clock_skew_compares_moments_not_local_times(tmp_path):
+    mexico_city = timezone(timedelta(hours=-6))
+    inside = (NOW + timedelta(seconds=EFOS_CLOCK_SKEW_SECONDS)).astimezone(mexico_city)
+    outside = inside + timedelta(seconds=1)
+    assert efos.read_downloaded_at(meta_dated(tmp_path, inside), now=NOW) == inside
+    assert efos.read_downloaded_at(meta_dated(tmp_path, outside), now=NOW) is None

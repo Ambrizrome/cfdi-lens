@@ -41,14 +41,18 @@ import tempfile
 import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
 import httpx
 
 from cfdi_mcp.config import cache_dir, data_dir_from_env, project_root
-from cfdi_mcp.limits import EFOS_CSV_MAX_DECODED_BYTES, EFOS_DOWNLOAD_TIMEOUT_SECONDS
+from cfdi_mcp.limits import (
+    EFOS_CLOCK_SKEW_SECONDS,
+    EFOS_CSV_MAX_DECODED_BYTES,
+    EFOS_DOWNLOAD_TIMEOUT_SECONDS,
+)
 from cfdi_mcp.messages import efos_refresh_message, tool_message
 from cfdi_mcp.trust import http_client
 from cfdi_mcp.trust.hosts import ALLOWED_HOSTS
@@ -375,11 +379,12 @@ def _parsed_copy(path: Path, key: tuple[int, int]) -> EfosList:
         return efos_list
 
 
-def read_downloaded_at(path: Path) -> datetime | None:
+def read_downloaded_at(path: Path, now: datetime | None = None) -> datetime | None:
     """downloaded_at from meta.json as a UTC datetime.
 
-    None if meta.json is missing or invalid, or the date has no time zone or is in the future:
-    a future date would make the copy look newer than it can be.
+    None if meta.json is missing or invalid, or the date has no time zone or is more than
+    EFOS_CLOCK_SKEW_SECONDS after now (default: the current UTC time). A future date would make
+    the copy look newer than it can be; a few minutes ahead is tolerated as clock skew.
     """
     try:
         raw = _read_meta(path)
@@ -389,7 +394,8 @@ def read_downloaded_at(path: Path) -> datetime | None:
     if moment.tzinfo is None:
         return None
     moment = moment.astimezone(timezone.utc)
-    if moment > datetime.now(timezone.utc):
+    now = datetime.now(timezone.utc) if now is None else now
+    if moment > now + timedelta(seconds=EFOS_CLOCK_SKEW_SECONDS):
         return None
     return moment
 

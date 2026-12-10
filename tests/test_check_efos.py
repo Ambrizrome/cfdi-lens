@@ -192,8 +192,8 @@ async def test_missing_or_bad_meta_gives_an_unknown_copy_date(cache, synthetic_d
 @pytest.mark.parametrize(
     ("ahead", "zone"),
     [
-        (timedelta(minutes=5), timezone.utc),
-        (timedelta(minutes=5), timezone(timedelta(hours=-6))),
+        (timedelta(minutes=6), timezone.utc),
+        (timedelta(minutes=6), timezone(timedelta(hours=-6))),
         (timedelta(days=3650), timezone.utc),
     ],
 )
@@ -204,6 +204,19 @@ async def test_download_date_in_the_future_is_an_unknown_copy_date(
     data = await ok(expected["efos"]["scenarios"]["presunto"])
     assert data["downloaded_at"] is None
     assert [w["code"] for w in data["warnings"]] == ["efos_copy_date_unknown"]
+    assert data["found"] is True
+
+
+@pytest.mark.parametrize("zone", [timezone.utc, timezone(timedelta(hours=-6))])
+async def test_download_date_a_few_minutes_ahead_is_accepted_as_clock_skew(
+    cache, synthetic_dir, expected, zone
+):
+    moment = datetime.now(zone) + timedelta(minutes=4)
+    write_copy(cache, synthetic(synthetic_dir, expected), moment)
+    data = await ok(expected["efos"]["scenarios"]["presunto"])
+    utc = moment.astimezone(timezone.utc)
+    assert data["downloaded_at"] == utc.isoformat(timespec="seconds")
+    assert data["warnings"] == []
     assert data["found"] is True
 
 

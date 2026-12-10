@@ -168,7 +168,7 @@ Result conventions (from M1):
   most 20, with `matches_total` and a "Y N más" `matches_note`);
   `untrusted_list_cutoff_date_text` (record 1 as written) and `list_cutoff_date` (ISO or
   null); `downloaded_at` (UTC, from meta.json, or null when it is missing, invalid, without a
-  time zone or in the future); `source_file`;
+  time zone or more than 5 minutes in the future); `source_file`;
   `notice` (informative, open data, cut-off date, not an
   opinion on the taxpayer, accountant review); `untrusted_note`; `notes` (the not found note:
   it describes only the copy); `warnings` (copy older than 30 days, copy date unknown, cut-off
