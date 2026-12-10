@@ -661,7 +661,25 @@ Current: M4
 - M1 (done 2026-12-02): loader with satcfdi, `list_invoices`, `get_invoice`, synthetic generator, eval scaffold. Audits: docs/audits/M1a-2026-12-02.md, M1-2026-12-02.md, M1-2026-12-02-r2.md (PASS).
 - M2 (done 2026-12-03): `summarize_period`, `find_duplicates`, `ar_aging` with credit notes and 1:N payments. Audits: docs/audits/M2a-2026-12-02.md, M2a-2026-12-02-r2.md, M2b-2026-12-02.md, M2b-r2-2026-12-03.md (PASS).
 - M3 (done 2026-12-10): trust layer (`check_efos`, `check_cfdi_status`). Gate closed 2026-12-09: the checks of section 13 items 2 to 4 that M3 needs are verified; the remaining [reported] items do not block M3 (section 13 item 4). Audits: docs/audits/M3-2026-12-10.md, M3-2026-12-10-r2.md (PASS). Deferred to M4: README.md and README.es.md document `CFDI_CACHE_DIR` and the 69-B `refresh` command; `instructions.py` mentions `check_cfdi_status` and `check_efos`; the total deadline in `fetch` is checked only between chunks.
-- M4: hardening, README (en + es), release v0.1.0, pilot with 3 to 5 accountants.
+- M4: hardening, README (en + es), release v0.1.0, pilot with 3 to 5 accountants. Acceptance
+  criteria:
+  - fetch enforces its total deadline also while a single read is blocked (deferred from M3).
+  - get_invoice related_by uses an index built once at load; results unchanged.
+  - SDK argument-validation errors reach the model as fixed Spanish messages where the server
+    controls them (M1 audit finding 6, SDK errors in English); what the SDK still adds in
+    English is documented.
+  - stdio evidence: an automated test starts the real server over stdio and calls tools on
+    synthetic data.
+  - instructions.py covers the seven tools and the no_payment_registered wording rule;
+    README.md and README.es.md document setup, CFDI_CACHE_DIR, the 69-B refresh command and
+    CFDI_ENABLE_STATUS_CHECK (deferred from M3).
+  - Layer 2 agent evals (section 12): a runner for the Claude API exists and is tested without
+    network; for v0.1 the owner runs 5 to 8 layer 2 cases by hand in Claude Code and the
+    reviewed transcripts are kept in evals/; the API run of the full set is optional until
+    there is budget.
+  - Release v0.1.0 once the section 15 decisions (name, license) are made.
+  - Pilot with 3 to 5 accountants (owner task; validates section 13 item 5). Not a code
+    criterion.
 
 ## 15. Decisions pending
 Project name (check GitHub and PyPI availability), license (MIT vs Apache-2.0),
