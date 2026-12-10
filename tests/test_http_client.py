@@ -86,6 +86,7 @@ def test_host_match_ignores_case():
         # Look-alike hosts: a suffix or prefix match would accept these.
         f"https://evil-{BLOB}{EFOS_PATH}x.csv",
         f"https://{SAT}.evil.com/ConsultaCFDIService.svc",
+        f"https://{BLOB}.evil.example{EFOS_PATH}x.csv",
         f"https://other.blob.core.windows.net{EFOS_PATH}x.csv",
         "https://facturaelectronica.sat.gob.mx/ConsultaCFDIService.svc",
         f"https://{SAT}./ConsultaCFDIService.svc",
