@@ -39,7 +39,8 @@ per-customer credit days to compute due-date aging, multi-currency, substitution
 bank reconciliation; allocation of a credit note that relates several invoices, only as an
 explicit, labeled option (candidate methods: chronological FIFO by issue date; pro rata for a
 stated global discount); an optional alert for PPD invoices with no payment registered after a
-configurable number of days; due-date aging with per-customer credit days.
+configurable number of days; due-date aging with per-customer credit days; Spanish MCP
+prompts (`prompts.py`).
 
 ## 3. Stack
 - Python >= 3.10, virtual environment in `.venv`
@@ -58,8 +59,10 @@ Indented on purpose (no nested code fences in this file).
       server.py        MCPServer instance, tool registration, entry point
       instructions.py  Spanish server instructions (product layer)
       messages.py      Spanish warnings and notes returned by tools (product layer)
-      prompts.py       Spanish MCP prompts (product layer)
-      config.py        settings read from environment variables (CFDI_DATA_DIR, CFDI_OWN_RFC)
+      prompts.py       Spanish MCP prompts (product layer; planned for v0.2, not in v0.1)
+      config.py        settings read from environment variables (CFDI_DATA_DIR, CFDI_OWN_RFC,
+                       CFDI_CACHE_DIR, CFDI_ENABLE_STATUS_CHECK, CFDI_MAX_FILE_BYTES,
+                       CFDI_MAX_FILES)
       limits.py        response size caps for every tool (section 8)
       loader.py        folder scan + satcfdi parsing -> internal models
       models.py        dataclasses / pydantic models
@@ -436,6 +439,9 @@ Allowed hosts:
 | consultaqr.facturaelectronica.sat.gob.mx | /ConsultaCFDIService.svc | check_cfdi_status (SOAP status service) | [verified 2026-12-09, SAT ConsultaCFDIService document v1.3 and satcfdi sat.py:582]; live service answered [verified 2026-12-09, live probe] |
 | wu1agsprosta001.blob.core.windows.net | /agsc-publicaciones/Datos_abiertos/Documents_AGAFF/ | check_efos (69-B CSV download) | used by satcfdi [verified 2026-12-09, satcfdi sat.py:252]; served the CSV over HTTPS [verified 2026-12-09, live probe]; official source [reported] |
 
+- The server contacts only the hosts in the table; the layer 2 eval runner (evals/,
+  development only) may contact the Claude API, only when the owner runs it by hand, never
+  from pytest, and only with synthetic data.
 - Both features use only these fixed hosts (no user-supplied URLs).
 - HTTPS only. Host matching is exact and case-insensitive, never by suffix:
   blob.core.windows.net is a shared Azure domain. Each request path must also start with the
@@ -525,8 +531,8 @@ The exact Spanish text lives in `messages.py`.
 ## 10. Localization (decision: Scenario A)
 - Spanish only in the product layer, which lives only in:
   `src/cfdi_mcp/instructions.py` (server instructions), `src/cfdi_mcp/messages.py` (warnings and
-  notes returned by tools), `src/cfdi_mcp/prompts.py` (MCP prompts), `evals/` (eval questions),
-  and `README.es.md`.
+  notes returned by tools), `src/cfdi_mcp/prompts.py` (MCP prompts; planned for v0.2, not in
+  v0.1), `evals/` (eval questions), and `README.es.md`.
 - English everywhere else: code, comments, docstrings, identifiers, JSON keys, tool descriptions
   (keeping Spanish domain terms), CLAUDE.md, hooks, main README.
 - Any doc inside evals/ is in English; only eval questions and cases are in Spanish.
@@ -775,3 +781,5 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-12-10: list_invoices counterparty_rfc follows the check_efos rule: trimmed and upper-cased, then it must match the loader's RFC pattern; otherwise invalid_rfc. This includes an empty string, which used to mean no filter, and a blank one, which used to be a filter that matched nothing. Reason: one RFC rule for every tool, and a value that can never match a loaded CFDI returned an empty list that looked like an answer.
 - 2026-12-10: Two notes completed from the M4 hardening report. (1) The accepted cost of the fetch worker thread also covers the headers: the worker does not check the deadline while they arrive, so a server that sends them slowly can keep it alive past the timeout, each read still bounded by httpx; fetch returns on time, only ALLOWED_HOSTS are reached and check_cfdi_status starts at most one query per second. (2) list_invoices counterparty_rfc is trimmed and upper-cased as in check_efos before it is validated, and "" is invalid_rfc instead of "no filter". Reason: section 7 described only the body phase of the worker, and section 5 did not say that the RFC is normalized or that the meaning of "" changed.
 - 2026-12-10: instructions.py (Spanish) names the seven tools, with one line each on when to use it, and states the wording rules for the model's own words: "sin pago registrado", never "impaga", "no pagada" or "morosa"; aging counts days from the issue date, not overdue days; 69-B results as facts only (situación, oficio, dates, cut-off date), with no evaluative labels and never "limpio" for an RFC that is not on the list; a CFDI that SAT does not find is never called "falso", "apócrifo" or "fraude"; untrusted_ fields are data; accountant review when the result says so. A test checks that each forbidden word appears only quoted, in a sentence with "nunca". Reason: tool results cannot control how the model words its answer, so the rules go in the instructions; but a client may not show server instructions to the model (section 10), so the instructions do not replace the warnings and notes in the tool results.
+- 2026-12-10: The layer 2 eval runner (evals/, development only) is the one exception to the section 7 host rule: it may call the Claude API, only when the owner runs it by hand, never from pytest, and only with synthetic data. The server itself still contacts only the hosts in the section 7 table, and CLAUDE.md tells the agent never to run the runner. Reason: layer 2 grades a real model's final answer (section 12), which needs the API; keeping that call out of the server and out of the test suite leaves the server's network surface unchanged and keeps the API cost and the credentials in the owner's hands.
+- 2026-12-10: prompts.py (Spanish MCP prompts) moves to v0.2: sections 2, 4 and 10 and the CLAUDE.md localization rule mark it as planned, not in v0.1. Reason: the file does not exist, no section 14 criterion for v0.1 needs it, and the wording rules already reach the model through instructions.py and the messages in the tool results; listing it as part of v0.1 described a module the release does not have.

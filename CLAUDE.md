@@ -46,8 +46,8 @@ docs/PLAN.md section 14.
 ## Localization
 - The product audience is Mexican PYMES, so user-facing product text is in Spanish (Mexico).
 - Spanish product text may live only in: `src/cfdi_mcp/instructions.py` (server instructions),
-  `src/cfdi_mcp/messages.py` (tool warnings and notes), `src/cfdi_mcp/prompts.py` (MCP prompts),
-  `evals/`, and `README.es.md`. Do not translate it to English or "fix" it.
+  `src/cfdi_mcp/messages.py` (tool warnings and notes), `src/cfdi_mcp/prompts.py` (MCP prompts)
+  (planned, v0.2), `evals/`, and `README.es.md`. Do not translate it to English or "fix" it.
 - Tool descriptions stay in English but keep Spanish domain terms (CFDI, factura, PUE, PPD, RFC).
 - Exception: synthetic invoice content (names, concept descriptions, injection texts) may be
   Spanish in `scripts/generate_synthetic.py`, `data/synthetic/` and tests. It is data, not
@@ -61,7 +61,8 @@ docs/PLAN.md section 14.
   XXE-safe (PLAN.md section 8) or pre-validate with `defusedxml`. Never use plain `xml.etree`.
 - Never read, store or log e.firma, CSD, keys or passwords.
 - Network access only to the allowed hosts listed in PLAN.md section 7 (`ALLOWED_HOSTS`);
-  tests never use the network.
+  tests never use the network. Exception: the layer 2 eval runner (PLAN.md section 7) may
+  call the Claude API when the owner runs it; never run it yourself.
 - Bound every tool response: cap lists, warnings and text lengths, and say how many items
   were omitted.
 - 69-B results: include status, oficio, publication date and list cut-off date; distinguish
