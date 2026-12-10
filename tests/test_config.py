@@ -4,7 +4,14 @@ from pathlib import Path
 
 import pytest
 
-from cfdi_mcp.config import DEFAULT_MAX_FILE_BYTES, DEFAULT_MAX_FILES, settings_from_env
+from cfdi_mcp.config import (
+    DEFAULT_MAX_FILE_BYTES,
+    DEFAULT_MAX_FILES,
+    cache_dir,
+    data_dir_from_env,
+    settings_from_env,
+    status_check_enabled,
+)
 
 
 def test_defaults():
@@ -38,3 +45,30 @@ def test_data_dir_is_required():
 def test_limits_must_be_positive_integers(value):
     with pytest.raises(ValueError, match="CFDI_MAX_FILES"):
         settings_from_env({"CFDI_DATA_DIR": "d", "CFDI_MAX_FILES": value})
+
+
+@pytest.mark.parametrize(("value", "enabled"), [("1", True), ("true", True), (" TRUE ", True)])
+def test_status_check_enabled_values(value, enabled):
+    assert status_check_enabled({"CFDI_ENABLE_STATUS_CHECK": value}) is enabled
+
+
+@pytest.mark.parametrize("value", ["", "0", "false", "yes", "on", "2"])
+def test_status_check_is_off_unless_explicitly_enabled(value):
+    assert status_check_enabled({"CFDI_ENABLE_STATUS_CHECK": value}) is False
+    assert status_check_enabled({}) is False
+
+
+def test_cache_dir_defaults_to_the_user_cache_outside_the_repository():
+    assert cache_dir({}) == Path.home() / ".cache" / "cfdi-mcp"
+    assert cache_dir({"CFDI_CACHE_DIR": "   "}) == Path.home() / ".cache" / "cfdi-mcp"
+
+
+def test_cache_dir_from_the_environment():
+    assert cache_dir({"CFDI_CACHE_DIR": " /tmp/cfdi-cache "}) == Path("/tmp/cfdi-cache")
+    assert cache_dir({"CFDI_CACHE_DIR": "~/x"}) == Path.home() / "x"
+
+
+def test_data_dir_from_env_reads_cfdi_data_dir_as_the_loader_does():
+    assert data_dir_from_env({"CFDI_DATA_DIR": " data/synthetic "}) == Path("data/synthetic")
+    assert data_dir_from_env({"CFDI_DATA_DIR": "  "}) is None
+    assert data_dir_from_env({}) is None

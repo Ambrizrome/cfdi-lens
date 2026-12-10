@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import socket
 import sys
 from pathlib import Path
 
@@ -9,6 +10,23 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SYNTHETIC_DIR = REPO_ROOT / "data" / "synthetic"
+
+
+class NetworkDisabledError(RuntimeError):
+    """Raised when a test tries to resolve a name or open a real network connection."""
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    """Make every real DNS lookup or socket connection fail, in every test."""
+
+    def refuse(*args, **kwargs):
+        raise NetworkDisabledError("tests must not use the network")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket.socket, "connect_ex", refuse)
+    monkeypatch.setattr(socket, "create_connection", refuse)
+    monkeypatch.setattr(socket, "getaddrinfo", refuse)
 
 
 @pytest.fixture(scope="session")
