@@ -114,8 +114,11 @@ Result conventions (from M1):
   invalid_cfdi_type, invalid_role, invalid_rfc, invalid_uuid), never pydantic text or the
   value received. The parameters are typed Any with the declared input schema
   (WithJsonSchema), so the schema the model sees does not change, and the tool checks the
-  value itself; limit accepts what the SDK accepted before ("5", 5.0). cfdi_type and role
-  are never corrected (no case folding). What the SDK still adds in English: every tool error
+  value itself; limit accepts what the SDK accepted before ("5", 5.0), but not a boolean
+  (true or false is invalid_limit). counterparty_rfc follows the check_efos rule: trimmed
+  and upper-cased, then it must match the loader's RFC pattern, otherwise invalid_rfc (an
+  empty or blank string too). cfdi_type and role are never corrected (no case folding).
+  What the SDK still adds in English: every tool error
   starts with "Error executing tool <name>: ", and a missing required argument is rejected
   by the SDK before the tool runs, with pydantic's English text, which can repeat the other
   arguments.
@@ -418,12 +421,13 @@ check_cfdi_status:
   does not handle N 601 or N 602 and returns raw text.
   [verified 2026-12-09, satcfdi 26.11.1 sat.py:511-519, 588-592]
   The SOAP response is untrusted XML and is parsed with defusedxml.
-- One query per call, with no retries and no backoff. Each request has a 10 s timeout (a
-  total deadline that includes reading the body), and at least 1 s passes between two real
-  queries in the process. Answers are cached only in memory, per UUID, for 15 minutes; only
-  found and not_found answers are cached, never errors, unknown or invalid_expression
-  answers. A cached answer keeps its original queried_at and is marked from_cache. Limits in
-  section 8.
+- One query per call, with no retries and no backoff. Each request has a 10 s timeout, which
+  is also its total deadline (see the HTTP client below). At least 1 s passes between the
+  starts of two real queries in the process: the interval is measured from the moment the
+  previous query was sent, also when it ended in a timeout. Answers are cached only in
+  memory, per UUID, for 15 minutes; only found and not_found answers are cached, never
+  errors, unknown or invalid_expression answers. A cached answer keeps its original
+  queried_at and is marked from_cache. Limits in section 8.
 
 Allowed hosts:
 | Host | Path prefix | Use | Status |
@@ -438,6 +442,14 @@ Allowed hosts:
 - The code keeps them in an `ALLOWED_HOSTS` constant in `src/cfdi_mcp/trust/hosts.py`.
   A test fails if any other host is contacted.
 - All HTTP goes through a single client module that enforces ALLOWED_HOSTS (implemented in M3).
+- Total deadline (M4): the timeout of `fetch` is both the httpx timeout of each network
+  operation and the total deadline of the request. `fetch` runs the request in a daemon
+  worker thread and waits for its result only for the time left, so it raises Timeout at the
+  deadline even while a single read is blocked; the tests accept timeout + 1 s. The worker is
+  not stopped: it can keep reading until an httpx per-operation timeout ends it or until it
+  reads the next body chunk after the deadline, and its result is then dropped. The worker
+  only reads: the 69-B copy and the status cache are written by the caller, after `fetch`
+  returns.
 - Tests never touch the network.
 
 ## 8. Security
@@ -753,3 +765,6 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-12-10: Deferred (M3 r2 audit, new finding 4): the 69-B copy files are checked with lstat and then opened by path, so a file swapped for a symlink between the two steps would be followed once (TOCTOU). Accepted for now: whoever can write in the copy folder already controls the copy, and the usual fix, opening with O_NOFOLLOW, does not exist on Windows.
 - 2026-12-10: get_invoice related_by reads an index built once when the store loads (related UUID to the relations that name it; sources by date, then UUID; every source, including CFDI issued by a third party) instead of scanning every loaded CFDI on each call. The results are unchanged: the ground-truth tests did not change. Reason: each call sorted and scanned the whole folder, while the store is loaded once and does not change until a restart.
 - 2026-12-10: A tool argument with a wrong JSON type or an invalid value gets a fixed Spanish message from messages.py, never pydantic's English text or the value received. Parameters are typed Any with the declared input schema (WithJsonSchema) and checked in the tool; the SDK is not patched. The SDK prefix "Error executing tool <name>: " and the SDK error for a missing required argument stay in English, documented in section 5. Reason: M1 audit finding 6; the SDK validation text is English and repeats the value received, which can be anything the model sent.
+- 2026-12-10: fetch keeps its total deadline with a daemon worker thread: the request runs in the worker, the caller waits for the time left and then raises Timeout (the same error type as before) and drops any later result. Accepted cost: after a Timeout the worker thread and its socket can stay alive for a while, until an httpx per-operation timeout ends the worker or it reads the next body chunk after the deadline. The worker only reads; the 69-B copy and the status cache are written by the caller, after fetch returns. The 1 s minimum between status queries is still measured from the start of the previous query, so a query sent after a Timeout can overlap with the worker of the previous one. Reason: httpcore takes the read timeout once per response body [verified 2026-12-10, httpcore 1.0.9 _sync/http11.py:199-200], so a per-read timeout cannot shrink as the deadline gets close, and the check between chunks missed a single blocked read (deferred from M3). The other options were a custom httpcore network backend (strict and without threads, but 60 to 80 lines tied to httpcore internals), a 1 s per-operation timeout (a slow but valid SAT answer would fail) and documenting the old behavior.
+- 2026-12-10: A boolean list_invoices limit (true or false) is invalid_limit. Reason: pydantic reads true as 1 and false as 0, and the 2026-12-03 rule forbids correcting a filter without saying so.
+- 2026-12-10: list_invoices counterparty_rfc follows the check_efos rule: trimmed and upper-cased, then it must match the loader's RFC pattern; otherwise invalid_rfc. This includes an empty string, which used to mean no filter, and a blank one, which used to be a filter that matched nothing. Reason: one RFC rule for every tool, and a value that can never match a loaded CFDI returned an empty list that looked like an answer.
