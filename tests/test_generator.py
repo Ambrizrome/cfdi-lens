@@ -129,3 +129,19 @@ def test_summary_truth_is_consistent(expected):
                     assert row["currency"] == "XXX" and row["total"] is None
                 else:
                     assert Decimal(row["total"]) > 0
+
+
+def test_status_checks_point_to_loaded_invoices_and_existing_fixtures(expected):
+    checks = expected["status_checks"]
+    assert set(checks) == {"cancelled", "active", "not_found", "unknown"}
+    assert checks["cancelled"]["estado_class"] == "cancelled"  # the PLAN section 11 scenario
+    fixtures = REPO_ROOT / "tests" / "fixtures" / "sat_status"
+    for scenario, check in checks.items():
+        invoice = expected["invoices"][check["uuid"]]
+        assert check["id"] == check["uuid"], scenario
+        assert (check["re"], check["rr"], check["tt"]) == (
+            invoice["issuer_rfc"],
+            invoice["receiver_rfc"],
+            invoice["total"],
+        ), scenario
+        assert (fixtures / check["mocked_response"]).is_file(), scenario

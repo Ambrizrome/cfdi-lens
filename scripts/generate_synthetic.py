@@ -34,6 +34,11 @@ UUID and folio but the same issuer, receiver, issue day and total (possible dupl
 a received invoice, so it does not touch the receivables. Its UUIDs come after all earlier
 keys.
 
+Scenarios (M3, check_cfdi_status): four existing invoices get a mocked SAT status answer in
+the tests (cancelled, active, not found, unknown values). No XML file is added, so no other
+truth changes. expected.json records, per scenario, the re, rr, tt and id the query must
+send, the mocked response file and the classes the tool must report.
+
 The ground truth in expected.json is computed HERE, with simple arithmetic on the amounts
 written in each scenario. Nothing is imported from src/cfdi_mcp, so the truth stays
 independent of the code under test. Rule judgments that are not arithmetic (which single
@@ -1271,6 +1276,40 @@ def duplicates_truth(uuids: dict[str, str]) -> dict:
     }
 
 
+# (scenario, invoice key, mocked SAT response in tests/fixtures/sat_status, code_class,
+# estado_class). The classes are stated here, not computed. *_reported.xml answers have a
+# [reported] shape that the live probe of 2026-12-09 did not show.
+STATUS_CHECKS: tuple[tuple[str, str, str, str, str], ...] = (
+    ("cancelled", "issued_pue", "found_cancelado_reported.xml", "found", "cancelled"),
+    ("active", "issued_ppd", "found_vigente_reported.xml", "found", "active"),
+    ("not_found", "received_pue", "not_found.xml", "not_found", "not_found"),
+    ("unknown", "credit_note", "unknown_values.xml", "unknown", "unknown"),
+)
+
+
+def status_checks_truth(uuids: dict[str, str]) -> dict:
+    """re, rr, tt and id that a status query for each scenario must send (plain formatting)."""
+    by_key = {spec.key: spec for spec in ALL_SPECS}
+    truth = {}
+    for scenario, key, response, code_class, estado_class in STATUS_CHECKS:
+        spec = by_key[key]
+        parts = {
+            "re": spec.issuer.rfc,
+            "rr": spec.receiver.rfc,
+            "tt": _money(spec.total),  # the Total attribute as written in the XML
+            "id": uuids[key],
+        }
+        truth[scenario] = {
+            "uuid": uuids[key],
+            **parts,
+            "expression": "?" + "&".join(f"{name}={value}" for name, value in parts.items()),
+            "mocked_response": response,
+            "code_class": code_class,
+            "estado_class": estado_class,
+        }
+    return truth
+
+
 def build_expected(uuids: dict[str, str]) -> dict:
     """Ground truth for the generated files. Money is a string to keep it exact."""
     by_key = {spec.key: spec for spec in ALL_SPECS}
@@ -1298,6 +1337,7 @@ def build_expected(uuids: dict[str, str]) -> dict:
         },
         "summaries": [summary_truth(*query, uuids) for query in SUMMARY_QUERIES],
         "find_duplicates": duplicates_truth(uuids),
+        "status_checks": status_checks_truth(uuids),
     }
 
 

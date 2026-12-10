@@ -2690,5 +2690,51 @@
         ]
       }
     ]
+  },
+  "status_checks": {
+    "cancelled": {
+      "uuid": "F5057FEE-4C3E-4459-82DD-21250B729601",
+      "re": "EKU9003173C9",
+      "rr": "AAA010101AAA",
+      "tt": "11600.00",
+      "id": "F5057FEE-4C3E-4459-82DD-21250B729601",
+      "expression": "?re=EKU9003173C9&rr=AAA010101AAA&tt=11600.00&id=F5057FEE-4C3E-4459-82DD-21250B729601",
+      "mocked_response": "found_cancelado_reported.xml",
+      "code_class": "found",
+      "estado_class": "cancelled"
+    },
+    "active": {
+      "uuid": "F41FCB28-E1EC-4229-9AA5-148C01A8C3F5",
+      "re": "EKU9003173C9",
+      "rr": "BBB010101BBB",
+      "tt": "29000.00",
+      "id": "F41FCB28-E1EC-4229-9AA5-148C01A8C3F5",
+      "expression": "?re=EKU9003173C9&rr=BBB010101BBB&tt=29000.00&id=F41FCB28-E1EC-4229-9AA5-148C01A8C3F5",
+      "mocked_response": "found_vigente_reported.xml",
+      "code_class": "found",
+      "estado_class": "active"
+    },
+    "not_found": {
+      "uuid": "B7B3FF7B-623D-48DF-8CD5-8CC6F137BDC5",
+      "re": "CCC010101CCC",
+      "rr": "EKU9003173C9",
+      "tt": "4060.00",
+      "id": "B7B3FF7B-623D-48DF-8CD5-8CC6F137BDC5",
+      "expression": "?re=CCC010101CCC&rr=EKU9003173C9&tt=4060.00&id=B7B3FF7B-623D-48DF-8CD5-8CC6F137BDC5",
+      "mocked_response": "not_found.xml",
+      "code_class": "not_found",
+      "estado_class": "not_found"
+    },
+    "unknown": {
+      "uuid": "E52FEC14-2D75-4A6A-8584-0F4CE50EE168",
+      "re": "EKU9003173C9",
+      "rr": "BBB010101BBB",
+      "tt": "2320.00",
+      "id": "E52FEC14-2D75-4A6A-8584-0F4CE50EE168",
+      "expression": "?re=EKU9003173C9&rr=BBB010101BBB&tt=2320.00&id=E52FEC14-2D75-4A6A-8584-0F4CE50EE168",
+      "mocked_response": "unknown_values.xml",
+      "code_class": "unknown",
+      "estado_class": "unknown"
+    }
   }
 }
