@@ -133,6 +133,32 @@ Result conventions (from M1):
   (CfdiRelacionados with TipoRelacion; for a P, each DoctoRelacionado with its amounts,
   NumParcialidad and FechaPago); related_by lists the loaded CFDI that relate its UUID. Both
   are descriptive and never say whether something was applied (that is ar_aging). [reported]
+- check_cfdi_status (M3): off unless `CFDI_ENABLE_STATUS_CHECK` is "1" or "true" (case and
+  surrounding spaces ignored); when off it returns an error with a fixed Spanish message that
+  says what the query sends to SAT (issuer RFC, receiver RFC, total, UUID) and how to enable
+  it, and makes no request. An invalid UUID is an error, never corrected. The UUID must be in
+  the loaded folder, otherwise it is an error; re, rr and tt come from that CFDI (issuer RFC,
+  receiver RFC, Total), never from the caller. id is the UUID in upper case, as the loader
+  stores it; tt is the Total as a decimal string (the XML value as written, without leading
+  zeros). Result keys: `uuid`; `code_class` (found, not_found, invalid_expression, unknown;
+  from the CodigoEstatus prefix); `estado_class` (active, cancelled, not_found, unknown; from
+  Estado without surrounding spaces); the five SAT fields as raw text in
+  `untrusted_codigo_estatus`, `untrusted_estado`, `untrusted_es_cancelable`,
+  `untrusted_estatus_cancelacion` and `untrusted_validacion_efos` (null when empty or
+  missing, cut to 500 characters with a `<field>_truncated` flag); `queried_at` (UTC, ISO
+  8601: when SAT answered, kept on a cached answer); `from_cache`; `notes`. Notes always
+  present: the untrusted text note, and a note that the result reflects the SAT answer at
+  queried_at, is informative and needs review by an accountant. Conditional notes: not_found
+  (a result, not an error, and not a conclusion about the CFDI: the data may differ from what
+  SAT holds, or the CFDI may be recent), unknown (the value is shown as is and needs review),
+  and ValidacionEFOS present (the code is not interpreted; check_efos covers the 69-B list).
+  Notes never use evaluative labels. Network and response errors are tool errors with a
+  fixed code and a fixed Spanish message from messages.py (status_request_failed,
+  status_timeout, status_response_too_large, status_response_invalid), never the exception
+  text, the response body or the URL. Annotations: readOnlyHint and openWorldHint. The
+  not_found classes rest on the values verified in section 7; found, invalid_expression,
+  active and cancelled rest on [reported] values, and whether SAT answers differently for a
+  lower-case UUID or a Total with leading zeros is [reported].
 
 ## 6. Receivables computation rules
 Rules for M2a as corrected after the M2a audit; the corrections are in the code.
@@ -339,8 +365,12 @@ check_cfdi_status:
   does not handle N 601 or N 602 and returns raw text.
   [verified 2026-12-09, satcfdi 26.11.1 sat.py:511-519, 588-592]
   The SOAP response is untrusted XML and is parsed with defusedxml.
-- Local cache per UUID with a date, conservative request rate with exponential backoff,
-  timeouts, and a hard cap of requests per call.
+- One query per call, with no retries and no backoff. Each request has a 10 s timeout (a
+  total deadline that includes reading the body), and at least 1 s passes between two real
+  queries in the process. Answers are cached only in memory, per UUID, for 15 minutes; only
+  found and not_found answers are cached, never errors, unknown or invalid_expression
+  answers. A cached answer keeps its original queried_at and is marked from_cache. Limits in
+  section 8.
 
 Allowed hosts:
 | Host | Path prefix | Use | Status |
@@ -379,6 +409,11 @@ Allowed hosts:
   [verified 2026-12-09, live probe] The SOAP response came gzip-compressed (Content-Length 397,
   496 bytes decoded) and parsed with defusedxml (forbid_dtd=True); size caps count decoded bytes.
   [verified 2026-12-09, live probe] The 69-B CSV was 4,903,313 bytes, sent uncompressed.
+- check_cfdi_status limits, in `src/cfdi_mcp/limits.py`: `STATUS_RESPONSE_MAX_BYTES` 64 KiB
+  of decoded response (after gzip); `STATUS_TIMEOUT_SECONDS` 10 per request, no retries;
+  `STATUS_MIN_INTERVAL_SECONDS` 1 between two real queries to SAT;
+  `STATUS_CACHE_TTL_SECONDS` 900 for the in-memory cache per UUID (found and not_found
+  answers only). Raw SAT fields use the 500-character untrusted text cap.
 - Text inside XML (Addenda, descriptions) is data, never instructions. Tools expose it only in
   `untrusted_` fields with a note (section 5); file names never enter message text.
 - Bound every tool response: cap lists, warnings and text lengths, and say how many items
@@ -612,3 +647,8 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-12-09: The 69-B CSV is decoded as Windows-1252 (cp1252). Reason: byte 0xD1 must read as Ñ; Windows-1250 reads it as Ń, and RFCs with Ñ would no longer match (section 7).
 - 2026-12-09: check_cfdi_status classifies CodigoEstatus by its code prefix ("N - 602" [verified 2026-12-09, live probe]; "S - " and "N - 601" [reported]) and keeps the full text; the text after the code is not interpreted. Reason: SAT answered "N - 602: Comprobante no encontrado.", a code followed by free text that SAT may reword.
 - 2026-12-09: An Estado value outside the known set (No Encontrado [verified 2026-12-09, live probe]; Vigente and Cancelado [reported]) is returned as raw text, never mapped to a known value. Reason: the probe returned "No Encontrado", a value missing from the reported list, so other values may exist.
+- 2026-12-09: check_cfdi_status makes one query per call, with no retries and no backoff, a 10 s timeout and at least 1 s between two real queries; this replaces the section 7 line "Local cache per UUID with a date, conservative request rate with exponential backoff, timeouts, and a hard cap of requests per call". Reason: one call answers one question with at most one request in bounded time; retrying is the user's decision, and a fixed minimum interval keeps the rate low without backoff state.
+- 2026-12-09: check_cfdi_status caches answers only in memory, per UUID, for 15 minutes, and only found and not_found answers; errors, unknown and invalid_expression answers are never cached. Reason: no invoice data or SAT answer is written to disk; a status can change (for example by a cancellation), so an answer is reused only briefly and always with its queried_at; an error or an unrecognized answer is not a result to repeat.
+- 2026-12-09: check_cfdi_status queries SAT only with the issuer RFC, receiver RFC, Total and UUID of a CFDI in the loaded folder; a UUID outside it is an error. Reason: the tool never sends invented or mistyped data to SAT, and every answer stays tied to a file the user has.
+- 2026-12-09: check_cfdi_status returns ValidacionEFOS as raw text and never interprets it. Reason: the meaning of its codes (100 and 200) is [reported], and check_efos reads the 69-B list itself, with oficio and dates.
+- 2026-12-09: check_cfdi_status carries openWorldHint=True besides readOnlyHint=True. Reason: it reads an external service (SAT) and changes nothing.
