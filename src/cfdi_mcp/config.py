@@ -7,7 +7,8 @@ CFDI_MAX_FILES       cap on the number of XML files read (default 10,000)
 CFDI_ENABLE_STATUS_CHECK  "1" or "true" lets check_cfdi_status query SAT (off by default:
                      the query sends the issuer RFC, receiver RFC, total and UUID to SAT)
 CFDI_CACHE_DIR       folder for downloaded public data (the 69-B list copy in 69b/);
-                     default ~/.cache/cfdi-mcp, outside the repository
+                     default ~/.cache/cfdi-mcp; it may not resolve inside the project or
+                     inside CFDI_DATA_DIR
 """
 
 from __future__ import annotations
@@ -56,6 +57,25 @@ def cache_dir(env: Mapping[str, str] | None = None) -> Path:
     env = os.environ if env is None else env
     raw = env.get("CFDI_CACHE_DIR", "").strip()
     return Path(raw).expanduser() if raw else Path.home() / ".cache" / "cfdi-mcp"
+
+
+def data_dir_from_env(env: Mapping[str, str] | None = None) -> Path | None:
+    """CFDI_DATA_DIR as the loader reads it, or None when it is not set."""
+    env = os.environ if env is None else env
+    raw = env.get("CFDI_DATA_DIR", "").strip()
+    return Path(raw) if raw else None
+
+
+def project_root() -> Path | None:
+    """The source checkout this package runs from (src/ layout next to pyproject.toml).
+
+    None for an installed package (site-packages), which has no project folder.
+    """
+    package = Path(__file__).resolve().parent
+    root = package.parent.parent
+    if package.parent.name == "src" and (root / "pyproject.toml").is_file():
+        return root
+    return None
 
 
 def settings_from_env(env: Mapping[str, str] | None = None) -> Settings:

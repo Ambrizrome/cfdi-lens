@@ -14,6 +14,7 @@ from cfdi_mcp.messages import efos_message
 from cfdi_mcp.tools.common import WarningOut, cap_list, clip, tool_error
 from cfdi_mcp.trust.efos import (
     SOURCE_FILE,
+    CacheDirNotAllowed,
     EfosCopyInvalid,
     EfosCopyMissing,
     EfosRow,
@@ -167,6 +168,8 @@ def check_efos(
         )
     except EfosCopyInvalid:
         raise tool_error("efos_copy_invalid") from None
+    except CacheDirNotAllowed:
+        raise tool_error("efos_cache_dir_not_allowed") from None
 
     efos_list = copy.efos_list
     rows, total, matches_note = cap_list(

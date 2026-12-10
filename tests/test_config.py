@@ -8,6 +8,7 @@ from cfdi_mcp.config import (
     DEFAULT_MAX_FILE_BYTES,
     DEFAULT_MAX_FILES,
     cache_dir,
+    data_dir_from_env,
     settings_from_env,
     status_check_enabled,
 )
@@ -65,3 +66,9 @@ def test_cache_dir_defaults_to_the_user_cache_outside_the_repository():
 def test_cache_dir_from_the_environment():
     assert cache_dir({"CFDI_CACHE_DIR": " /tmp/cfdi-cache "}) == Path("/tmp/cfdi-cache")
     assert cache_dir({"CFDI_CACHE_DIR": "~/x"}) == Path.home() / "x"
+
+
+def test_data_dir_from_env_reads_cfdi_data_dir_as_the_loader_does():
+    assert data_dir_from_env({"CFDI_DATA_DIR": " data/synthetic "}) == Path("data/synthetic")
+    assert data_dir_from_env({"CFDI_DATA_DIR": "  "}) is None
+    assert data_dir_from_env({}) is None

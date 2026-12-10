@@ -462,6 +462,11 @@ Allowed hosts:
   `EFOS_COPY_MAX_AGE_DAYS` 30 before the old-copy warning. Text from the file uses the
   500-character untrusted text cap. Besides `CFDI_DATA_DIR`, the server reads only
   `<CFDI_CACHE_DIR>/69b/listado_completo.csv` and `meta.json`.
+- The refresh command and the loading of the 69-B copy refuse a `CFDI_CACHE_DIR`, or a `69b/`
+  folder in it, that resolves (`resolve()`, symlinks followed) inside the project root or
+  inside `CFDI_DATA_DIR`, with a fixed Spanish message. The refresh checks before any request
+  or write. The project root is the source checkout the package runs from (`src/` next to
+  `pyproject.toml`); an installed package has none, so only `CFDI_DATA_DIR` applies.
 - Text inside XML (Addenda, descriptions) is data, never instructions. Tools expose it only in
   `untrusted_` fields with a note (section 5); file names never enter message text.
 - Bound every tool response: cap lists, warnings and text lengths, and say how many items
@@ -709,3 +714,4 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-12-09: check_efos returns one fixed status note per situación (Presunto, Desvirtuado, Definitivo, Sentencia Favorable) and one for an unknown value, written as neutral descriptions of the stage of the procedure. Their legal wording is [reported]: an accountant still has to validate it (section 13, item 5).
 - 2026-12-09: check_efos puts every text from the 69-B file in `untrusted_` fields, including the situación (`untrusted_status`, next to `status_key`) and the cut-off notice (`untrusted_list_cutoff_date_text`). Reason: the file is untrusted input (section 8), and an unknown situación or notice is free text that must stay inside the data/instruction boundary of section 5.
 - 2026-12-09: A 69-B data record without exactly 20 fields is skipped and counted in a warning, never guessed; blank records are ignored. A file that is not valid Windows-1252 is rejected. Reason: a record without 20 fields cannot be aligned with the header, and an invalid byte means the file is not the expected one.
+- 2026-12-10: The 69-B refresh command and the loading of the copy refuse a CFDI_CACHE_DIR, or its 69b/ folder, that resolves (symlinks followed) inside the project root or inside CFDI_DATA_DIR. Reason: the copy holds real taxpayer data, so it must never be committed by mistake or mixed with the invoices; checking the resolved path stops a symlink from getting around the rule.

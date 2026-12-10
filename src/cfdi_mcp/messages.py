@@ -138,6 +138,12 @@ TOOL_MESSAGES = {
         "Y {omitted} registros más de este RFC en la lista que no se muestran. matches_total sí "
         "los cuenta."
     ),
+    "efos_cache_dir_not_allowed": (
+        "La carpeta de CFDI_CACHE_DIR queda dentro del proyecto o dentro de la carpeta de "
+        "facturas (CFDI_DATA_DIR). Ahí no se guarda ni se lee la copia de la lista 69-B, porque "
+        "contiene datos reales de contribuyentes. Define CFDI_CACHE_DIR con una carpeta fuera "
+        "de ambas, o quita la variable para usar ~/.cache/cfdi-mcp."
+    ),
     "efos_copy_invalid": (
         "No se pudo leer la copia local de la lista 69-B: pesa más de lo permitido o no tiene el "
         "formato esperado. Para reemplazarla, ejecuta python -m cfdi_mcp.trust.efos refresh."

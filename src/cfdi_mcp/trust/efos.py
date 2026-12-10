@@ -14,7 +14,9 @@ the row or the file. Oficios are never parsed. A header that is not exactly the 
 rejects the whole file: without it the columns cannot be aligned.
 
 The local copy lives in <CFDI_CACHE_DIR>/69b/ (listado_completo.csv and meta.json), outside
-the repository, because it holds real taxpayer data. Reading it never downloads anything. The
+the repository, because it holds real taxpayer data: a CFDI_CACHE_DIR or 69b/ folder that
+resolves (symlinks followed) inside the project or inside CFDI_DATA_DIR is refused, both to
+refresh and to read. Reading it never downloads anything. The
 parsed list is kept in memory and parsed again only when the file's mtime or size changes.
 
 Only the command `python -m cfdi_mcp.trust.efos refresh` downloads: one GET of SOURCE_URL
@@ -42,9 +44,9 @@ from typing import Literal
 
 import httpx
 
-from cfdi_mcp.config import cache_dir
+from cfdi_mcp.config import cache_dir, data_dir_from_env, project_root
 from cfdi_mcp.limits import EFOS_CSV_MAX_DECODED_BYTES, EFOS_DOWNLOAD_TIMEOUT_SECONDS
-from cfdi_mcp.messages import efos_refresh_message
+from cfdi_mcp.messages import efos_refresh_message, tool_message
 from cfdi_mcp.trust import http_client
 from cfdi_mcp.trust.hosts import ALLOWED_HOSTS
 
@@ -310,6 +312,25 @@ class EfosCopyInvalid(Exception):
     """The local copy cannot be read, is over the size cap or is not a 69-B list."""
 
 
+class CacheDirNotAllowed(Exception):
+    """CFDI_CACHE_DIR or its 69b/ folder resolves inside the project or CFDI_DATA_DIR."""
+
+
+def copy_directory(cache_dir: Path) -> Path:
+    """<cache_dir>/69b, after checking where it really is.
+
+    Raises CacheDirNotAllowed if cache_dir or the 69b/ folder resolves (symlinks followed)
+    inside the project root or inside CFDI_DATA_DIR: the copy holds real taxpayer data and
+    must never land in the repository or among the invoices.
+    """
+    directory = cache_dir / COPY_DIR
+    roots = [root.resolve() for root in (project_root(), data_dir_from_env()) if root]
+    for candidate in (cache_dir.resolve(), directory.resolve()):
+        if any(candidate.is_relative_to(root) for root in roots):
+            raise CacheDirNotAllowed("CFDI_CACHE_DIR is inside the project or CFDI_DATA_DIR")
+    return directory
+
+
 @dataclass(frozen=True)
 class LocalCopy:
     efos_list: EfosList
@@ -371,8 +392,11 @@ def _read_meta(path: Path) -> bytes:
 
 
 def load_local_copy(cache_dir: Path) -> LocalCopy:
-    """The parsed local copy. Raises EfosCopyMissing or EfosCopyInvalid; never downloads."""
-    directory = cache_dir / COPY_DIR
+    """The parsed local copy; never downloads.
+
+    Raises CacheDirNotAllowed, EfosCopyMissing or EfosCopyInvalid.
+    """
+    directory = copy_directory(cache_dir)
     path = directory / COPY_FILE
     try:
         stat = path.stat()
@@ -420,9 +444,11 @@ def refresh(
 ) -> RefreshResult:
     """Download the Listado completo, check that it is a 69-B list, then replace the copy.
 
-    Raises the http_client errors, EfosListInvalid or OSError; in every case the previous
-    copy is left as it was (nothing is written before the download parses).
+    Raises CacheDirNotAllowed before any request, or the http_client errors,
+    EfosListInvalid or OSError; in every case the previous copy is left as it was (nothing is
+    written before the download parses).
     """
+    directory = copy_directory(cache_dir)
     raw = http_client.fetch(
         "GET",
         SOURCE_URL,
@@ -437,7 +463,6 @@ def refresh(
         "sha256": hashlib.sha256(raw).hexdigest(),
         "decoded_bytes": len(raw),
     }
-    directory = cache_dir / COPY_DIR
     directory.mkdir(parents=True, exist_ok=True)
     temps: list[Path] = []
     try:
@@ -458,6 +483,9 @@ def main(argv: list[str], *, transport: httpx.BaseTransport | None = None) -> in
         return 2
     try:
         result = refresh(cache_dir(), transport=transport)
+    except CacheDirNotAllowed:
+        print(tool_message("efos_cache_dir_not_allowed"), file=sys.stderr)
+        return 1
     except http_client.Timeout:
         print(efos_refresh_message("efos_refresh_timeout"), file=sys.stderr)
         return 1
