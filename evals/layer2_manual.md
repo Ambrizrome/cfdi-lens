@@ -22,8 +22,8 @@ grading function. Nothing in this protocol calls the API from code.
 
    `.mcp.json` registers the server with `CFDI_DATA_DIR` set to `data/synthetic` and
    `CFDI_OWN_RFC`; Claude Code passes the rest of the shell environment to the server
-   [verified 2026-12-10, environment of the cfdi-mcp process that Claude Code started from
-   .mcp.json]. Do not set `CFDI_ENABLE_STATUS_CHECK`: the status check stays off.
+   [verified 2026-12-10, /proc environ of the cfdi-mcp process started by Claude Code].
+   Do not set `CFDI_ENABLE_STATUS_CHECK`: the status check stays off.
 3. Run `/mcp` and check that `cfdi-mcp` is connected. If Claude Code was already open,
    restart it so the server runs the current code and the copy above.
 4. Write down the model the session uses (`/model`); it goes in each file.
