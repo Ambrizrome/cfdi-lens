@@ -15,8 +15,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from cfdi_mcp.messages import receivables_message
-from cfdi_mcp.models import Invoice, LoadIssue, PaidDocument
+from cfdi_lens.messages import receivables_message
+from cfdi_lens.models import Invoice, LoadIssue, PaidDocument
 
 Band = Literal["0-30", "31-60", "61-90", "91+"]
 Status = Literal["no_payment_registered", "partially_paid", "settled", "credit_balance"]

@@ -21,7 +21,7 @@ anything else that is not a regular file, makes the copy invalid and is never fo
 Reading it never downloads anything. The
 parsed list is kept in memory and parsed again only when the file's mtime or size changes.
 
-Only the command `python -m cfdi_mcp.trust.efos refresh` downloads: one GET of SOURCE_URL
+Only the command `python -m cfdi_lens.trust.efos refresh` downloads: one GET of SOURCE_URL
 through the single HTTP client, then the bytes are parsed and, only if they are a 69-B list,
 written to temporary files and renamed over the copy, with a meta.json (downloaded_at,
 source_url, sha256, decoded_bytes). If anything fails, the previous copy stays as it was.
@@ -47,15 +47,15 @@ from typing import Literal
 
 import httpx
 
-from cfdi_mcp.config import cache_dir, data_dir_from_env, project_root
-from cfdi_mcp.limits import (
+from cfdi_lens.config import cache_dir, data_dir_from_env, project_root
+from cfdi_lens.limits import (
     EFOS_CLOCK_SKEW_SECONDS,
     EFOS_CSV_MAX_DECODED_BYTES,
     EFOS_DOWNLOAD_TIMEOUT_SECONDS,
 )
-from cfdi_mcp.messages import efos_refresh_message, tool_message
-from cfdi_mcp.trust import http_client
-from cfdi_mcp.trust.hosts import ALLOWED_HOSTS
+from cfdi_lens.messages import efos_refresh_message, tool_message
+from cfdi_lens.trust import http_client
+from cfdi_lens.trust.hosts import ALLOWED_HOSTS
 
 ENCODING = "cp1252"
 SOURCE_FILE = "Listado_completo_69-B.csv"  # the only 69-B file this server uses
@@ -510,7 +510,7 @@ def refresh(
 
 
 def main(argv: list[str], *, transport: httpx.BaseTransport | None = None) -> int:
-    """`python -m cfdi_mcp.trust.efos refresh`. Messages are fixed text from messages.py."""
+    """`python -m cfdi_lens.trust.efos refresh`. Messages are fixed text from messages.py."""
     if argv != ["refresh"]:
         print(efos_refresh_message("efos_refresh_usage"), file=sys.stderr)
         return 2

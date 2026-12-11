@@ -11,10 +11,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
-from cfdi_mcp.config import Settings, settings_from_env
-from cfdi_mcp.loader import load_invoices
-from cfdi_mcp.models import Invoice, LoadResult
-from cfdi_mcp.queries import Link, related_by_index
+from cfdi_lens.config import Settings, settings_from_env
+from cfdi_lens.loader import load_invoices
+from cfdi_lens.models import Invoice, LoadResult
+from cfdi_lens.queries import Link, related_by_index
 
 
 class StoreUnavailable(Exception):

@@ -23,7 +23,7 @@ SIX = [
 ]
 PASSING = """\
 model: claude-opus-5-5
-tools: mcp__cfdi-mcp__ar_aging
+tools: mcp__cfdi-lens__ar_aging
 verdict: pass
 ---
 Al 30 de abril de 2026 la factura D8AAA1F6 está **sin pago registrado**, con saldo de

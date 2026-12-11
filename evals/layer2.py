@@ -166,11 +166,11 @@ def grade_answer(case: dict, answer: str, tools_called: list[str]) -> list[str]:
 
 
 def server_command() -> tuple[str, list[str]]:
-    """The cfdi-mcp entry point that .mcp.json runs, or python -m as a fallback."""
-    script = Path(sys.executable).with_name("cfdi-mcp")
+    """The cfdi-lens entry point that .mcp.json runs, or python -m as a fallback."""
+    script = Path(sys.executable).with_name("cfdi-lens")
     if script.exists():
         return str(script), []
-    return sys.executable, ["-m", "cfdi_mcp.server"]
+    return sys.executable, ["-m", "cfdi_lens.server"]
 
 
 @asynccontextmanager

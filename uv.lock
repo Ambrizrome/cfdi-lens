@@ -251,7 +251,7 @@ wheels = [
 ]
 
 [[package]]
-name = "cfdi-mcp"
+name = "cfdi-lens"
 version = "0.0.1"
 source = { editable = "." }
 dependencies = [

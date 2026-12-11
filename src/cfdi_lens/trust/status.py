@@ -28,13 +28,13 @@ from defusedxml import DefusedXmlException
 from defusedxml.ElementTree import ParseError
 from defusedxml.ElementTree import fromstring as defused_fromstring
 
-from cfdi_mcp.limits import (
+from cfdi_lens.limits import (
     STATUS_CACHE_TTL_SECONDS,
     STATUS_MIN_INTERVAL_SECONDS,
     STATUS_RESPONSE_MAX_BYTES,
     STATUS_TIMEOUT_SECONDS,
 )
-from cfdi_mcp.trust.http_client import fetch
+from cfdi_lens.trust.http_client import fetch
 
 STATUS_URL = "https://consultaqr.facturaelectronica.sat.gob.mx/ConsultaCFDIService.svc"
 SOAP_ACTION = "http://tempuri.org/IConsultaCFDIService/Consulta"

@@ -13,10 +13,10 @@ import pytest
 from conftest import call_tool
 from defusedxml.ElementTree import fromstring as defused_fromstring
 
-from cfdi_mcp.limits import MAX_UNTRUSTED_TEXT_CHARS
-from cfdi_mcp.messages import status_message, tool_message
-from cfdi_mcp.tools.common import untrusted_text_note
-from cfdi_mcp.trust.status import RESULT_NAMESPACE, StatusClient, set_status_client
+from cfdi_lens.limits import MAX_UNTRUSTED_TEXT_CHARS
+from cfdi_lens.messages import status_message, tool_message
+from cfdi_lens.tools.common import untrusted_text_note
+from cfdi_lens.trust.status import RESULT_NAMESPACE, StatusClient, set_status_client
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sat_status"
 NOW = datetime(2026, 12, 9, 21, 0, 0, tzinfo=timezone.utc)

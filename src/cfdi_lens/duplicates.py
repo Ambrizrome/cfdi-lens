@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from cfdi_mcp.models import Invoice, LoadResult
+from cfdi_lens.models import Invoice, LoadResult
 
 
 @dataclass(frozen=True)

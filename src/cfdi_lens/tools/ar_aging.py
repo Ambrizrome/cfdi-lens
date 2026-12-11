@@ -1,6 +1,6 @@
 """ar_aging tool: receivables (cuentas por cobrar) as of a cut-off date.
 
-All the rules live in cfdi_mcp.receivables; this wrapper only validates the date, picks the
+All the rules live in cfdi_lens.receivables; this wrapper only validates the date, picks the
 files the loader did not load, caps the lists and serializes amounts as exact strings.
 """
 
@@ -10,20 +10,20 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
-from cfdi_mcp.limits import (
+from cfdi_lens.limits import (
     MAX_AGING_ROWS,
     MAX_AMBIGUOUS_CREDIT_NOTES,
     MAX_ORPHAN_PAYMENTS,
     MAX_SKIPPED_FILES,
 )
-from cfdi_mcp.messages import receivables_message
-from cfdi_mcp.receivables import (
+from cfdi_lens.messages import receivables_message
+from cfdi_lens.receivables import (
     OrphanPayment,
     Receivable,
     ReceivablesWarning,
     compute_receivables,
 )
-from cfdi_mcp.tools.common import (
+from cfdi_lens.tools.common import (
     WarningOut,
     advertised,
     cap_list,

@@ -87,7 +87,7 @@ def test_rfc_check_rejects_an_rfc_with_a_real_shape():
 
 
 def test_generator_is_independent_of_the_code_under_test():
-    """The ground truth must not be computed with cfdi_mcp code."""
+    """The ground truth must not be computed with cfdi_lens code."""
     tree = ast.parse((REPO_ROOT / "scripts" / "generate_synthetic.py").read_text(encoding="utf-8"))
     imported = set()
     for node in ast.walk(tree):
@@ -95,14 +95,14 @@ def test_generator_is_independent_of_the_code_under_test():
             imported.update(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
             imported.add(node.module or "")
-    assert not any(name.split(".")[0] == "cfdi_mcp" for name in imported), imported
+    assert not any(name.split(".")[0] == "cfdi_lens" for name in imported), imported
     assert not any(name.split(".")[0] == "satcfdi" for name in imported), imported
 
 
 def test_mcp_json_own_rfc_matches_the_generator(generator):
     """The project server registration must use the own RFC the ground truth was built for."""
     config = json.loads((REPO_ROOT / ".mcp.json").read_text(encoding="utf-8"))
-    assert config["mcpServers"]["cfdi-mcp"]["env"]["CFDI_OWN_RFC"] == generator.OWN_RFC
+    assert config["mcpServers"]["cfdi-lens"]["env"]["CFDI_OWN_RFC"] == generator.OWN_RFC
 
 
 def test_receivables_truth_has_both_cut_off_dates(expected):

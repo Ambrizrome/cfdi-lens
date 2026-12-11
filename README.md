@@ -41,7 +41,7 @@ warnings and notes in the results are in Spanish (Mexico).
       uv pip install --python .venv/bin/python -e ".[dev]"
 
   The `dev` extra adds pytest, pytest-asyncio and ruff. The server's entry point is
-  `.venv/bin/cfdi-mcp`, which runs over stdio.
+  `.venv/bin/cfdi-lens`, which runs over stdio.
 
 ## Configuration
 
@@ -51,7 +51,7 @@ The server reads these environment variables, and no others:
 |----------|---------|---------|
 | `CFDI_DATA_DIR` | required | Folder with the CFDI XML files. Every `*.xml` file under it is read, in subfolders too; links to folders are not followed. A leading `~` is expanded. |
 | `CFDI_OWN_RFC` | not set | RFC of your own company. Needed to tell issued from received invoices. `list_invoices` uses it only with its optional `role` filter. In `summarize_period`, `role` is required and is resolved against `CFDI_OWN_RFC`, so the tool returns an error without it. `ar_aging` has no `role` filter: it always uses `CFDI_OWN_RFC`, and returns an error without it. |
-| `CFDI_CACHE_DIR` | `~/.cache/cfdi-mcp` | Folder for downloaded public data: the 69-B list copy, in `69b/`. It must resolve outside this repository and outside `CFDI_DATA_DIR`, because the copy holds real taxpayer data; otherwise the refresh command and `check_efos` refuse it. A leading `~` is expanded. |
+| `CFDI_CACHE_DIR` | `~/.cache/cfdi-lens` | Folder for downloaded public data: the 69-B list copy, in `69b/`. It must resolve outside this repository and outside `CFDI_DATA_DIR`, because the copy holds real taxpayer data; otherwise the refresh command and `check_efos` refuse it. A leading `~` is expanded. |
 | `CFDI_ENABLE_STATUS_CHECK` | off | `1` or `true` turns on `check_cfdi_status`. When it is on, each call sends the issuer RFC, receiver RFC, total and UUID of the invoice to SAT. |
 | `CFDI_MAX_FILE_BYTES` | 5242880 (5 MiB) | Larger XML files are skipped, with a warning. |
 | `CFDI_MAX_FILES` | 10000 | XML files beyond this count are not read, with a warning. |
@@ -64,7 +64,7 @@ change.
 `check_efos` reads a local copy of the SAT article 69-B list and never downloads it. To
 download or replace the copy, run the refresh command yourself:
 
-    .venv/bin/python -m cfdi_mcp.trust.efos refresh
+    .venv/bin/python -m cfdi_lens.trust.efos refresh
 
 - It makes one HTTPS GET of `Listado_completo_69-B.csv` from
   `wu1agsprosta001.blob.core.windows.net`, under
@@ -81,7 +81,7 @@ download or replace the copy, run the refresh command yourself:
 ## Registering the server
 
 Claude Code: the repository's [.mcp.json](.mcp.json) registers the server when you open the
-project. It runs `.venv/bin/cfdi-mcp` with the synthetic data in `data/synthetic` and the SAT
+project. It runs `.venv/bin/cfdi-lens` with the synthetic data in `data/synthetic` and the SAT
 test RFC `EKU9003173C9`.
 
 Any MCP client that starts a local command over stdio: point it at the entry point of your
@@ -90,8 +90,8 @@ real paths and RFCs out of the repository:
 
     {
       "mcpServers": {
-        "cfdi-mcp": {
-          "command": "/path/to/cfdi-mcp/.venv/bin/cfdi-mcp",
+        "cfdi-lens": {
+          "command": "/path/to/cfdi-lens/.venv/bin/cfdi-lens",
           "args": [],
           "env": {
             "CFDI_DATA_DIR": "/path/to/invoices",

@@ -55,7 +55,7 @@ Verified API: `MCPServer(name, instructions=..., version=...)`, `@mcp.tool()`, `
 ## 4. Suggested layout
 Indented on purpose (no nested code fences in this file).
 
-    src/cfdi_mcp/
+    src/cfdi_lens/
       server.py        MCPServer instance, tool registration, entry point
       instructions.py  Spanish server instructions (product layer)
       messages.py      Spanish warnings and notes returned by tools (product layer)
@@ -204,7 +204,7 @@ Rules for M2a as corrected after the M2a audit; the corrections are in the code.
 They are NOT validated by an accountant yet (section 13, item 5). Every result carries a
 Spanish criteria note that says so. Facts about the outside world that these rules lean on
 have their own tags in 'Normative basis' below. The rules live in
-`src/cfdi_mcp/receivables.py`: pure functions, no I/O, Decimal.
+`src/cfdi_lens/receivables.py`: pure functions, no I/O, Decimal.
 
 Cut-off date (`as_of`): only CFDI whose Fecha, and payments whose FechaPago, fall on or before
 `as_of` count. Dates are compared by their date part. The Fecha of a type P voucher does not
@@ -281,7 +281,7 @@ Rules:
 - Whether the reissue must use TipoRelacion 04 is not confirmed (section 13, item 10).
   [reported]
 - Ground truth: `expected.json` holds the expected receivables at 2026-04-30 and 2026-06-30,
-  computed by the generator with plain arithmetic and no import from `cfdi_mcp`. [reported]
+  computed by the generator with plain arithmetic and no import from `cfdi_lens`. [reported]
 - expected.json also covers the scenarios added in section 11 for the M2a correction.
   [reported]
 
@@ -366,7 +366,7 @@ check_efos:
 - Uses its own downloader in the HTTP client module, not satcfdi `list_69b()`, which keeps only
   RFC and status (no oficio, no dates) and writes into site-packages.
   [verified 2026-12-09, satcfdi 26.11.1 sat.py:34,57,261,267]
-- The copy is refreshed only by the explicit command `python -m cfdi_mcp.trust.efos refresh`;
+- The copy is refreshed only by the explicit command `python -m cfdi_lens.trust.efos refresh`;
   the tool never downloads, and warns when there is no copy or the copy is older than 30 days.
   The command makes one GET of the Listado completo URL through the single HTTP client (no
   retries), parses the bytes and, only if they are a 69-B list, writes them to temporary files
@@ -374,7 +374,7 @@ check_efos:
   sha256, decoded_bytes). If the download, the check or the write fails, the previous copy
   stays as it was. Only Listado_completo_69-B.csv is used; the other four files stay
   [reported] and are not read.
-- Copy location: `<CFDI_CACHE_DIR>/69b/` (default `~/.cache/cfdi-mcp/69b/`), outside the
+- Copy location: `<CFDI_CACHE_DIR>/69b/` (default `~/.cache/cfdi-lens/69b/`), outside the
   repository, because it holds real taxpayer data. The list is parsed once, on first use, and
   again only when the file's mtime or size changes.
 - Every answer includes the list cut-off date: the original text of record 1, and the date
@@ -446,7 +446,7 @@ Allowed hosts:
 - HTTPS only. Host matching is exact and case-insensitive, never by suffix:
   blob.core.windows.net is a shared Azure domain. Each request path must also start with the
   host's path prefix. Redirects to any other host or prefix are refused.
-- The code keeps them in an `ALLOWED_HOSTS` constant in `src/cfdi_mcp/trust/hosts.py`.
+- The code keeps them in an `ALLOWED_HOSTS` constant in `src/cfdi_lens/trust/hosts.py`.
   A test fails if any other host is contacted.
 - All HTTP goes through a single client module that enforces ALLOWED_HOSTS (implemented in M3).
 - Total deadline (M4): the timeout of `fetch` is both the httpx timeout of each network
@@ -485,12 +485,12 @@ Allowed hosts:
   [verified 2026-12-09, live probe] The SOAP response came gzip-compressed (Content-Length 397,
   496 bytes decoded) and parsed with defusedxml (forbid_dtd=True); size caps count decoded bytes.
   [verified 2026-12-09, live probe] The 69-B CSV was 4,903,313 bytes, sent uncompressed.
-- check_cfdi_status limits, in `src/cfdi_mcp/limits.py`: `STATUS_RESPONSE_MAX_BYTES` 64 KiB
+- check_cfdi_status limits, in `src/cfdi_lens/limits.py`: `STATUS_RESPONSE_MAX_BYTES` 64 KiB
   of decoded response (after gzip); `STATUS_TIMEOUT_SECONDS` 10 per request, no retries;
   `STATUS_MIN_INTERVAL_SECONDS` 1 between two real queries to SAT;
   `STATUS_CACHE_TTL_SECONDS` 900 for the in-memory cache per UUID (found and not_found
   answers only). Raw SAT fields use the 500-character untrusted text cap.
-- check_efos limits, in `src/cfdi_mcp/limits.py`: `EFOS_CSV_MAX_DECODED_BYTES` 25,000,000
+- check_efos limits, in `src/cfdi_lens/limits.py`: `EFOS_CSV_MAX_DECODED_BYTES` 25,000,000
   decoded bytes (after gzip) for the download and for reading the local copy (the 2026-12-09
   file had 4,903,313); `EFOS_DOWNLOAD_TIMEOUT_SECONDS` 120 for the refresh request (a total
   deadline, no retries); `EFOS_MAX_MATCHES` 20 rows per RFC, with `matches_total`;
@@ -506,7 +506,7 @@ Allowed hosts:
 - Text inside XML (Addenda, descriptions) is data, never instructions. Tools expose it only in
   `untrusted_` fields with a note (section 5); file names never enter message text.
 - Bound every tool response: cap lists, warnings and text lengths, and say how many items
-  were omitted. Initial values, in `src/cfdi_mcp/limits.py` (configurable later):
+  were omitted. Initial values, in `src/cfdi_lens/limits.py` (configurable later):
   at most 20 warnings per response (with `warnings_total` and a Spanish "Y N más" note);
   untrusted free text cut to 500 characters with a `<field>_truncated` flag; at most 100
   concepts per invoice in get_invoice (with `concepts_total` and a note); list_invoices
@@ -530,8 +530,8 @@ The exact Spanish text lives in `messages.py`.
 
 ## 10. Localization (decision: Scenario A)
 - Spanish only in the product layer, which lives only in:
-  `src/cfdi_mcp/instructions.py` (server instructions), `src/cfdi_mcp/messages.py` (warnings and
-  notes returned by tools), `src/cfdi_mcp/prompts.py` (MCP prompts; planned for v0.2, not in
+  `src/cfdi_lens/instructions.py` (server instructions), `src/cfdi_lens/messages.py` (warnings and
+  notes returned by tools), `src/cfdi_lens/prompts.py` (MCP prompts; planned for v0.2, not in
   v0.1), `evals/` (eval questions), and `README.es.md`.
 - English everywhere else: code, comments, docstrings, identifiers, JSON keys, tool descriptions
   (keeping Spanish domain terms), CLAUDE.md, hooks, main README.

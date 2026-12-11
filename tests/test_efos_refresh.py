@@ -12,10 +12,10 @@ from datetime import datetime, timedelta, timezone
 import httpx
 import pytest
 
-from cfdi_mcp.limits import EFOS_DOWNLOAD_TIMEOUT_SECONDS
-from cfdi_mcp.messages import efos_refresh_message
-from cfdi_mcp.trust import efos, http_client
-from cfdi_mcp.trust.http_client import BadStatus, Timeout, TooLarge, TrustHTTPError
+from cfdi_lens.limits import EFOS_DOWNLOAD_TIMEOUT_SECONDS
+from cfdi_lens.messages import efos_refresh_message
+from cfdi_lens.trust import efos, http_client
+from cfdi_lens.trust.http_client import BadStatus, Timeout, TooLarge, TrustHTTPError
 
 NOW = datetime(2026, 12, 9, 22, 0, 0, tzinfo=timezone.utc)
 EXPECTED_URL = (
@@ -289,9 +289,9 @@ def test_main_usage(argv, capsys):
 
 
 def test_module_runs_as_a_command_and_shows_usage_without_arguments():
-    """python -m cfdi_mcp.trust.efos with no subcommand only prints the usage (no network)."""
+    """python -m cfdi_lens.trust.efos with no subcommand only prints the usage (no network)."""
     done = subprocess.run(
-        [sys.executable, "-m", "cfdi_mcp.trust.efos"],
+        [sys.executable, "-m", "cfdi_lens.trust.efos"],
         check=False,
         capture_output=True,
         text=True,

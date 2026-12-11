@@ -52,7 +52,7 @@ and an altered header (the whole file must be rejected). Names, RFCs, oficios an
 invented.
 
 The ground truth in expected.json is computed HERE, with simple arithmetic on the amounts
-written in each scenario. Nothing is imported from src/cfdi_mcp, so the truth stays
+written in each scenario. Nothing is imported from src/cfdi_lens, so the truth stays
 independent of the code under test. Rule judgments that are not arithmetic (which single
 invoice a credit note relates, which credit note is ambiguous) are stated explicitly per
 scenario; issuer, currency and dates are checked with plain comparisons. The same holds for

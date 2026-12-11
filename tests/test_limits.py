@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from conftest import call_tool
 
-from cfdi_mcp.limits import (
+from cfdi_lens.limits import (
     MAX_AGING_ROWS,
     MAX_AMBIGUOUS_CREDIT_NOTES,
     MAX_CONCEPTS_PER_INVOICE,
@@ -18,9 +18,9 @@ from cfdi_mcp.limits import (
     MAX_UNTRUSTED_TEXT_CHARS,
     MAX_WARNINGS_PER_RESPONSE,
 )
-from cfdi_mcp.models import LoadIssue
-from cfdi_mcp.store import reset_store
-from cfdi_mcp.tools.common import cap_list, clip, warning_out
+from cfdi_lens.models import LoadIssue
+from cfdi_lens.store import reset_store
+from cfdi_lens.tools.common import cap_list, clip, warning_out
 
 ALL = {"date_from": "2026-01-01", "date_to": "2026-12-31"}
 UUID = "F5057FEE-4C3E-4459-82DD-21250B729601"  # 01_issued_pue.xml

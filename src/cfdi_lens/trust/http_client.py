@@ -28,14 +28,14 @@ from collections.abc import Mapping
 
 import httpx
 
-from cfdi_mcp.trust.hosts import ALLOWED_HOSTS
+from cfdi_lens.trust.hosts import ALLOWED_HOSTS
 
 # httpx logs every request at INFO ("HTTP Request: POST <url> ..."), httpcore at DEBUG.
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 # Name of the worker threads that run the requests (tests use it to wait for them).
-WORKER_THREAD_NAME = "cfdi-mcp-fetch"
+WORKER_THREAD_NAME = "cfdi-lens-fetch"
 
 _CONNECTION_FAILED = "the connection failed"
 _UNSUPPORTED_ENCODING = "the response uses an unsupported content encoding"

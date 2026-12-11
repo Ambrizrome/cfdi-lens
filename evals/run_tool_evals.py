@@ -29,10 +29,10 @@ from pathlib import Path
 import httpx
 from mcp import Client
 
-from cfdi_mcp.server import mcp
-from cfdi_mcp.store import reset_store
-from cfdi_mcp.trust.efos import reset_local_copy
-from cfdi_mcp.trust.status import StatusClient, set_status_client
+from cfdi_lens.server import mcp
+from cfdi_lens.store import reset_store
+from cfdi_lens.trust.efos import reset_local_copy
+from cfdi_lens.trust.status import StatusClient, set_status_client
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CASES = REPO_ROOT / "evals" / "cases.json"

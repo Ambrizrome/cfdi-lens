@@ -2,13 +2,19 @@
 
 from mcp import Client
 
-from cfdi_mcp.server import mcp
+from cfdi_lens.server import mcp
 
 
 async def test_instructions_mention_pyme():
     async with Client(mcp) as client:
         assert client.instructions is not None
         assert "PYME" in client.instructions
+
+
+async def test_server_name_is_cfdi_lens():
+    async with Client(mcp) as client:
+        assert client.server_info is not None
+        assert client.server_info.name == "cfdi-lens"
 
 
 EXPECTED_TOOLS = {

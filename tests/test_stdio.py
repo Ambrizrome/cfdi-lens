@@ -14,7 +14,7 @@ from conftest import SYNTHETIC_DIR
 from mcp import Client
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
-from cfdi_mcp.messages import tool_message
+from cfdi_lens.messages import tool_message
 
 SEVEN_TOOLS = {
     "list_invoices",
@@ -28,7 +28,7 @@ SEVEN_TOOLS = {
 TIME_LIMIT_SECONDS = 10
 
 GUARD = '''\
-"""Test-only network guard for a cfdi-mcp server subprocess (tests/test_stdio.py)."""
+"""Test-only network guard for a cfdi-lens server subprocess (tests/test_stdio.py)."""
 import os
 import socket
 
@@ -54,11 +54,11 @@ _write("loaded")
 
 
 def server_command() -> tuple[str, list[str]]:
-    """The cfdi-mcp entry point that .mcp.json runs, or python -m as a fallback."""
-    script = Path(sys.executable).with_name("cfdi-mcp")
+    """The cfdi-lens entry point that .mcp.json runs, or python -m as a fallback."""
+    script = Path(sys.executable).with_name("cfdi-lens")
     if script.exists():
         return str(script), []
-    return sys.executable, ["-m", "cfdi_mcp.server"]
+    return sys.executable, ["-m", "cfdi_lens.server"]
 
 
 def guarded_env(tmp_path, expected) -> tuple[dict[str, str], Path]:
@@ -100,6 +100,7 @@ async def test_server_over_stdio_lists_and_calls_tools(tmp_path, expected):
     stderr_path = tmp_path / "server-stderr.txt"
     with stderr_path.open("w", encoding="utf-8") as stderr, anyio.fail_after(TIME_LIMIT_SECONDS):
         async with Client(stdio_client(params, errlog=stderr)) as client:
+            server_info = client.server_info
             tools = (await client.list_tools()).tools
             listed = await client.call_tool(
                 "list_invoices",
@@ -109,6 +110,8 @@ async def test_server_over_stdio_lists_and_calls_tools(tmp_path, expected):
                 "check_cfdi_status", {"uuid": expected["scenarios"]["ppd_two_payments"]}
             )
 
+    assert server_info is not None
+    assert server_info.name == "cfdi-lens"
     assert {tool.name for tool in tools} == SEVEN_TOOLS
     for tool in tools:
         assert tool.annotations.read_only_hint is True, tool.name

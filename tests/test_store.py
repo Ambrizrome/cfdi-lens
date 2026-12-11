@@ -2,8 +2,8 @@
 
 import pytest
 
-from cfdi_mcp import store
-from cfdi_mcp.store import StoreUnavailable, get_store, reset_store
+from cfdi_lens import store
+from cfdi_lens.store import StoreUnavailable, get_store, reset_store
 
 
 @pytest.fixture(autouse=True)

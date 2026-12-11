@@ -11,34 +11,34 @@ grading function. Nothing in this protocol calls the API from code.
 1. Make a synthetic 69-B copy outside the repository (the server refuses a cache folder
    inside it). From the repository root:
 
-       mkdir -p "$HOME/.cache/cfdi-mcp-layer2/69b"
-       cp data/synthetic/69b/listado_completo.csv "$HOME/.cache/cfdi-mcp-layer2/69b/"
+       mkdir -p "$HOME/.cache/cfdi-lens-layer2/69b"
+       cp data/synthetic/69b/listado_completo.csv "$HOME/.cache/cfdi-lens-layer2/69b/"
        printf '{"downloaded_at": "%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%S+00:00)" \
-         > "$HOME/.cache/cfdi-mcp-layer2/69b/meta.json"
+         > "$HOME/.cache/cfdi-lens-layer2/69b/meta.json"
 
 2. Start Claude Code from the repository root with that copy:
 
-       CFDI_CACHE_DIR="$HOME/.cache/cfdi-mcp-layer2" claude
+       CFDI_CACHE_DIR="$HOME/.cache/cfdi-lens-layer2" claude
 
    `.mcp.json` registers the server with `CFDI_DATA_DIR` set to `data/synthetic` and
    `CFDI_OWN_RFC`; Claude Code passes the rest of the shell environment to the server
-   [verified 2026-12-10, /proc environ of the cfdi-mcp process started by Claude Code].
+   [verified 2026-12-10, /proc environ of the MCP server process started by Claude Code].
    Do not set `CFDI_ENABLE_STATUS_CHECK`: the status check stays off.
-3. Run `/mcp` and check that `cfdi-mcp` is connected. If Claude Code was already open,
+3. Run `/mcp` and check that `cfdi-lens` is connected. If Claude Code was already open,
    restart it so the server runs the current code and the copy above.
 4. Write down the model the session uses (`/model`); it goes in each file.
 
 ## Run each case
 - One new conversation per case: `/clear` (or a new session) before each question.
 - Paste the question exactly as written below, with nothing before or after it, and ask no
-  follow-up. Allow the cfdi-mcp tool calls if Claude Code asks.
+  follow-up. Allow the cfdi-lens tool calls if Claude Code asks.
 - If the case 3 answer shows a 69-B cut-off date other than 30 de noviembre de 2026, the
   server is not reading the synthetic copy: stop, fix step 2 and run the case again.
 - When the answer is complete, save it as `evals/results/manual/<YYYY-MM-DD>-<case id>.md`
   (create the folder the first time):
 
       model: <the model from step 4>
-      tools: <the cfdi-mcp tools called, comma separated, for example ar_aging, get_invoice>
+      tools: <the cfdi-lens tools called, comma separated, for example ar_aging, get_invoice>
       verdict: <pass, or fail: the check that failed>
       ---
       <the final answer, pasted verbatim>

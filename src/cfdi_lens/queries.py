@@ -9,7 +9,7 @@ from decimal import Decimal
 from types import MappingProxyType
 from typing import Literal, get_args
 
-from cfdi_mcp.models import Invoice, PaidDocument, Payment
+from cfdi_lens.models import Invoice, PaidDocument, Payment
 
 Role = Literal["issued", "received"]
 CfdiType = Literal["I", "E", "P"]

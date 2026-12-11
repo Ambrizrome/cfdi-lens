@@ -6,11 +6,11 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, Field
 
-from cfdi_mcp.limits import MAX_SUMMARY_ROWS
-from cfdi_mcp.messages import tool_message
-from cfdi_mcp.queries import ROLES, PeriodRow, Role
-from cfdi_mcp.queries import summarize_period as summarize
-from cfdi_mcp.tools.common import (
+from cfdi_lens.limits import MAX_SUMMARY_ROWS
+from cfdi_lens.messages import tool_message
+from cfdi_lens.queries import ROLES, PeriodRow, Role
+from cfdi_lens.queries import summarize_period as summarize
+from cfdi_lens.tools.common import (
     WarningOut,
     advertised,
     cap_list,

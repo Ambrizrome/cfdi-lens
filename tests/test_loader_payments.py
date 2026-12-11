@@ -7,8 +7,8 @@ from decimal import Decimal
 import pytest
 from conftest import SAMPLE_DOC_A, SAMPLE_DOC_B, SAMPLE_PAYMENT_UUID
 
-from cfdi_mcp.loader import load_invoices
-from cfdi_mcp.models import PaidDocument, Payment, Relation
+from cfdi_lens.loader import load_invoices
+from cfdi_lens.models import PaidDocument, Payment, Relation
 
 
 def load_one(folder, xml: bytes):

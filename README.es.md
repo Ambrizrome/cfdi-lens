@@ -44,7 +44,7 @@ español.
       uv pip install --python .venv/bin/python -e ".[dev]"
 
   El extra `dev` agrega pytest, pytest-asyncio y ruff. El servidor se inicia con
-  `.venv/bin/cfdi-mcp` y se comunica por stdio.
+  `.venv/bin/cfdi-lens` y se comunica por stdio.
 
 ## Configuración
 
@@ -54,7 +54,7 @@ El servidor lee estas variables de entorno, y ninguna otra:
 |----------|-------------------|----------|
 | `CFDI_DATA_DIR` | obligatoria | Carpeta con los XML de las facturas. Se lee todo archivo `*.xml` dentro de ella, también en subcarpetas; los accesos directos (enlaces) a carpetas no se siguen. Un `~` al inicio se reemplaza por tu carpeta personal. |
 | `CFDI_OWN_RFC` | sin valor | RFC de tu propia empresa. Sirve para distinguir facturas emitidas de recibidas. `list_invoices` lo usa solo con su filtro opcional `role`. En `summarize_period`, `role` es obligatorio y se resuelve contra `CFDI_OWN_RFC`, así que la herramienta devuelve un error sin esta variable. `ar_aging` no tiene filtro `role`: siempre usa `CFDI_OWN_RFC` y, sin esta variable, devuelve un error. |
-| `CFDI_CACHE_DIR` | `~/.cache/cfdi-mcp` | Carpeta para los datos públicos descargados: la copia de la lista 69-B, en `69b/`. Debe quedar fuera de este repositorio y fuera de `CFDI_DATA_DIR`, porque la copia contiene datos reales de contribuyentes; si no, el comando de actualización y `check_efos` la rechazan. Un `~` al inicio se reemplaza por tu carpeta personal. |
+| `CFDI_CACHE_DIR` | `~/.cache/cfdi-lens` | Carpeta para los datos públicos descargados: la copia de la lista 69-B, en `69b/`. Debe quedar fuera de este repositorio y fuera de `CFDI_DATA_DIR`, porque la copia contiene datos reales de contribuyentes; si no, el comando de actualización y `check_efos` la rechazan. Un `~` al inicio se reemplaza por tu carpeta personal. |
 | `CFDI_ENABLE_STATUS_CHECK` | desactivada | `1` o `true` activa `check_cfdi_status`. Cuando está activada, cada consulta envía al SAT el RFC emisor, el RFC receptor, el total y el UUID de la factura. |
 | `CFDI_MAX_FILE_BYTES` | 5242880 (5 MiB) | Los XML más grandes se omiten, con una advertencia. |
 | `CFDI_MAX_FILES` | 10000 | Los XML que pasen de esta cantidad no se leen, con una advertencia. |
@@ -67,7 +67,7 @@ reinicia el servidor.
 `check_efos` consulta una copia local de la lista del artículo 69-B del SAT y nunca la
 descarga. Para descargar o reemplazar la copia, ejecuta tú mismo el comando de actualización:
 
-    .venv/bin/python -m cfdi_mcp.trust.efos refresh
+    .venv/bin/python -m cfdi_lens.trust.efos refresh
 
 - Hace una sola descarga por HTTPS (GET) del archivo `Listado_completo_69-B.csv` desde
   `wu1agsprosta001.blob.core.windows.net`, en la ruta
@@ -85,7 +85,7 @@ descarga. Para descargar o reemplazar la copia, ejecuta tú mismo el comando de 
 ## Registrar el servidor
 
 Claude Code: el archivo [.mcp.json](.mcp.json) del repositorio registra el servidor al abrir
-el proyecto. Ejecuta `.venv/bin/cfdi-mcp` con los datos sintéticos de `data/synthetic` y el
+el proyecto. Ejecuta `.venv/bin/cfdi-lens` con los datos sintéticos de `data/synthetic` y el
 RFC de prueba del SAT `EKU9003173C9`.
 
 Cualquier cliente MCP que inicie un comando local por stdio: apúntalo al programa de tu copia
@@ -94,8 +94,8 @@ guardes rutas ni RFC reales en el repositorio:
 
     {
       "mcpServers": {
-        "cfdi-mcp": {
-          "command": "/ruta/a/cfdi-mcp/.venv/bin/cfdi-mcp",
+        "cfdi-lens": {
+          "command": "/ruta/a/cfdi-lens/.venv/bin/cfdi-lens",
           "args": [],
           "env": {
             "CFDI_DATA_DIR": "/ruta/a/tus/facturas",

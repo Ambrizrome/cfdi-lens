@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "cfdi-mcp"
+name = "cfdi-lens"
 version = "0.0.1"
 description = "Read-only MCP server to analyze CFDI 4.0 invoices and check counterparties against public SAT data."
 requires-python = ">=3.10"
@@ -27,7 +27,7 @@ evals = [
 ]
 
 [project.scripts]
-cfdi-mcp = "cfdi_mcp.server:main"
+cfdi-lens = "cfdi_lens.server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

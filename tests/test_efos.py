@@ -7,9 +7,9 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from cfdi_mcp.limits import EFOS_CLOCK_SKEW_SECONDS
-from cfdi_mcp.trust import efos
-from cfdi_mcp.trust.efos import EfosListInvalid, parse_cutoff, parse_list, parse_publication_date
+from cfdi_lens.limits import EFOS_CLOCK_SKEW_SECONDS
+from cfdi_lens.trust import efos
+from cfdi_lens.trust.efos import EfosListInvalid, parse_cutoff, parse_list, parse_publication_date
 
 
 @pytest.fixture(scope="module")

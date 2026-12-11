@@ -15,9 +15,9 @@ from conftest import SYNTHETIC_DIR
 from mcp import Client
 from mcp.client import stdio as mcp_stdio
 
-from cfdi_mcp.instructions import INSTRUCTIONS
-from cfdi_mcp.messages import tool_message
-from cfdi_mcp.server import mcp
+from cfdi_lens.instructions import INSTRUCTIONS
+from cfdi_lens.messages import tool_message
+from cfdi_lens.server import mcp
 from evals import layer2
 from evals.run_tool_evals import synthetic_environment
 

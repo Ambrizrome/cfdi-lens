@@ -7,7 +7,7 @@ CFDI_MAX_FILES       cap on the number of XML files read (default 10,000)
 CFDI_ENABLE_STATUS_CHECK  "1" or "true" lets check_cfdi_status query SAT (off by default:
                      the query sends the issuer RFC, receiver RFC, total and UUID to SAT)
 CFDI_CACHE_DIR       folder for downloaded public data (the 69-B list copy in 69b/);
-                     default ~/.cache/cfdi-mcp; it may not resolve inside the project or
+                     default ~/.cache/cfdi-lens; it may not resolve inside the project or
                      inside CFDI_DATA_DIR
 
 A leading ~ in CFDI_DATA_DIR and CFDI_CACHE_DIR is expanded to the home folder before the
@@ -65,9 +65,9 @@ def _env_path(env: Mapping[str, str], name: str) -> Path | None:
 
 
 def cache_dir(env: Mapping[str, str] | None = None) -> Path:
-    """CFDI_CACHE_DIR, or ~/.cache/cfdi-mcp. Read on every call, like the status opt-in."""
+    """CFDI_CACHE_DIR, or ~/.cache/cfdi-lens. Read on every call, like the status opt-in."""
     env = os.environ if env is None else env
-    return _env_path(env, "CFDI_CACHE_DIR") or Path.home() / ".cache" / "cfdi-mcp"
+    return _env_path(env, "CFDI_CACHE_DIR") or Path.home() / ".cache" / "cfdi-lens"
 
 
 def data_dir_from_env(env: Mapping[str, str] | None = None) -> Path | None:

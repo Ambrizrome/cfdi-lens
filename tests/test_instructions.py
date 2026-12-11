@@ -7,10 +7,10 @@ from typing import get_args
 import pytest
 from mcp import Client
 
-from cfdi_mcp.instructions import INSTRUCTIONS
-from cfdi_mcp.messages import RECEIVABLES_MESSAGES, TOOL_MESSAGES
-from cfdi_mcp.receivables import Status
-from cfdi_mcp.server import mcp
+from cfdi_lens.instructions import INSTRUCTIONS
+from cfdi_lens.messages import RECEIVABLES_MESSAGES, TOOL_MESSAGES
+from cfdi_lens.receivables import Status
+from cfdi_lens.server import mcp
 
 # Forbidden word -> stem. The stem also catches other forms ("moroso", "falsa").
 FORBIDDEN = {
@@ -99,4 +99,4 @@ def test_update_rule_forbids_offering_the_69b_refresh():
     assert rule.startswith("- No ofrezcas ejecutar")
     assert "ni descargar nada" in rule
     assert "de forma explícita" in rule and "quien administra el servidor" in rule
-    assert "cfdi_mcp.trust.efos" not in INSTRUCTIONS
+    assert "cfdi_lens.trust.efos" not in INSTRUCTIONS

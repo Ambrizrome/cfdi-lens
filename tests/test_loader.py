@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from cfdi_mcp import loader
-from cfdi_mcp.loader import load_invoices
-from cfdi_mcp.messages import LOAD_MESSAGES
+from cfdi_lens import loader
+from cfdi_lens.loader import load_invoices
+from cfdi_lens.messages import LOAD_MESSAGES
 
 
 @pytest.fixture(scope="module")

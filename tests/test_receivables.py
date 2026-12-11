@@ -8,9 +8,9 @@ from decimal import Decimal
 import pytest
 from conftest import REPO_ROOT
 
-from cfdi_mcp.messages import RECEIVABLES_MESSAGES
-from cfdi_mcp.models import Invoice, LoadIssue, PaidDocument, Party, Payment, Relation
-from cfdi_mcp.receivables import aging_band, compute_receivables, receivable_status
+from cfdi_lens.messages import RECEIVABLES_MESSAGES
+from cfdi_lens.models import Invoice, LoadIssue, PaidDocument, Party, Payment, Relation
+from cfdi_lens.receivables import aging_band, compute_receivables, receivable_status
 
 OWN = "EKU9003173C9"
 CLIENT = "AAA010101AAA"
@@ -123,7 +123,7 @@ def codes(rep) -> list[tuple[str, str | None, str | None]]:
 
 
 def test_module_does_no_io():
-    tree = ast.parse((REPO_ROOT / "src" / "cfdi_mcp" / "receivables.py").read_text())
+    tree = ast.parse((REPO_ROOT / "src" / "cfdi_lens" / "receivables.py").read_text())
     modules = {
         alias.name if isinstance(node, ast.Import) else node.module
         for node in ast.walk(tree)
@@ -137,8 +137,8 @@ def test_module_does_no_io():
         "datetime",
         "decimal",
         "typing",
-        "cfdi_mcp.messages",
-        "cfdi_mcp.models",
+        "cfdi_lens.messages",
+        "cfdi_lens.models",
     }, modules
 
 
