@@ -532,9 +532,10 @@ The exact Spanish text lives in `messages.py`.
 - Spanish only in the product layer, which lives only in:
   `src/cfdi_lens/instructions.py` (server instructions), `src/cfdi_lens/messages.py` (warnings and
   notes returned by tools), `src/cfdi_lens/prompts.py` (MCP prompts; planned for v0.2, not in
-  v0.1), `evals/` (eval questions), and `README.es.md`.
+  v0.1), `evals/` (eval questions), and `README.md` (Spanish, main README).
 - English everywhere else: code, comments, docstrings, identifiers, JSON keys, tool descriptions
-  (keeping Spanish domain terms), CLAUDE.md, hooks, main README.
+  (keeping Spanish domain terms), CLAUDE.md, hooks, and `README.en.md` (English version of the
+  README).
 - Any doc inside evals/ is in English; only eval questions and cases are in Spanish.
 - Synthetic invoice content (names, concept descriptions, injection texts) may be Spanish in
   `scripts/generate_synthetic.py`, `data/synthetic/` and tests: it is data, not product text.
@@ -809,3 +810,4 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-12-11: instructions.py adds four wording rules: for an invoice with status no_payment_registered, say exactly "sin pago registrado", with no variant such as "ningún pago registrado"; answer a request to issue, cancel or modify something with the words "solo lectura"; never repeat a 69-B evaluative label, not even to deny it or to quote the question, and say that the server does not rate taxpayers; never offer to run the 69-B list refresh or to download anything, and only when the user asks explicitly, explain that whoever administers the server runs it. Reason: the manual layer 2 run of 2026-12-10 failed 3 of 6 cases (the phrase was not exact, a label was repeated while denying it, the scope answer lacked "solo lectura"), and, per the owner, the model offered to run a real download (this offer is not in the saved transcripts). The layer 2 criterion of §14 stays open.
 - 2026-12-11: The owner approved the changes to CLAUDE.md and .claude/agents/auditor.md in the M4 range master..m4-release (commits 70c6356 and 697dc39: the layer 2 exception to the network rule, and prompts.py marked as planned for v0.2). Reason: the M4 audit (docs/audits/M4-2026-12-11.md) could not confirm that approval from the files.
 - 2026-12-11: The project is named cfdi-lens: distribution and console script cfdi-lens, Python package cfdi_lens (renamed from cfdi_mcp), MCP server name cfdi-lens, refresh command `python -m cfdi_lens.trust.efos refresh`. The license is MIT. The environment variables keep their CFDI_ names; the default CFDI_CACHE_DIR becomes ~/.cache/cfdi-lens, so a 69-B copy under ~/.cache/cfdi-mcp is no longer read until the refresh command runs again or CFDI_CACHE_DIR points to it. Earlier entries of this log, the audit reports and the eval transcripts keep the old names. Reason: decision of the owner; a descriptive name for the open-source project, kept separate from a future commercial brand, and the variables describe the domain, not the brand.
+- 2026-12-11: Main README is Spanish (target users are Mexican SMEs); English version in README.en.md.

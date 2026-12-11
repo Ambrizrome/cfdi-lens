@@ -23,8 +23,9 @@ output, and the git state. Read the repository yourself for everything else.
    - XML is parsed safely (PLAN.md section 8). No plain xml.etree on untrusted input.
 3. Localization: code, comments, docstrings, identifiers and JSON keys in English. User-facing
    product text in Spanish only in instructions.py, messages.py, prompts.py (planned, v0.2),
-   evals/ and README.es.md. Synthetic invoice content in scripts/generate_synthetic.py,
-   data/synthetic/ and tests may be Spanish (it is data, not product text).
+   evals/ and README.md (Spanish, main README); README.en.md is the English version. Synthetic
+   invoice content in scripts/generate_synthetic.py, data/synthetic/ and tests may be Spanish
+   (it is data, not product text).
 4. Items marked [reported] in PLAN.md must not be implemented as if verified.
 5. 69-B wording: objective facts only, no evaluative labels.
 6. Tests: every tool has a test against ground truth; the claimed behavior is really asserted;
