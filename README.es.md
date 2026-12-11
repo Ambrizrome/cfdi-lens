@@ -14,8 +14,9 @@ revisarse con tu contador.
 
 ## Estado
 
-La versión v0.1 está en desarrollo (versión del paquete 0.0.1). Las etapas del proyecto y sus
-criterios de aceptación están en [docs/PLAN.md](docs/PLAN.md) §14.
+Versión 0.1.0; los cambios están en [CHANGELOG.md](CHANGELOG.md). La prueba piloto con
+contadores (etapa M4) sigue abierta. Las etapas del proyecto y sus criterios de aceptación
+están en [docs/PLAN.md](docs/PLAN.md) §14.
 
 ## Herramientas
 

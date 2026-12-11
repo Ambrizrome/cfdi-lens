@@ -1,5 +1,7 @@
 """MCP server instance, tool registration and entry point."""
 
+from importlib import metadata
+
 from mcp.server import MCPServer
 from mcp.types import ToolAnnotations
 
@@ -12,7 +14,8 @@ from cfdi_lens.tools.get_invoice import get_invoice
 from cfdi_lens.tools.list_invoices import list_invoices
 from cfdi_lens.tools.summarize_period import summarize_period
 
-mcp = MCPServer("cfdi-lens", instructions=INSTRUCTIONS, version="0.0.1")
+# The version has one source: pyproject.toml, read from the installed package metadata.
+mcp = MCPServer("cfdi-lens", instructions=INSTRUCTIONS, version=metadata.version("cfdi-lens"))
 
 READ_ONLY = ToolAnnotations(readOnlyHint=True)
 # Reads an external service (SAT): still read-only, but it reaches outside the local folder.

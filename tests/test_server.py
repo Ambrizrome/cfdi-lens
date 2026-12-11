@@ -1,5 +1,7 @@
 """In-memory tests for the MCP server."""
 
+import pytest
+from conftest import REPO_ROOT
 from mcp import Client
 
 from cfdi_lens.server import mcp
@@ -15,6 +17,15 @@ async def test_server_name_is_cfdi_lens():
     async with Client(mcp) as client:
         assert client.server_info is not None
         assert client.server_info.name == "cfdi-lens"
+
+
+async def test_server_version_matches_pyproject():
+    """Fails after a version bump until the package is reinstalled (metadata is stale)."""
+    tomllib = pytest.importorskip("tomllib")  # Python 3.11+
+    project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    async with Client(mcp) as client:
+        assert client.server_info is not None
+        assert client.server_info.version == project["project"]["version"]
 
 
 EXPECTED_TOOLS = {

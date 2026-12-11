@@ -13,7 +13,8 @@ accountant.
 
 ## Status
 
-v0.1 is in progress (package version 0.0.1). Milestones and their acceptance criteria are in
+Version 0.1.0; changes are listed in [CHANGELOG.md](CHANGELOG.md). The pilot with
+accountants (milestone M4) is still open. Milestones and their acceptance criteria are in
 [docs/PLAN.md](docs/PLAN.md) §14.
 
 ## Tools
