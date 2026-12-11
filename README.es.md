@@ -1,5 +1,7 @@
 # cfdi-lens
 
+[![License: MIT](https://img.shields.io/github/license/Ambrizrome/cfdi-lens)](LICENSE) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](pyproject.toml) [![Release](https://img.shields.io/github/v/release/Ambrizrome/cfdi-lens)](https://github.com/Ambrizrome/cfdi-lens/releases) [![MCP server](https://img.shields.io/badge/MCP-server-6E56CF)](https://modelcontextprotocol.io)
+
 Versión en inglés: [README.md](README.md)
 
 ## Qué es
