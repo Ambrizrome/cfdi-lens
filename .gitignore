@@ -10,3 +10,13 @@ CLAUDE.local.md
 *.egg-info/
 build/
 dist/
+.env.*
+!.env.example
+*.pdf
+*.key
+*.cer
+*.pfx
+*.p12
+*.pem
+*.sqlite
+*.db
