@@ -1,4 +1,4 @@
-# CFDI MCP (working name)
+# cfdi-lens
 
 Open-source, read-only MCP server that helps Mexican small businesses (PYMES)
 analyze CFDI 4.0 invoices (XML) and check counterparties against public SAT data.

@@ -1,4 +1,4 @@
-# cfdi-mcp (working name)
+# cfdi-lens
 
 Spanish version: [README.es.md](README.es.md)
 

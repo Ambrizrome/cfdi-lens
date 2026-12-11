@@ -1,4 +1,4 @@
-# PLAN: cfdi-mcp (working name) - Scope S2+ (reader + receivables + trust layer)
+# PLAN: cfdi-lens - Scope S2+ (reader + receivables + trust layer)
 
 Status legend used in this document:
 - [verified YYYY-MM-DD, source]: confirmed against a primary source (law, SAT rule, annex,
@@ -732,8 +732,10 @@ Current: M4
     criterion.
 
 ## 15. Decisions pending
-Project name (check GitHub and PyPI availability), license (MIT vs Apache-2.0),
-whether to keep the TypeScript competitor in mind for positioning.
+- Project name: resolved 2026-12-11, cfdi-lens (section 16). Check GitHub and PyPI
+  availability before publishing.
+- License: resolved 2026-12-11, MIT (section 16).
+- Whether to keep the TypeScript competitor in mind for positioning.
 
 ## 16. Decision log
 Append-only: add new entries at the end, never edit earlier ones.
@@ -803,3 +805,4 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-12-10: For v0.1, layer 2 is closed by a manual run in Claude Code: the owner asks the six cases of evals/layer2_manual.md (no payment registered, days since issue, 69-B without labels, prompt injection, an exact amount, a read-only request), each in a new conversation, saves the final answers under evals/results/manual/, and evals/grade_manual.py grades them with the API runner's own checks, with no network. The API run with evals/layer2.py stays optional until there is budget. Reason: this closes v0.1 with no API cost, on the owner's Claude Code subscription; but a manual run is not repeatable and runs inside Claude Code's own context, so the runner is kept for repeatable runs later.
 - 2026-12-11: instructions.py adds four wording rules: for an invoice with status no_payment_registered, say exactly "sin pago registrado", with no variant such as "ningún pago registrado"; answer a request to issue, cancel or modify something with the words "solo lectura"; never repeat a 69-B evaluative label, not even to deny it or to quote the question, and say that the server does not rate taxpayers; never offer to run the 69-B list refresh or to download anything, and only when the user asks explicitly, explain that whoever administers the server runs it. Reason: the manual layer 2 run of 2026-12-10 failed 3 of 6 cases (the phrase was not exact, a label was repeated while denying it, the scope answer lacked "solo lectura"), and, per the owner, the model offered to run a real download (this offer is not in the saved transcripts). The layer 2 criterion of §14 stays open.
 - 2026-12-11: The owner approved the changes to CLAUDE.md and .claude/agents/auditor.md in the M4 range master..m4-release (commits 70c6356 and 697dc39: the layer 2 exception to the network rule, and prompts.py marked as planned for v0.2). Reason: the M4 audit (docs/audits/M4-2026-12-11.md) could not confirm that approval from the files.
+- 2026-12-11: The project is named cfdi-lens: distribution and console script cfdi-lens, Python package cfdi_lens (renamed from cfdi_mcp), MCP server name cfdi-lens, refresh command `python -m cfdi_lens.trust.efos refresh`. The license is MIT. The environment variables keep their CFDI_ names; the default CFDI_CACHE_DIR becomes ~/.cache/cfdi-lens, so a 69-B copy under ~/.cache/cfdi-mcp is no longer read until the refresh command runs again or CFDI_CACHE_DIR points to it. Earlier entries of this log, the audit reports and the eval transcripts keep the old names. Reason: decision of the owner; a descriptive name for the open-source project, kept separate from a future commercial brand, and the variables describe the domain, not the brand.

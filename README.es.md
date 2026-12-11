@@ -1,4 +1,4 @@
-# cfdi-mcp (nombre provisional)
+# cfdi-lens
 
 Versión en inglés: [README.md](README.md)
 
