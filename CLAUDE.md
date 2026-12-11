@@ -12,7 +12,7 @@ docs/PLAN.md section 14.
 - Use SYNTHETIC data only. Never create, request, or commit real invoices or bank data.
 - Never read or edit `.env` or anything under `data/real/`.
 - Code, comments, docstrings, identifiers, JSON keys, and docs are in English, except
-  `README.es.md`. See Localization.
+  `README.md` (Spanish, main); `README.en.md` is the English version. See Localization.
 - Tools compute numbers deterministically in code. The LLM only explains results.
 
 ## MCP spec
@@ -47,7 +47,8 @@ docs/PLAN.md section 14.
 - The product audience is Mexican PYMES, so user-facing product text is in Spanish (Mexico).
 - Spanish product text may live only in: `src/cfdi_lens/instructions.py` (server instructions),
   `src/cfdi_lens/messages.py` (tool warnings and notes), `src/cfdi_lens/prompts.py` (MCP prompts)
-  (planned, v0.2), `evals/`, and `README.es.md`. Do not translate it to English or "fix" it.
+  (planned, v0.2), `evals/`, and `README.md` (Spanish, main). Do not translate it to English or
+  "fix" it. `README.en.md` is the English version of the README.
 - Tool descriptions stay in English but keep Spanish domain terms (CFDI, factura, PUE, PPD, RFC).
 - Exception: synthetic invoice content (names, concept descriptions, injection texts) may be
   Spanish in `scripts/generate_synthetic.py`, `data/synthetic/` and tests. It is data, not
