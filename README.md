@@ -50,7 +50,7 @@ The server reads these environment variables, and no others:
 | Variable | Default | Meaning |
 |----------|---------|---------|
 | `CFDI_DATA_DIR` | required | Folder with the CFDI XML files. Every `*.xml` file under it is read, in subfolders too; links to folders are not followed. A leading `~` is expanded. |
-| `CFDI_OWN_RFC` | not set | RFC of your own company. Needed to tell issued from received invoices: the `role` filter of `list_invoices` and `summarize_period` uses it. `ar_aging` has no `role` filter: it always uses `CFDI_OWN_RFC`, and returns an error without it. |
+| `CFDI_OWN_RFC` | not set | RFC of your own company. Needed to tell issued from received invoices. `list_invoices` uses it only with its optional `role` filter. In `summarize_period`, `role` is required and is resolved against `CFDI_OWN_RFC`, so the tool returns an error without it. `ar_aging` has no `role` filter: it always uses `CFDI_OWN_RFC`, and returns an error without it. |
 | `CFDI_CACHE_DIR` | `~/.cache/cfdi-mcp` | Folder for downloaded public data: the 69-B list copy, in `69b/`. It must resolve outside this repository and outside `CFDI_DATA_DIR`, because the copy holds real taxpayer data; otherwise the refresh command and `check_efos` refuse it. A leading `~` is expanded. |
 | `CFDI_ENABLE_STATUS_CHECK` | off | `1` or `true` turns on `check_cfdi_status`. When it is on, each call sends the issuer RFC, receiver RFC, total and UUID of the invoice to SAT. |
 | `CFDI_MAX_FILE_BYTES` | 5242880 (5 MiB) | Larger XML files are skipped, with a warning. |
