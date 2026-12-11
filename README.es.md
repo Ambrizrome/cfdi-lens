@@ -166,4 +166,4 @@ Detalles: [docs/PLAN.md](docs/PLAN.md) §7 y §8.
 
 ## Licencia
 
-Licencia: por decidir (ver docs/PLAN.md §15).
+MIT. Ver [LICENSE](LICENSE).

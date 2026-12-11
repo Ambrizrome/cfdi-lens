@@ -156,4 +156,4 @@ Details: [docs/PLAN.md](docs/PLAN.md) §7 and §8.
 
 ## License
 
-License: to be decided (see docs/PLAN.md §15).
+MIT. See [LICENSE](LICENSE).
