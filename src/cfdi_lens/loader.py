@@ -26,9 +26,9 @@ from defusedxml.ElementTree import ParseError
 from defusedxml.ElementTree import fromstring as defused_fromstring
 from satcfdi.cfdi import CFDI
 
-from cfdi_mcp.config import DEFAULT_MAX_FILE_BYTES, DEFAULT_MAX_FILES
-from cfdi_mcp.messages import load_message
-from cfdi_mcp.models import (
+from cfdi_lens.config import DEFAULT_MAX_FILE_BYTES, DEFAULT_MAX_FILES
+from cfdi_lens.messages import load_message
+from cfdi_lens.models import (
     Invoice,
     LoadIssue,
     LoadResult,

@@ -1,7 +1,7 @@
 """Receivables on the synthetic folder, checked against expected.json at both cut-off dates.
 
 expected.json is computed by the generator with plain arithmetic, independently of
-cfdi_mcp, so these tests compare two separate computations of the same rules.
+cfdi_lens, so these tests compare two separate computations of the same rules.
 """
 
 from datetime import date
@@ -9,8 +9,8 @@ from decimal import Decimal
 
 import pytest
 
-from cfdi_mcp.loader import load_invoices
-from cfdi_mcp.receivables import compute_receivables
+from cfdi_lens.loader import load_invoices
+from cfdi_lens.receivables import compute_receivables
 
 AS_OF_DATES = ["2026-04-30", "2026-06-30"]
 

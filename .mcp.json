@@ -1,7 +1,7 @@
 {
   "mcpServers": {
-    "cfdi-mcp": {
-      "command": "${CLAUDE_PROJECT_DIR:-.}/.venv/bin/cfdi-mcp",
+    "cfdi-lens": {
+      "command": "${CLAUDE_PROJECT_DIR:-.}/.venv/bin/cfdi-lens",
       "args": [],
       "env": {
         "CFDI_DATA_DIR": "${CLAUDE_PROJECT_DIR:-.}/data/synthetic",

@@ -13,8 +13,8 @@ import httpx
 import pytest
 from conftest import NetworkDisabledError
 
-from cfdi_mcp.trust.hosts import ALLOWED_HOSTS
-from cfdi_mcp.trust.http_client import (
+from cfdi_lens.trust.hosts import ALLOWED_HOSTS
+from cfdi_lens.trust.http_client import (
     WORKER_THREAD_NAME,
     BadStatus,
     HostNotAllowed,

@@ -6,8 +6,8 @@ from string import Formatter
 import pytest
 from mcp import Client
 
-from cfdi_mcp import messages as messages_module
-from cfdi_mcp.messages import (
+from cfdi_lens import messages as messages_module
+from cfdi_lens.messages import (
     EFOS_MESSAGES,
     EFOS_REFRESH_MESSAGES,
     LOAD_MESSAGES,
@@ -15,7 +15,7 @@ from cfdi_mcp.messages import (
     STATUS_MESSAGES,
     TOOL_MESSAGES,
 )
-from cfdi_mcp.server import mcp
+from cfdi_lens.server import mcp
 
 # date_from/date_to are echoed only after passing the YYYY-MM-DD check; uuid only after the
 # UUID pattern check; the rest are numbers or parameter names set by the server.
@@ -199,7 +199,7 @@ async def test_refresh_is_named_only_in_messages_that_say_the_administrator_runs
         for tool in tools
     }
     for name, text in descriptions.items():
-        for fragment in ("refresh", "cfdi_mcp.trust.efos", "python -m"):
+        for fragment in ("refresh", "cfdi_lens.trust.efos", "python -m"):
             assert fragment not in text, (name, fragment)
     assert (
         "The copy is updated only by whoever administers the server" in descriptions["check_efos"]
@@ -222,7 +222,7 @@ async def test_refresh_is_named_only_in_messages_that_say_the_administrator_runs
         "efos_copy_date_unknown",
         "efos_copy_invalid",
     }
-    command = "quien administra el servidor debe ejecutar el comando python -m cfdi_mcp.trust.efos"
+    command = "quien administra el servidor debe ejecutar el comando python -m cfdi_lens.trust.efos"
     for code, text in naming.items():
         assert f"{command} refresh" in text, code
 

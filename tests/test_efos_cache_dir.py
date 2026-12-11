@@ -6,9 +6,9 @@ import httpx
 import pytest
 from conftest import REPO_ROOT, call_tool
 
-from cfdi_mcp.config import project_root
-from cfdi_mcp.messages import tool_message
-from cfdi_mcp.trust import efos
+from cfdi_lens.config import project_root
+from cfdi_lens.messages import tool_message
+from cfdi_lens.trust import efos
 
 NEVER_CREATED = REPO_ROOT / "cache-dir-test-never-created"
 
@@ -159,4 +159,4 @@ def test_message_names_the_variables_but_no_path():
     text = tool_message("efos_cache_dir_not_allowed")
     assert "CFDI_CACHE_DIR" in text and "CFDI_DATA_DIR" in text
     assert "datos reales de contribuyentes" in text
-    assert "/" not in text.replace("~/.cache/cfdi-mcp", "")
+    assert "/" not in text.replace("~/.cache/cfdi-lens", "")

@@ -7,9 +7,9 @@ from decimal import Decimal
 import pytest
 from conftest import call_tool
 
-from cfdi_mcp.messages import RECEIVABLES_MESSAGES, TOOL_MESSAGES
-from cfdi_mcp.store import reset_store
-from cfdi_mcp.tools import ar_aging as ar_aging_module
+from cfdi_lens.messages import RECEIVABLES_MESSAGES, TOOL_MESSAGES
+from cfdi_lens.store import reset_store
+from cfdi_lens.tools import ar_aging as ar_aging_module
 
 AS_OF_DATES = ["2026-04-30", "2026-06-30"]
 

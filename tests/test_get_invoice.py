@@ -175,9 +175,9 @@ async def test_related_documents_key_scenarios(synthetic_env, expected):
 
 
 async def test_related_by_comes_from_the_index_built_at_load(synthetic_env, expected, monkeypatch):
-    from cfdi_mcp import queries
-    from cfdi_mcp.store import get_store
-    from cfdi_mcp.tools import get_invoice as get_invoice_module
+    from cfdi_lens import queries
+    from cfdi_lens.store import get_store
+    from cfdi_lens.tools import get_invoice as get_invoice_module
 
     get_store()  # load first: the index is built here, once
     calls = []
@@ -196,7 +196,7 @@ async def test_related_by_comes_from_the_index_built_at_load(synthetic_env, expe
 
 
 async def test_related_documents_are_capped(synthetic_env, expected, monkeypatch):
-    from cfdi_mcp.tools import get_invoice as get_invoice_module
+    from cfdi_lens.tools import get_invoice as get_invoice_module
 
     monkeypatch.setattr(get_invoice_module, "MAX_RELATED_DOCUMENTS", 1)
     data = await call(expected["scenarios"]["ppd_two_payments"])

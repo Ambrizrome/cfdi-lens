@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from cfdi_mcp.config import (
+from cfdi_lens.config import (
     DEFAULT_MAX_FILE_BYTES,
     DEFAULT_MAX_FILES,
     cache_dir,
@@ -60,8 +60,8 @@ def test_status_check_is_off_unless_explicitly_enabled(value):
 
 
 def test_cache_dir_defaults_to_the_user_cache_outside_the_repository():
-    assert cache_dir({}) == Path.home() / ".cache" / "cfdi-mcp"
-    assert cache_dir({"CFDI_CACHE_DIR": "   "}) == Path.home() / ".cache" / "cfdi-mcp"
+    assert cache_dir({}) == Path.home() / ".cache" / "cfdi-lens"
+    assert cache_dir({"CFDI_CACHE_DIR": "   "}) == Path.home() / ".cache" / "cfdi-lens"
 
 
 def test_cache_dir_from_the_environment():

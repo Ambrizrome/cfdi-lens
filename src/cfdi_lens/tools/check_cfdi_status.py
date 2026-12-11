@@ -6,10 +6,10 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, Field
 
-from cfdi_mcp.config import status_check_enabled
-from cfdi_mcp.loader import UUID_PATTERN
-from cfdi_mcp.messages import status_message
-from cfdi_mcp.tools.common import (
+from cfdi_lens.config import status_check_enabled
+from cfdi_lens.loader import UUID_PATTERN
+from cfdi_lens.messages import status_message
+from cfdi_lens.tools.common import (
     advertised,
     clip,
     money,
@@ -18,8 +18,8 @@ from cfdi_mcp.tools.common import (
     tool_error,
     untrusted_text_note,
 )
-from cfdi_mcp.trust.http_client import Timeout, TooLarge, TrustHTTPError
-from cfdi_mcp.trust.status import (
+from cfdi_lens.trust.http_client import Timeout, TooLarge, TrustHTTPError
+from cfdi_lens.trust.status import (
     CodeClass,
     EstadoClass,
     StatusResponseInvalid,

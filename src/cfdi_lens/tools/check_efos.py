@@ -7,10 +7,10 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
-from cfdi_mcp.config import cache_dir
-from cfdi_mcp.limits import EFOS_COPY_MAX_AGE_DAYS, EFOS_MAX_MATCHES, MAX_UNTRUSTED_TEXT_CHARS
-from cfdi_mcp.messages import efos_message
-from cfdi_mcp.tools.common import (
+from cfdi_lens.config import cache_dir
+from cfdi_lens.limits import EFOS_COPY_MAX_AGE_DAYS, EFOS_MAX_MATCHES, MAX_UNTRUSTED_TEXT_CHARS
+from cfdi_lens.messages import efos_message
+from cfdi_lens.tools.common import (
     WarningOut,
     advertised,
     cap_list,
@@ -18,7 +18,7 @@ from cfdi_mcp.tools.common import (
     rfc_argument,
     tool_error,
 )
-from cfdi_mcp.trust.efos import (
+from cfdi_lens.trust.efos import (
     SOURCE_FILE,
     CacheDirNotAllowed,
     EfosCopyInvalid,

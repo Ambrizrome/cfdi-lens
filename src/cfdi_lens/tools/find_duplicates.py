@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
-from cfdi_mcp.duplicates import SameDataGroup, SameUuidGroup, same_data_groups, same_uuid_groups
-from cfdi_mcp.limits import MAX_DUPLICATE_GROUP_MEMBERS, MAX_DUPLICATE_GROUPS
-from cfdi_mcp.messages import tool_message
-from cfdi_mcp.tools.common import (
+from cfdi_lens.duplicates import SameDataGroup, SameUuidGroup, same_data_groups, same_uuid_groups
+from cfdi_lens.limits import MAX_DUPLICATE_GROUP_MEMBERS, MAX_DUPLICATE_GROUPS
+from cfdi_lens.messages import tool_message
+from cfdi_lens.tools.common import (
     WarningOut,
     cap_list,
     cap_warnings,

@@ -7,11 +7,11 @@ from decimal import Decimal
 
 from conftest import call_tool
 
-from cfdi_mcp.duplicates import same_data_groups
-from cfdi_mcp.messages import TOOL_MESSAGES
-from cfdi_mcp.models import Invoice, Party
-from cfdi_mcp.store import reset_store
-from cfdi_mcp.tools import find_duplicates as find_duplicates_module
+from cfdi_lens.duplicates import same_data_groups
+from cfdi_lens.messages import TOOL_MESSAGES
+from cfdi_lens.models import Invoice, Party
+from cfdi_lens.store import reset_store
+from cfdi_lens.tools import find_duplicates as find_duplicates_module
 
 
 async def call() -> dict:

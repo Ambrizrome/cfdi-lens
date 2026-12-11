@@ -1,18 +1,21 @@
 """MCP server instance, tool registration and entry point."""
 
+from importlib import metadata
+
 from mcp.server import MCPServer
 from mcp.types import ToolAnnotations
 
-from cfdi_mcp.instructions import INSTRUCTIONS
-from cfdi_mcp.tools.ar_aging import ar_aging
-from cfdi_mcp.tools.check_cfdi_status import check_cfdi_status
-from cfdi_mcp.tools.check_efos import check_efos
-from cfdi_mcp.tools.find_duplicates import find_duplicates
-from cfdi_mcp.tools.get_invoice import get_invoice
-from cfdi_mcp.tools.list_invoices import list_invoices
-from cfdi_mcp.tools.summarize_period import summarize_period
+from cfdi_lens.instructions import INSTRUCTIONS
+from cfdi_lens.tools.ar_aging import ar_aging
+from cfdi_lens.tools.check_cfdi_status import check_cfdi_status
+from cfdi_lens.tools.check_efos import check_efos
+from cfdi_lens.tools.find_duplicates import find_duplicates
+from cfdi_lens.tools.get_invoice import get_invoice
+from cfdi_lens.tools.list_invoices import list_invoices
+from cfdi_lens.tools.summarize_period import summarize_period
 
-mcp = MCPServer("cfdi-mcp", instructions=INSTRUCTIONS, version="0.0.1")
+# The version has one source: pyproject.toml, read from the installed package metadata.
+mcp = MCPServer("cfdi-lens", instructions=INSTRUCTIONS, version=metadata.version("cfdi-lens"))
 
 READ_ONLY = ToolAnnotations(readOnlyHint=True)
 # Reads an external service (SAT): still read-only, but it reaches outside the local folder.

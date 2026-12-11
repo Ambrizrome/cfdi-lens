@@ -5,9 +5,9 @@ import json
 import pytest
 from conftest import call_tool
 
-from cfdi_mcp.messages import TOOL_MESSAGES
-from cfdi_mcp.store import reset_store
-from cfdi_mcp.tools import summarize_period as summarize_module
+from cfdi_lens.messages import TOOL_MESSAGES
+from cfdi_lens.store import reset_store
+from cfdi_lens.tools import summarize_period as summarize_module
 
 
 async def call(**arguments) -> dict:
@@ -173,8 +173,8 @@ def test_counterparty_name_is_the_one_on_its_first_cfdi():
     from datetime import date, datetime
     from decimal import Decimal
 
-    from cfdi_mcp.models import Invoice, Party
-    from cfdi_mcp.queries import summarize_period
+    from cfdi_lens.models import Invoice, Party
+    from cfdi_lens.queries import summarize_period
 
     def invoice(n: int, day: str, name: str) -> Invoice:
         return Invoice(

@@ -7,8 +7,8 @@ from decimal import Decimal
 import pytest
 from conftest import call_tool
 
-from cfdi_mcp.messages import LOAD_MESSAGES
-from cfdi_mcp.store import reset_store
+from cfdi_lens.messages import LOAD_MESSAGES
+from cfdi_lens.store import reset_store
 
 ALL = {"date_from": "2026-01-01", "date_to": "2026-12-31"}
 

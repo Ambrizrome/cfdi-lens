@@ -11,14 +11,14 @@ Implement the tool: $ARGUMENTS
 2. Test first. Use data/synthetic/expected.json as ground truth. If the scenario is missing,
    add it to scripts/generate_synthetic.py and regenerate. Mock any SAT endpoint.
    Expected values are computed in scripts/generate_synthetic.py with plain arithmetic; never
-   import cfdi_mcp there.
+   import cfdi_lens there.
 3. Implement the logic as pure functions in its own module (money in Decimal), then a thin
-   tool wrapper in src/cfdi_mcp/tools/<tool_name>.py. Register it in server.py with
+   tool wrapper in src/cfdi_lens/tools/<tool_name>.py. Register it in server.py with
    `ToolAnnotations(readOnlyHint=True)`. English docstring that keeps Spanish domain terms.
    Follow the result conventions in PLAN.md section 5: output schema, exact decimal strings,
-   untrusted_ fields with the Spanish note, caps in src/cfdi_mcp/limits.py with a total and an
+   untrusted_ fields with the Spanish note, caps in src/cfdi_lens/limits.py with a total and an
    omitted count, deterministic order, and role checked against CFDI_OWN_RFC.
-4. Put every warning or note shown to the user in src/cfdi_mcp/messages.py, in Spanish.
+4. Put every warning or note shown to the user in src/cfdi_lens/messages.py, in Spanish.
    Warnings must also appear in the tool result, not only in server instructions.
 5. Add at least one Spanish eval question in evals/ for this tool. If the tool returns
    text taken from XML, add a prompt-injection case.

@@ -6,9 +6,9 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, Field
 
-from cfdi_mcp.limits import DEFAULT_INVOICE_LIMIT, MAX_INVOICE_LIMIT
-from cfdi_mcp.messages import tool_message
-from cfdi_mcp.queries import (
+from cfdi_lens.limits import DEFAULT_INVOICE_LIMIT, MAX_INVOICE_LIMIT
+from cfdi_lens.messages import tool_message
+from cfdi_lens.queries import (
     CFDI_TYPES,
     ROLES,
     CfdiType,
@@ -16,7 +16,7 @@ from cfdi_mcp.queries import (
     filter_invoices,
     totals_by_type_and_currency,
 )
-from cfdi_mcp.tools.common import (
+from cfdi_lens.tools.common import (
     InvoiceSummaryOut,
     WarningOut,
     advertised,

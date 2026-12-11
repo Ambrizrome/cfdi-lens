@@ -16,12 +16,12 @@ from typing import Any, TypeVar
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel, TypeAdapter, ValidationError, WithJsonSchema
 
-from cfdi_mcp.limits import MAX_UNTRUSTED_TEXT_CHARS, MAX_WARNINGS_PER_RESPONSE
-from cfdi_mcp.loader import RFC_PATTERN
-from cfdi_mcp.messages import tool_message
-from cfdi_mcp.models import Invoice, LoadIssue, LoadResult, Party
-from cfdi_mcp.queries import invoice_role
-from cfdi_mcp.store import InvoiceStore, StoreUnavailable, get_store
+from cfdi_lens.limits import MAX_UNTRUSTED_TEXT_CHARS, MAX_WARNINGS_PER_RESPONSE
+from cfdi_lens.loader import RFC_PATTERN
+from cfdi_lens.messages import tool_message
+from cfdi_lens.models import Invoice, LoadIssue, LoadResult, Party
+from cfdi_lens.queries import invoice_role
+from cfdi_lens.store import InvoiceStore, StoreUnavailable, get_store
 
 T = TypeVar("T")
 

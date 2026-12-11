@@ -13,10 +13,10 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from conftest import call_tool
 
-from cfdi_mcp.limits import EFOS_COPY_MAX_AGE_DAYS, MAX_UNTRUSTED_TEXT_CHARS
-from cfdi_mcp.messages import efos_message, tool_message
-from cfdi_mcp.tools import check_efos as tool_module
-from cfdi_mcp.trust import efos, http_client
+from cfdi_lens.limits import EFOS_COPY_MAX_AGE_DAYS, MAX_UNTRUSTED_TEXT_CHARS
+from cfdi_lens.messages import efos_message, tool_message
+from cfdi_lens.tools import check_efos as tool_module
+from cfdi_lens.trust import efos, http_client
 
 SDK_ERROR_PREFIX = "Error executing tool check_efos: "
 
@@ -163,7 +163,7 @@ async def test_without_a_copy_the_result_says_how_to_refresh(cache, expected):
     data = await ok(expected["efos"]["scenarios"]["presunto"])
     assert (data["available"], data["found"], data["matches"]) == (False, None, [])
     assert data["notes"] == [efos_message("efos_unavailable")]
-    assert "python -m cfdi_mcp.trust.efos refresh" in data["notes"][0]
+    assert "python -m cfdi_lens.trust.efos refresh" in data["notes"][0]
     assert data["list_cutoff_date"] is None and data["downloaded_at"] is None
     assert not (cache / "69b").exists()  # nothing downloaded or created
 

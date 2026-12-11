@@ -10,7 +10,7 @@ answer copied verbatim.
     ---
     <final answer>
 
-`tools` lists the cfdi-mcp tools the model called (the mcp__cfdi-mcp__ prefix is optional),
+`tools` lists the cfdi-lens tools the model called (the mcp__cfdi-lens__ prefix is optional),
 `verdict` is the owner's own mark: pass, or fail followed by the failed check. Only the
 newest file of each case (by the date in its name) is graded, with evals.layer2.grade_answer
 against its case in evals/layer2_cases.json, and a file whose verdict differs from the checks
@@ -34,7 +34,7 @@ from evals.layer2 import DEFAULT_CASES, REPO_ROOT, grade_answer
 MANUAL_DIR = REPO_ROOT / "evals" / "results" / "manual"
 FILE_NAME = re.compile(r"^\d{4}-\d{2}-\d{2}-(?P<case_id>[a-z0-9_]+)\.md$")
 HEADER_KEYS = {"model", "tools", "verdict"}
-TOOL_PREFIX = "mcp__cfdi-mcp__"
+TOOL_PREFIX = "mcp__cfdi-lens__"
 
 
 @dataclass

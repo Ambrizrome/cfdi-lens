@@ -6,11 +6,11 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
-from cfdi_mcp.limits import MAX_CONCEPTS_PER_INVOICE, MAX_RELATED_DOCUMENTS
-from cfdi_mcp.loader import UUID_PATTERN
-from cfdi_mcp.messages import tool_message
-from cfdi_mcp.queries import Link, invoice_role, links_from
-from cfdi_mcp.tools.common import (
+from cfdi_lens.limits import MAX_CONCEPTS_PER_INVOICE, MAX_RELATED_DOCUMENTS
+from cfdi_lens.loader import UUID_PATTERN
+from cfdi_lens.messages import tool_message
+from cfdi_lens.queries import Link, invoice_role, links_from
+from cfdi_lens.tools.common import (
     PartyOut,
     WarningOut,
     advertised,

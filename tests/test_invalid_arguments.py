@@ -6,8 +6,8 @@ The SDK prefixes every tool error with "Error executing tool <name>: " (PLAN.md 
 import pytest
 from conftest import call_tool
 
-from cfdi_mcp.limits import MAX_INVOICE_LIMIT
-from cfdi_mcp.messages import tool_message
+from cfdi_lens.limits import MAX_INVOICE_LIMIT
+from cfdi_lens.messages import tool_message
 
 SECRET = "ZQX-SECRET-7731"
 NUMBER = 987654321
@@ -110,7 +110,7 @@ async def test_a_missing_required_argument_still_gets_the_sdk_text(synthetic_env
 async def test_input_schemas_still_advertise_the_declared_types():
     from mcp import Client
 
-    from cfdi_mcp.server import mcp
+    from cfdi_lens.server import mcp
 
     async with Client(mcp) as client:
         schemas = {t.name: t.input_schema for t in (await client.list_tools()).tools}

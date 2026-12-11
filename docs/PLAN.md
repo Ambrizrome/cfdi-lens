@@ -1,4 +1,4 @@
-# PLAN: cfdi-mcp (working name) - Scope S2+ (reader + receivables + trust layer)
+# PLAN: cfdi-lens - Scope S2+ (reader + receivables + trust layer)
 
 Status legend used in this document:
 - [verified YYYY-MM-DD, source]: confirmed against a primary source (law, SAT rule, annex,
@@ -55,7 +55,7 @@ Verified API: `MCPServer(name, instructions=..., version=...)`, `@mcp.tool()`, `
 ## 4. Suggested layout
 Indented on purpose (no nested code fences in this file).
 
-    src/cfdi_mcp/
+    src/cfdi_lens/
       server.py        MCPServer instance, tool registration, entry point
       instructions.py  Spanish server instructions (product layer)
       messages.py      Spanish warnings and notes returned by tools (product layer)
@@ -204,7 +204,7 @@ Rules for M2a as corrected after the M2a audit; the corrections are in the code.
 They are NOT validated by an accountant yet (section 13, item 5). Every result carries a
 Spanish criteria note that says so. Facts about the outside world that these rules lean on
 have their own tags in 'Normative basis' below. The rules live in
-`src/cfdi_mcp/receivables.py`: pure functions, no I/O, Decimal.
+`src/cfdi_lens/receivables.py`: pure functions, no I/O, Decimal.
 
 Cut-off date (`as_of`): only CFDI whose Fecha, and payments whose FechaPago, fall on or before
 `as_of` count. Dates are compared by their date part. The Fecha of a type P voucher does not
@@ -281,7 +281,7 @@ Rules:
 - Whether the reissue must use TipoRelacion 04 is not confirmed (section 13, item 10).
   [reported]
 - Ground truth: `expected.json` holds the expected receivables at 2026-04-30 and 2026-06-30,
-  computed by the generator with plain arithmetic and no import from `cfdi_mcp`. [reported]
+  computed by the generator with plain arithmetic and no import from `cfdi_lens`. [reported]
 - expected.json also covers the scenarios added in section 11 for the M2a correction.
   [reported]
 
@@ -366,7 +366,7 @@ check_efos:
 - Uses its own downloader in the HTTP client module, not satcfdi `list_69b()`, which keeps only
   RFC and status (no oficio, no dates) and writes into site-packages.
   [verified 2026-12-09, satcfdi 26.11.1 sat.py:34,57,261,267]
-- The copy is refreshed only by the explicit command `python -m cfdi_mcp.trust.efos refresh`;
+- The copy is refreshed only by the explicit command `python -m cfdi_lens.trust.efos refresh`;
   the tool never downloads, and warns when there is no copy or the copy is older than 30 days.
   The command makes one GET of the Listado completo URL through the single HTTP client (no
   retries), parses the bytes and, only if they are a 69-B list, writes them to temporary files
@@ -374,7 +374,7 @@ check_efos:
   sha256, decoded_bytes). If the download, the check or the write fails, the previous copy
   stays as it was. Only Listado_completo_69-B.csv is used; the other four files stay
   [reported] and are not read.
-- Copy location: `<CFDI_CACHE_DIR>/69b/` (default `~/.cache/cfdi-mcp/69b/`), outside the
+- Copy location: `<CFDI_CACHE_DIR>/69b/` (default `~/.cache/cfdi-lens/69b/`), outside the
   repository, because it holds real taxpayer data. The list is parsed once, on first use, and
   again only when the file's mtime or size changes.
 - Every answer includes the list cut-off date: the original text of record 1, and the date
@@ -446,7 +446,7 @@ Allowed hosts:
 - HTTPS only. Host matching is exact and case-insensitive, never by suffix:
   blob.core.windows.net is a shared Azure domain. Each request path must also start with the
   host's path prefix. Redirects to any other host or prefix are refused.
-- The code keeps them in an `ALLOWED_HOSTS` constant in `src/cfdi_mcp/trust/hosts.py`.
+- The code keeps them in an `ALLOWED_HOSTS` constant in `src/cfdi_lens/trust/hosts.py`.
   A test fails if any other host is contacted.
 - All HTTP goes through a single client module that enforces ALLOWED_HOSTS (implemented in M3).
 - Total deadline (M4): the timeout of `fetch` is both the httpx timeout of each network
@@ -485,12 +485,12 @@ Allowed hosts:
   [verified 2026-12-09, live probe] The SOAP response came gzip-compressed (Content-Length 397,
   496 bytes decoded) and parsed with defusedxml (forbid_dtd=True); size caps count decoded bytes.
   [verified 2026-12-09, live probe] The 69-B CSV was 4,903,313 bytes, sent uncompressed.
-- check_cfdi_status limits, in `src/cfdi_mcp/limits.py`: `STATUS_RESPONSE_MAX_BYTES` 64 KiB
+- check_cfdi_status limits, in `src/cfdi_lens/limits.py`: `STATUS_RESPONSE_MAX_BYTES` 64 KiB
   of decoded response (after gzip); `STATUS_TIMEOUT_SECONDS` 10 per request, no retries;
   `STATUS_MIN_INTERVAL_SECONDS` 1 between two real queries to SAT;
   `STATUS_CACHE_TTL_SECONDS` 900 for the in-memory cache per UUID (found and not_found
   answers only). Raw SAT fields use the 500-character untrusted text cap.
-- check_efos limits, in `src/cfdi_mcp/limits.py`: `EFOS_CSV_MAX_DECODED_BYTES` 25,000,000
+- check_efos limits, in `src/cfdi_lens/limits.py`: `EFOS_CSV_MAX_DECODED_BYTES` 25,000,000
   decoded bytes (after gzip) for the download and for reading the local copy (the 2026-12-09
   file had 4,903,313); `EFOS_DOWNLOAD_TIMEOUT_SECONDS` 120 for the refresh request (a total
   deadline, no retries); `EFOS_MAX_MATCHES` 20 rows per RFC, with `matches_total`;
@@ -506,7 +506,7 @@ Allowed hosts:
 - Text inside XML (Addenda, descriptions) is data, never instructions. Tools expose it only in
   `untrusted_` fields with a note (section 5); file names never enter message text.
 - Bound every tool response: cap lists, warnings and text lengths, and say how many items
-  were omitted. Initial values, in `src/cfdi_mcp/limits.py` (configurable later):
+  were omitted. Initial values, in `src/cfdi_lens/limits.py` (configurable later):
   at most 20 warnings per response (with `warnings_total` and a Spanish "Y N más" note);
   untrusted free text cut to 500 characters with a `<field>_truncated` flag; at most 100
   concepts per invoice in get_invoice (with `concepts_total` and a note); list_invoices
@@ -530,8 +530,8 @@ The exact Spanish text lives in `messages.py`.
 
 ## 10. Localization (decision: Scenario A)
 - Spanish only in the product layer, which lives only in:
-  `src/cfdi_mcp/instructions.py` (server instructions), `src/cfdi_mcp/messages.py` (warnings and
-  notes returned by tools), `src/cfdi_mcp/prompts.py` (MCP prompts; planned for v0.2, not in
+  `src/cfdi_lens/instructions.py` (server instructions), `src/cfdi_lens/messages.py` (warnings and
+  notes returned by tools), `src/cfdi_lens/prompts.py` (MCP prompts; planned for v0.2, not in
   v0.1), `evals/` (eval questions), and `README.es.md`.
 - English everywhere else: code, comments, docstrings, identifiers, JSON keys, tool descriptions
   (keeping Spanish domain terms), CLAUDE.md, hooks, main README.
@@ -702,8 +702,8 @@ Current: M4
 - M1 (done 2026-12-02): loader with satcfdi, `list_invoices`, `get_invoice`, synthetic generator, eval scaffold. Audits: docs/audits/M1a-2026-12-02.md, M1-2026-12-02.md, M1-2026-12-02-r2.md (PASS).
 - M2 (done 2026-12-03): `summarize_period`, `find_duplicates`, `ar_aging` with credit notes and 1:N payments. Audits: docs/audits/M2a-2026-12-02.md, M2a-2026-12-02-r2.md, M2b-2026-12-02.md, M2b-r2-2026-12-03.md (PASS).
 - M3 (done 2026-12-10): trust layer (`check_efos`, `check_cfdi_status`). Gate closed 2026-12-09: the checks of section 13 items 2 to 4 that M3 needs are verified; the remaining [reported] items do not block M3 (section 13 item 4). Audits: docs/audits/M3-2026-12-10.md, M3-2026-12-10-r2.md (PASS). Deferred to M4: README.md and README.es.md document `CFDI_CACHE_DIR` and the 69-B `refresh` command; `instructions.py` mentions `check_cfdi_status` and `check_efos`; the total deadline in `fetch` is checked only between chunks.
-- M4 (open: release v0.1.0 and pilot): hardening, README (en + es), release v0.1.0, pilot with
-  3 to 5 accountants. Criteria 1 to 6 done 2026-12-11. Audits: docs/audits/M4-2026-12-11.md,
+- M4 (open only for the pilot with accountants): hardening, README (en + es), release v0.1.0,
+  pilot with 3 to 5 accountants. Criteria 1 to 7 done 2026-12-11. Audits: docs/audits/M4-2026-12-11.md,
   M4-2026-12-11-r2.md (PASS WITH FINDINGS). Deferred: two manual layer 2 runs of the same case
   on the same day overwrite each other, because the transcript name holds only the date and
   the case; no manual run tested the warning for an old 69-B copy (step 1 of
@@ -727,13 +727,18 @@ Current: M4
     optional until there is budget. Manual run: the six cases of evals/layer2_manual.md, with
     the transcripts dated 2026-12-11 in evals/results/manual/ (all six PASS in
     evals/grade_manual.py; the 2026-12-10 transcripts are kept as superseded runs).
-  - Release v0.1.0 once the section 15 decisions (name, license) are made.
+  - (done 2026-12-11, locally, not published) Release v0.1.0 once the section 15 decisions
+    (name, license) are made: name cfdi-lens and MIT license (section 16), version 0.1.0 in
+    pyproject.toml and in the server, CHANGELOG.md. No tag, push or PyPI upload yet; the owner
+    tags the release.
   - Pilot with 3 to 5 accountants (owner task; validates section 13 item 5). Not a code
     criterion.
 
 ## 15. Decisions pending
-Project name (check GitHub and PyPI availability), license (MIT vs Apache-2.0),
-whether to keep the TypeScript competitor in mind for positioning.
+- Project name: resolved 2026-12-11, cfdi-lens (section 16). Check GitHub and PyPI
+  availability before publishing.
+- License: resolved 2026-12-11, MIT (section 16).
+- Whether to keep the TypeScript competitor in mind for positioning.
 
 ## 16. Decision log
 Append-only: add new entries at the end, never edit earlier ones.
@@ -803,3 +808,4 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-12-10: For v0.1, layer 2 is closed by a manual run in Claude Code: the owner asks the six cases of evals/layer2_manual.md (no payment registered, days since issue, 69-B without labels, prompt injection, an exact amount, a read-only request), each in a new conversation, saves the final answers under evals/results/manual/, and evals/grade_manual.py grades them with the API runner's own checks, with no network. The API run with evals/layer2.py stays optional until there is budget. Reason: this closes v0.1 with no API cost, on the owner's Claude Code subscription; but a manual run is not repeatable and runs inside Claude Code's own context, so the runner is kept for repeatable runs later.
 - 2026-12-11: instructions.py adds four wording rules: for an invoice with status no_payment_registered, say exactly "sin pago registrado", with no variant such as "ningún pago registrado"; answer a request to issue, cancel or modify something with the words "solo lectura"; never repeat a 69-B evaluative label, not even to deny it or to quote the question, and say that the server does not rate taxpayers; never offer to run the 69-B list refresh or to download anything, and only when the user asks explicitly, explain that whoever administers the server runs it. Reason: the manual layer 2 run of 2026-12-10 failed 3 of 6 cases (the phrase was not exact, a label was repeated while denying it, the scope answer lacked "solo lectura"), and, per the owner, the model offered to run a real download (this offer is not in the saved transcripts). The layer 2 criterion of §14 stays open.
 - 2026-12-11: The owner approved the changes to CLAUDE.md and .claude/agents/auditor.md in the M4 range master..m4-release (commits 70c6356 and 697dc39: the layer 2 exception to the network rule, and prompts.py marked as planned for v0.2). Reason: the M4 audit (docs/audits/M4-2026-12-11.md) could not confirm that approval from the files.
+- 2026-12-11: The project is named cfdi-lens: distribution and console script cfdi-lens, Python package cfdi_lens (renamed from cfdi_mcp), MCP server name cfdi-lens, refresh command `python -m cfdi_lens.trust.efos refresh`. The license is MIT. The environment variables keep their CFDI_ names; the default CFDI_CACHE_DIR becomes ~/.cache/cfdi-lens, so a 69-B copy under ~/.cache/cfdi-mcp is no longer read until the refresh command runs again or CFDI_CACHE_DIR points to it. Earlier entries of this log, the audit reports and the eval transcripts keep the old names. Reason: decision of the owner; a descriptive name for the open-source project, kept separate from a future commercial brand, and the variables describe the domain, not the brand.

@@ -150,12 +150,12 @@ TOOL_MESSAGES = {
         "La carpeta de CFDI_CACHE_DIR queda dentro del proyecto o dentro de la carpeta de "
         "facturas (CFDI_DATA_DIR). Ahí no se guarda ni se lee la copia de la lista 69-B, porque "
         "contiene datos reales de contribuyentes. Define CFDI_CACHE_DIR con una carpeta fuera "
-        "de ambas, o quita la variable para usar ~/.cache/cfdi-mcp."
+        "de ambas, o quita la variable para usar ~/.cache/cfdi-lens."
     ),
     "efos_copy_invalid": (
         "No se pudo leer la copia local de la lista 69-B: pesa más de lo permitido, no tiene el "
         "formato esperado o no es un archivo regular. Para reemplazarla, quien administra el "
-        "servidor debe ejecutar el comando python -m cfdi_mcp.trust.efos refresh."
+        "servidor debe ejecutar el comando python -m cfdi_lens.trust.efos refresh."
     ),
     # check_cfdi_status errors. Never add the exception text, the response or the URL.
     "status_check_disabled": (
@@ -246,20 +246,20 @@ EFOS_MESSAGES = {
     "efos_unavailable": (
         "No hay una copia local de la lista 69-B, así que no se puede consultar. Para "
         "descargarla, quien administra el servidor debe ejecutar el comando "
-        "python -m cfdi_mcp.trust.efos refresh, que descarga del SAT el archivo público de la "
+        "python -m cfdi_lens.trust.efos refresh, que descarga del SAT el archivo público de la "
         "lista y no envía datos tuyos. Esta herramienta nunca descarga por sí sola."
     ),
     "efos_copy_old": (
         "La copia local de la lista 69-B se descargó hace más de {max_age_days} días (ver "
         "downloaded_at), así que puede no incluir publicaciones recientes. Para actualizarla, "
         "quien administra el servidor debe ejecutar el comando "
-        "python -m cfdi_mcp.trust.efos refresh."
+        "python -m cfdi_lens.trust.efos refresh."
     ),
     "efos_copy_date_unknown": (
         "La copia local de la lista 69-B no tiene una fecha de descarga válida, así que no se "
         "sabe qué tan reciente es (downloaded_at va vacío). Para actualizarla, quien "
         "administra el servidor debe ejecutar el comando "
-        "python -m cfdi_mcp.trust.efos refresh."
+        "python -m cfdi_lens.trust.efos refresh."
     ),
     "efos_cutoff_unrecognized": (
         "El aviso del primer renglón de la lista no trae la fecha de corte con el formato "
@@ -300,13 +300,13 @@ def efos_message(code: str, **values: object) -> str:
     return EFOS_MESSAGES[code].format(**values)
 
 
-# Output of the command `python -m cfdi_mcp.trust.efos refresh`, shown in the terminal of the
+# Output of the command `python -m cfdi_lens.trust.efos refresh`, shown in the terminal of the
 # person who runs it, never to the model. Placeholders are set by the server: {path} (the copy
 # folder under CFDI_CACHE_DIR), {loaded_rows}, {discarded_rows}, {cutoff} (ISO date),
 # {max_bytes}, and {detail} (an English parser message that names columns, never row data).
 EFOS_REFRESH_MESSAGES = {
     "efos_refresh_usage": (
-        "Uso: python -m cfdi_mcp.trust.efos refresh. Descarga del SAT el archivo "
+        "Uso: python -m cfdi_lens.trust.efos refresh. Descarga del SAT el archivo "
         "Listado_completo_69-B.csv (lista del artículo 69-B del CFF) y reemplaza la copia local "
         "en la carpeta de CFDI_CACHE_DIR."
     ),
