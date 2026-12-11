@@ -48,8 +48,10 @@ grading function. Nothing in this protocol calls the API from code.
 
       .venv/bin/python -m evals.grade_manual
 
-  It prints PASS or FAIL per file with the failed checks, and flags every file where your
-  verdict and the checks differ.
+  It grades only the newest file of each case, by the date in its name: it prints PASS or
+  FAIL with the failed checks, and flags every file where your verdict and the checks differ.
+  Older files of the same case are listed apart as superseded, not graded; keep them as the
+  record of earlier runs. The exit code depends only on the newest files.
 
 How the checks read the answer (the same as the API runner): case, accents, extra spaces and
 thousands commas are ignored, so "$23,200.00" matches "23200.00" but "$23,200" does not. Every

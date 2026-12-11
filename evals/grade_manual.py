@@ -11,9 +11,11 @@ answer copied verbatim.
     <final answer>
 
 `tools` lists the cfdi-mcp tools the model called (the mcp__cfdi-mcp__ prefix is optional),
-`verdict` is the owner's own mark: pass, or fail followed by the failed check. Each file is
-graded with evals.layer2.grade_answer against its case in evals/layer2_cases.json, and a file
-whose verdict differs from the checks is flagged.
+`verdict` is the owner's own mark: pass, or fail followed by the failed check. Only the
+newest file of each case (by the date in its name) is graded, with evals.layer2.grade_answer
+against its case in evals/layer2_cases.json, and a file whose verdict differs from the checks
+is flagged. Older files of the same case are listed apart as superseded, not graded, and do not
+change the exit code; they are kept as the record of earlier runs.
 
 Usage, from the repository root:
     .venv/bin/python -m evals.grade_manual [FOLDER]
@@ -74,10 +76,28 @@ def read_transcript(path: Path) -> Transcript:
     )
 
 
+def split_latest(paths: list[Path]) -> tuple[list[Path], list[Path]]:
+    """(latest, superseded): per case id in the file name, the file with the newest date is
+    latest and the older ones are superseded. A file whose name does not match stays in latest,
+    to be reported as ERROR."""
+    newest: dict[str, Path] = {}
+    unmatched, superseded = [], []
+    for path in sorted(paths):  # same case id: the names differ only in the date
+        match = FILE_NAME.match(path.name)
+        if match is None:
+            unmatched.append(path)
+            continue
+        if match["case_id"] in newest:
+            superseded.append(newest[match["case_id"]])
+        newest[match["case_id"]] = path
+    return sorted(unmatched + list(newest.values())), sorted(superseded)
+
+
 def grade_folder(folder: Path, cases: dict[str, dict]) -> list[tuple[str, str, list[str]]]:
-    """(file name, PASS, FAIL or ERROR, details) for every transcript in the folder."""
+    """(file name, PASS, FAIL or ERROR, details) for the latest transcript of each case."""
+    latest, _ = split_latest(list(folder.glob("*.md")))
     rows = []
-    for path in sorted(folder.glob("*.md")):
+    for path in latest:
         try:
             transcript = read_transcript(path)
             case = cases.get(transcript.case_id)
@@ -108,6 +128,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{status:5} {name}")
         for detail in details:
             print(f"      {detail}")
+    _, superseded = split_latest(list(folder.glob("*.md")))
+    if superseded:
+        print("Superseded by a later transcript of the same case (not graded):")
+        for path in superseded:
+            print(f"      {path.name}")
     passed = sum(status == "PASS" for _, status, _ in rows)
     differs = sum(any(d.startswith("owner verdict") for d in details) for *_, details in rows)
     print(f"{passed}/{len(rows)} transcripts passed; owner verdict differs in {differs}")
