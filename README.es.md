@@ -53,7 +53,7 @@ El servidor lee estas variables de entorno, y ninguna otra:
 | Variable | Valor por omisión | Qué hace |
 |----------|-------------------|----------|
 | `CFDI_DATA_DIR` | obligatoria | Carpeta con los XML de las facturas. Se lee todo archivo `*.xml` dentro de ella, también en subcarpetas; los accesos directos (enlaces) a carpetas no se siguen. Un `~` al inicio se reemplaza por tu carpeta personal. |
-| `CFDI_OWN_RFC` | sin valor | RFC de tu propia empresa. Sirve para distinguir facturas emitidas de recibidas: el filtro `role` de `list_invoices` y `summarize_period` lo necesita. `ar_aging` no tiene filtro `role`: siempre usa `CFDI_OWN_RFC` y, sin esta variable, devuelve un error. |
+| `CFDI_OWN_RFC` | sin valor | RFC de tu propia empresa. Sirve para distinguir facturas emitidas de recibidas. `list_invoices` lo usa solo con su filtro opcional `role`. En `summarize_period`, `role` es obligatorio y se resuelve contra `CFDI_OWN_RFC`, así que la herramienta devuelve un error sin esta variable. `ar_aging` no tiene filtro `role`: siempre usa `CFDI_OWN_RFC` y, sin esta variable, devuelve un error. |
 | `CFDI_CACHE_DIR` | `~/.cache/cfdi-mcp` | Carpeta para los datos públicos descargados: la copia de la lista 69-B, en `69b/`. Debe quedar fuera de este repositorio y fuera de `CFDI_DATA_DIR`, porque la copia contiene datos reales de contribuyentes; si no, el comando de actualización y `check_efos` la rechazan. Un `~` al inicio se reemplaza por tu carpeta personal. |
 | `CFDI_ENABLE_STATUS_CHECK` | desactivada | `1` o `true` activa `check_cfdi_status`. Cuando está activada, cada consulta envía al SAT el RFC emisor, el RFC receptor, el total y el UUID de la factura. |
 | `CFDI_MAX_FILE_BYTES` | 5242880 (5 MiB) | Los XML más grandes se omiten, con una advertencia. |
