@@ -1,8 +1,10 @@
 """Spanish messages take only values the server chose or validated, never XML or file text."""
 
+import json
 from string import Formatter
 
 import pytest
+from mcp import Client
 
 from cfdi_mcp import messages as messages_module
 from cfdi_mcp.messages import (
@@ -13,6 +15,7 @@ from cfdi_mcp.messages import (
     STATUS_MESSAGES,
     TOOL_MESSAGES,
 )
+from cfdi_mcp.server import mcp
 
 # date_from/date_to are echoed only after passing the YYYY-MM-DD check; uuid only after the
 # UUID pattern check; the rest are numbers or parameter names set by the server.
@@ -182,10 +185,26 @@ def test_check_efos_notice_is_informative_and_asks_for_review():
     assert "Revísalo con tu contador" in text
 
 
-def test_every_tool_message_that_names_refresh_says_the_administrator_runs_it():
-    # The model relays these messages and may have a shell (Claude Code): they must not tell
-    # the reader to run the command. EFOS_REFRESH_MESSAGES is the refresh command's own
-    # output, read in a terminal by whoever runs it, never returned by a tool.
+async def test_refresh_is_named_only_in_messages_that_say_the_administrator_runs_it():
+    # The model reads the tool descriptions, relays these messages and may have a shell
+    # (Claude Code): none of them may tell it or the reader to run the command. Descriptions
+    # never name it; messages name it only with the administrator. EFOS_REFRESH_MESSAGES is
+    # the refresh command's own output, read in a terminal by whoever runs it, never returned
+    # by a tool.
+    async with Client(mcp) as client:
+        tools = (await client.list_tools()).tools
+    assert len(tools) == 7
+    descriptions = {
+        tool.name: " ".join(f"{tool.description} {json.dumps(tool.input_schema)}".split())
+        for tool in tools
+    }
+    for name, text in descriptions.items():
+        for fragment in ("refresh", "cfdi_mcp.trust.efos", "python -m"):
+            assert fragment not in text, (name, fragment)
+    assert (
+        "The copy is updated only by whoever administers the server" in descriptions["check_efos"]
+    )
+
     tool_facing = [
         messages
         for name, messages in vars(messages_module).items()

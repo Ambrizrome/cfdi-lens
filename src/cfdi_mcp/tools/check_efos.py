@@ -141,10 +141,10 @@ def check_efos(
 ) -> EfosOut:
     """Look up an RFC in the local copy of the SAT 69-B list (artículo 69-B del CFF, EFOS).
 
-    Reads only the copy in CFDI_CACHE_DIR; it never downloads. The copy is refreshed only by
-    the command `python -m cfdi_mcp.trust.efos refresh`; without a copy, available is false
-    and a note gives that command. Returns every row of the RFC in file order (matches, capped,
-    with matches_total), each with its situación as written (untrusted_status), status_key
+    Reads only the copy in CFDI_CACHE_DIR; it never downloads. The copy is updated only by
+    whoever administers the server; without a copy, available is false and a note says so.
+    Returns every row of the RFC in file order (matches, capped, with matches_total), each
+    with its situación as written (untrusted_status), status_key
     (presunto, desvirtuado, definitivo, sentencia_favorable, or null if unknown), a fixed
     status_note, and per stage the oficio and publication date as written plus the parsed date
     (only a single dd/mm/yyyy). Also the list cut-off date (text and parsed), when the copy was
