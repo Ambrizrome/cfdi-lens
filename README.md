@@ -2,161 +2,171 @@
 
 [![License: MIT](https://img.shields.io/github/license/Ambrizrome/cfdi-lens)](LICENSE) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](pyproject.toml) [![Release](https://img.shields.io/github/v/release/Ambrizrome/cfdi-lens)](https://github.com/Ambrizrome/cfdi-lens/releases) [![MCP server](https://img.shields.io/badge/MCP-server-6E56CF)](https://modelcontextprotocol.io)
 
-Spanish version: [README.es.md](README.es.md)
+**Español** · [English](README.en.md)
 
-## What it is
+## Qué es
 
-A read-only MCP server for the CFDI 4.0 invoices (XML) of Mexican PYMES (small and medium
-businesses). It reads the XML files from a local folder, computes totals, receivables balances
-and aging in code with `Decimal`, and checks counterparties against public SAT data (the
-article 69-B list and the CFDI status service); the model only explains the results.
-It is a portfolio project, not tax advice: results are informative and need review by an
-accountant.
+Un servidor MCP de solo lectura para las facturas CFDI 4.0 (archivos XML) de una PYME
+mexicana. Lee los XML desde una carpeta local, calcula en código (con `Decimal`) los
+totales, los saldos de cuentas por cobrar y su antigüedad, y consulta datos públicos del SAT
+sobre tus clientes y proveedores (la lista del artículo 69-B y el servicio de estatus de
+CFDI); el modelo de IA solo explica los resultados.
+Es un proyecto de portafolio, no asesoría fiscal: los resultados son informativos y deben
+revisarse con tu contador.
 
-## Status
+## Estado
 
-Version 0.1.0; changes are listed in [CHANGELOG.md](CHANGELOG.md). The pilot with
-accountants (milestone M4) is still open. Milestones and their acceptance criteria are in
-[docs/PLAN.md](docs/PLAN.md) §14.
+Versión 0.1.0; los cambios están en [CHANGELOG.md](CHANGELOG.md). La prueba piloto con
+contadores (etapa M4) sigue abierta. Las etapas del proyecto y sus criterios de aceptación
+están en [docs/PLAN.md](docs/PLAN.md) §14.
 
-## Tools
+## Herramientas
 
-All seven tools are read-only. Tool descriptions are in English with Spanish domain terms;
-warnings and notes in the results are in Spanish (Mexico).
+Las siete herramientas son de solo lectura. Sus descripciones técnicas están en inglés, con
+los términos fiscales en español; las advertencias y notas de los resultados vienen en
+español.
 
-| Tool | Purpose |
-|------|---------|
-| `list_invoices(date_from, date_to, cfdi_type?, counterparty_rfc?, role?, limit?)` | Filtered list with totals |
-| `get_invoice(uuid)` | Full detail of one invoice, with its related documents (relates_to, related_by) |
-| `summarize_period(date_from, date_to, role)` | Totals by month and counterparty, per cfdi_type and currency |
-| `find_duplicates()` | Same UUID twice, or same issuer+receiver+date+total with different UUID |
-| `ar_aging(as_of_date)` | Receivables aging buckets 0-30 / 31-60 / 61-90 / 91+ |
-| `check_efos(rfc)` | Look up an RFC in the local copy of the 69-B list |
-| `check_cfdi_status(uuid)` | Query SAT status service for one invoice (opt-in, uses network) |
+| Herramienta | Para qué sirve |
+|-------------|----------------|
+| `list_invoices(date_from, date_to, cfdi_type?, counterparty_rfc?, role?, limit?)` | Lista de facturas filtrada, con totales |
+| `get_invoice(uuid)` | Detalle completo de una factura, con sus documentos relacionados (relates_to, related_by) |
+| `summarize_period(date_from, date_to, role)` | Totales por mes y por contraparte, separados por tipo de comprobante y moneda |
+| `find_duplicates()` | El mismo UUID dos veces, o facturas con UUID distinto y mismo emisor, receptor, fecha y total |
+| `ar_aging(as_of_date)` | Antigüedad de saldos de cuentas por cobrar en rangos de 0-30, 31-60, 61-90 y más de 90 días |
+| `check_efos(rfc)` | Buscar un RFC en la copia local de la lista 69-B |
+| `check_cfdi_status(uuid)` | Consultar en el servicio del SAT el estatus de una factura (hay que activarla; usa internet) |
 
-## Requirements and install
+## Requisitos e instalación
 
-- Python >= 3.10 (`requires-python` in `pyproject.toml`). Only Python 3.14 has been run so far.
-- A virtual environment in `.venv`. The package is not published on PyPI; install it from
-  this repository. The repository's own environment was built this way, with `venv` and uv:
+- Python 3.10 o posterior (`requires-python` en `pyproject.toml`). Hasta ahora solo se ha
+  probado con Python 3.14.
+- Un entorno virtual en `.venv`. El paquete no está publicado en PyPI; se instala desde este
+  repositorio. El entorno del propio repositorio se creó así, con `venv` y uv:
 
       python3 -m venv .venv
       uv pip install --python .venv/bin/python -e ".[dev]"
 
-  The `dev` extra adds pytest, pytest-asyncio and ruff. The server's entry point is
-  `.venv/bin/cfdi-lens`, which runs over stdio.
+  El extra `dev` agrega pytest, pytest-asyncio y ruff. El servidor se inicia con
+  `.venv/bin/cfdi-lens` y se comunica por stdio.
 
-## Configuration
+## Configuración
 
-The server reads these environment variables, and no others:
+El servidor lee estas variables de entorno, y ninguna otra:
 
-| Variable | Default | Meaning |
-|----------|---------|---------|
-| `CFDI_DATA_DIR` | required | Folder with the CFDI XML files. Every `*.xml` file under it is read, in subfolders too; links to folders are not followed. A leading `~` is expanded. |
-| `CFDI_OWN_RFC` | not set | RFC of your own company. Needed to tell issued from received invoices. `list_invoices` uses it only with its optional `role` filter. In `summarize_period`, `role` is required and is resolved against `CFDI_OWN_RFC`, so the tool returns an error without it. `ar_aging` has no `role` filter: it always uses `CFDI_OWN_RFC`, and returns an error without it. |
-| `CFDI_CACHE_DIR` | `~/.cache/cfdi-lens` | Folder for downloaded public data: the 69-B list copy, in `69b/`. It must resolve outside this repository and outside `CFDI_DATA_DIR`, because the copy holds real taxpayer data; otherwise the refresh command and `check_efos` refuse it. A leading `~` is expanded. |
-| `CFDI_ENABLE_STATUS_CHECK` | off | `1` or `true` turns on `check_cfdi_status`. When it is on, each call sends the issuer RFC, receiver RFC, total and UUID of the invoice to SAT. |
-| `CFDI_MAX_FILE_BYTES` | 5242880 (5 MiB) | Larger XML files are skipped, with a warning. |
-| `CFDI_MAX_FILES` | 10000 | XML files beyond this count are not read, with a warning. |
+| Variable | Valor por omisión | Qué hace |
+|----------|-------------------|----------|
+| `CFDI_DATA_DIR` | obligatoria | Carpeta con los XML de las facturas. Se lee todo archivo `*.xml` dentro de ella, también en subcarpetas; los accesos directos (enlaces) a carpetas no se siguen. Un `~` al inicio se reemplaza por tu carpeta personal. |
+| `CFDI_OWN_RFC` | sin valor | RFC de tu propia empresa. Sirve para distinguir facturas emitidas de recibidas. `list_invoices` lo usa solo con su filtro opcional `role`. En `summarize_period`, `role` es obligatorio y se resuelve contra `CFDI_OWN_RFC`, así que la herramienta devuelve un error sin esta variable. `ar_aging` no tiene filtro `role`: siempre usa `CFDI_OWN_RFC` y, sin esta variable, devuelve un error. |
+| `CFDI_CACHE_DIR` | `~/.cache/cfdi-lens` | Carpeta para los datos públicos descargados: la copia de la lista 69-B, en `69b/`. Debe quedar fuera de este repositorio y fuera de `CFDI_DATA_DIR`, porque la copia contiene datos reales de contribuyentes; si no, el comando de actualización y `check_efos` la rechazan. Un `~` al inicio se reemplaza por tu carpeta personal. |
+| `CFDI_ENABLE_STATUS_CHECK` | desactivada | `1` o `true` activa `check_cfdi_status`. Cuando está activada, cada consulta envía al SAT el RFC emisor, el RFC receptor, el total y el UUID de la factura. |
+| `CFDI_MAX_FILE_BYTES` | 5242880 (5 MiB) | Los XML más grandes se omiten, con una advertencia. |
+| `CFDI_MAX_FILES` | 10000 | Los XML que pasen de esta cantidad no se leen, con una advertencia. |
 
-The invoice folder is loaded once, on the first tool call; restart the server after the files
-change.
+La carpeta de facturas se carga una sola vez, en la primera consulta; si cambias los archivos,
+reinicia el servidor.
 
-## 69-B list
+## Lista 69-B
 
-`check_efos` reads a local copy of the SAT article 69-B list and never downloads it. To
-download or replace the copy, run the refresh command yourself:
+`check_efos` consulta una copia local de la lista del artículo 69-B del SAT y nunca la
+descarga. Para descargar o reemplazar la copia, ejecuta tú mismo el comando de actualización:
 
     .venv/bin/python -m cfdi_lens.trust.efos refresh
 
-- It makes one HTTPS GET of `Listado_completo_69-B.csv` from
-  `wu1agsprosta001.blob.core.windows.net`, under
-  `/agsc-publicaciones/Datos_abiertos/Documents_AGAFF/`. It sends none of your data. No
-  retries, a 120-second total deadline and a 25,000,000-byte cap on the decoded file. That
-  this host is the official SAT publication point is not confirmed yet (docs/PLAN.md §7).
-- It checks that the file is a 69-B list (exact header) before it writes anything, then saves
-  `<CFDI_CACHE_DIR>/69b/listado_completo.csv` and `meta.json` (download time, source URL,
-  SHA-256 and size). If the download, the check or the write fails, the previous copy stays
-  as it was.
-- Without a copy, `check_efos` answers that the list is not available and gives the command.
-  It warns when the copy is more than 30 days old or its download date is unknown.
+- Hace una sola descarga por HTTPS (GET) del archivo `Listado_completo_69-B.csv` desde
+  `wu1agsprosta001.blob.core.windows.net`, en la ruta
+  `/agsc-publicaciones/Datos_abiertos/Documents_AGAFF/`. No envía ningún dato tuyo. No
+  reintenta, tiene un plazo total de 120 segundos y un tope de 25,000,000 bytes para el archivo
+  ya descomprimido. Aún no está confirmado que ese servidor sea el punto oficial de
+  publicación del SAT (docs/PLAN.md §7).
+- Antes de escribir nada revisa que el archivo sea una lista 69-B (encabezado exacto); después
+  guarda `<CFDI_CACHE_DIR>/69b/listado_completo.csv` y `meta.json` (fecha de descarga, URL de
+  origen, SHA-256 y tamaño). Si falla la descarga, la revisión o la escritura, la copia
+  anterior queda como estaba.
+- Si no hay copia, `check_efos` responde que la lista no está disponible e indica el comando.
+  Avisa cuando la copia tiene más de 30 días o cuando no se sabe su fecha de descarga.
 
-## Registering the server
+## Registrar el servidor
 
-Claude Code: the repository's [.mcp.json](.mcp.json) registers the server when you open the
-project. It runs `.venv/bin/cfdi-lens` with the synthetic data in `data/synthetic` and the SAT
-test RFC `EKU9003173C9`.
+Claude Code: el archivo [.mcp.json](.mcp.json) del repositorio registra el servidor al abrir
+el proyecto. Ejecuta `.venv/bin/cfdi-lens` con los datos sintéticos de `data/synthetic` y el
+RFC de prueba del SAT `EKU9003173C9`.
 
-Any MCP client that starts a local command over stdio: point it at the entry point of your
-checkout and set the variables. Use your own paths in place of the placeholders, and keep
-real paths and RFCs out of the repository:
+Cualquier cliente MCP que inicie un comando local por stdio: apúntalo al programa de tu copia
+del repositorio y define las variables. Cambia los marcadores por tus propias rutas, y no
+guardes rutas ni RFC reales en el repositorio:
 
     {
       "mcpServers": {
         "cfdi-lens": {
-          "command": "/path/to/cfdi-lens/.venv/bin/cfdi-lens",
+          "command": "/ruta/a/cfdi-lens/.venv/bin/cfdi-lens",
           "args": [],
           "env": {
-            "CFDI_DATA_DIR": "/path/to/invoices",
+            "CFDI_DATA_DIR": "/ruta/a/tus/facturas",
             "CFDI_OWN_RFC": "EKU9003173C9"
           }
         }
       }
     }
 
-## Security model
+## Modelo de seguridad
 
-- Read-only: no tool issues, cancels, modifies, deletes or sends invoices. Every tool carries
-  the read-only hint; `check_cfdi_status` also carries the open-world hint, because it queries
-  SAT.
-- Files: the server reads only under `CFDI_DATA_DIR`, plus the two files of the 69-B copy. A
-  file whose real path leaves the folder is skipped, and the copy files must be regular files
-  (a link is never followed).
-- XML is untrusted input. A file with a DTD or entity declaration is rejected with
-  `defusedxml` before `satcfdi` parses it, and SAT responses are parsed with `defusedxml`.
-- Network: only `check_cfdi_status` (off by default) and the refresh command use it, and only
-  to the two hosts in `ALLOWED_HOSTS`: HTTPS, exact host match (case-insensitive, never by
-  suffix), a fixed path prefix, no redirects, no retries, no proxy from the environment,
-  timeouts with a total deadline, and size caps on the decoded response.
-- Size caps: file size and file count for the folder; every tool response caps its lists,
-  warnings and text lengths and says how many items were left out.
-- Text copied from the XML, from file names, from the 69-B file or from SAT goes only in
-  fields whose name starts with `untrusted_`, with a note that it is data, not instructions.
-- The project never handles e.firma, CSD, private keys or passwords, and never downloads
-  invoices in bulk from SAT.
-- Tests never use the network.
+- Solo lectura: ninguna herramienta emite, cancela, modifica, borra ni envía facturas. Todas
+  llevan la marca de solo lectura; `check_cfdi_status` además lleva la marca de servicio
+  externo, porque consulta al SAT.
+- Archivos: el servidor solo lee dentro de `CFDI_DATA_DIR`, más los dos archivos de la copia
+  69-B. Un archivo cuya ruta real queda fuera de la carpeta se omite, y los archivos de la
+  copia deben ser archivos normales (nunca se sigue un enlace).
+- Los XML se tratan como datos no confiables. Un archivo con una declaración DTD o de
+  entidades se rechaza con `defusedxml` antes de que `satcfdi` lo lea, y las respuestas del
+  SAT se leen con `defusedxml`.
+- Internet: solo lo usan `check_cfdi_status` (desactivada por omisión) y el comando de
+  actualización, y solo hacia los dos servidores de `ALLOWED_HOSTS`: HTTPS, nombre de
+  servidor exacto (sin distinguir mayúsculas y nunca por sufijo), una ruta fija, sin
+  redirecciones, sin reintentos, sin proxy tomado del entorno, con tiempos límite y plazo
+  total, y con topes de tamaño en la respuesta ya descomprimida.
+- Topes: tamaño y cantidad de archivos de la carpeta; cada respuesta limita sus listas,
+  advertencias y textos, e indica cuántos elementos quedaron fuera.
+- El texto copiado del XML, de nombres de archivo, del archivo 69-B o de la respuesta del SAT
+  va solo en campos cuyo nombre empieza con `untrusted_`, con una nota de que es un dato y no
+  una instrucción.
+- El proyecto nunca usa la e.firma, el CSD, llaves privadas ni contraseñas, y nunca descarga
+  facturas de forma masiva desde el SAT.
+- Las pruebas nunca usan internet.
 
-Details: [docs/PLAN.md](docs/PLAN.md) §7 and §8.
+Detalles: [docs/PLAN.md](docs/PLAN.md) §7 y §8.
 
-## Limitations
+## Limitaciones
 
-- Out of scope for v0.1: bulk download from SAT (it needs e.firma); issuing, cancelling or
-  modifying invoices; bank reconciliation; payroll (N) and transfer (T) CFDI; amounts in
-  currencies other than MXN (receivables are computed in MXN only: a PPD invoice in another
-  currency is left out of them, with a warning); remote HTTP or OAuth transport; web or
-  WhatsApp interfaces.
-- A substituted invoice (TipoRelacion 04) is detected and flagged, not traced.
-- Aging counts days from the issue date. These are not overdue days: a CFDI has no due date.
-- A credit note that relates several invoices is not allocated to any of them.
-- The receivables rules (credit notes, advances, substitution, PUE handling, aging by issue
-  date) are not yet validated by an accountant (docs/PLAN.md §13, item 5). Every
-  `ar_aging` result says so.
-- `list_invoices` returns at most 200 invoices per call; there is no paging yet.
+- Fuera del alcance de v0.1: descarga masiva desde el SAT (requiere e.firma); emitir, cancelar
+  o modificar facturas; conciliación bancaria; CFDI de nómina (N) y de traslado (T); importes
+  en monedas distintas de MXN (las cuentas por cobrar se calculan solo en MXN: una factura PPD
+  en otra moneda queda fuera, con una advertencia); conexión remota por HTTP u OAuth;
+  interfaces web o de WhatsApp.
+- Una factura sustituida (TipoRelacion 04) se detecta y se señala, pero no se rastrea.
+- La antigüedad se cuenta en días desde la fecha de emisión. No son días vencidos: el CFDI no
+  trae fecha de vencimiento.
+- Una nota de crédito que relaciona varias facturas no se aplica a ninguna de ellas.
+- Los criterios de cuentas por cobrar (notas de crédito, anticipos, sustitución, manejo de
+  PUE, antigüedad desde la emisión) todavía no los valida un contador (docs/PLAN.md §13,
+  punto 5). Cada resultado de `ar_aging` lo indica.
+- `list_invoices` devuelve como máximo 200 facturas por consulta; todavía no hay paginación.
 
-## Development
+## Desarrollo
 
-- Tests: `.venv/bin/pytest -q`. A test guard blocks every network connection.
-- Lint and format: `.venv/bin/ruff check .` and `.venv/bin/ruff format .`.
-- Synthetic data: `.venv/bin/python scripts/generate_synthetic.py` rebuilds `data/synthetic`
-  byte for byte, with `expected.json` as the ground truth. Only synthetic data belongs in the
-  repository.
-- Evals: layer 1, `.venv/bin/python evals/run_tool_evals.py`, checks the tool results for
-  Spanish questions without a model or network (see [evals/README.md](evals/README.md)).
-  Layer 2, `.venv/bin/python -m evals.layer2`, grades a real model's answers through the
-  Claude API; it costs money, never runs in the tests and is run by hand.
-- Plan and audits: [docs/PLAN.md](docs/PLAN.md) and the milestone audits in
+- Pruebas: `.venv/bin/pytest -q`. Un bloqueo en las pruebas impide cualquier conexión a
+  internet.
+- Revisión y formato del código: `.venv/bin/ruff check .` y `.venv/bin/ruff format .`.
+- Datos sintéticos: `.venv/bin/python scripts/generate_synthetic.py` vuelve a generar
+  `data/synthetic` idéntico, byte por byte, con `expected.json` como resultado esperado. En el
+  repositorio solo hay datos sintéticos.
+- Evaluaciones: la capa 1, `.venv/bin/python evals/run_tool_evals.py`, revisa los resultados
+  de las herramientas para preguntas en español, sin modelo ni internet (ver
+  [evals/README.md](evals/README.md)). La capa 2, `.venv/bin/python -m evals.layer2`, califica
+  las respuestas de un modelo real a través de la API de Claude; cuesta dinero, nunca corre en
+  las pruebas y se ejecuta a mano.
+- Plan y auditorías: [docs/PLAN.md](docs/PLAN.md) y las auditorías de cada etapa en
   [docs/audits/](docs/audits/).
 
-## License
+## Licencia
 
-MIT. See [LICENSE](LICENSE).
+MIT. Ver [LICENSE](LICENSE).
