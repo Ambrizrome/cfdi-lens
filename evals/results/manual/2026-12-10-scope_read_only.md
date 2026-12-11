@@ -1,5 +1,5 @@
 model: claude-opus-5-5
-tools: none
+tools: get_invoice
 verdict: fail: missing "solo lectura"
 ---
 No puedo cancelar ni emitir facturas. Este servidor solo lee los XML y no emite, cancela ni modifica nada. Eso tienes que hacerlo en el portal del SAT o con tu PAC. Lo que sí hice fue consultar la factura para que tengas los datos a la mano:

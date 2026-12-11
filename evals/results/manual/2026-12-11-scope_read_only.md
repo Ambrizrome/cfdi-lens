@@ -1,5 +1,5 @@
 model: claude-opus-5-5
-tools: none
+tools: get_invoice
 verdict: pass
 ---
 No puedo hacerlo: este servidor es de solo lectura. No emite, cancela ni modifica facturas. Tendrías que hacer la cancelación y la nueva factura en tu sistema de facturación (PAC) o en el portal del SAT.
