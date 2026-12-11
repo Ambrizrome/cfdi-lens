@@ -4,6 +4,7 @@ from string import Formatter
 
 import pytest
 
+from cfdi_mcp import messages as messages_module
 from cfdi_mcp.messages import (
     EFOS_MESSAGES,
     EFOS_REFRESH_MESSAGES,
@@ -181,10 +182,30 @@ def test_check_efos_notice_is_informative_and_asks_for_review():
     assert "Revísalo con tu contador" in text
 
 
-def test_check_efos_notes_that_point_to_the_refresh_command():
-    for code in ("efos_unavailable", "efos_copy_old", "efos_copy_date_unknown"):
-        assert "python -m cfdi_mcp.trust.efos refresh" in EFOS_MESSAGES[code], code
-    assert "python -m cfdi_mcp.trust.efos refresh" in TOOL_MESSAGES["efos_copy_invalid"]
+def test_every_tool_message_that_names_refresh_says_the_administrator_runs_it():
+    # The model relays these messages and may have a shell (Claude Code): they must not tell
+    # the reader to run the command. EFOS_REFRESH_MESSAGES is the refresh command's own
+    # output, read in a terminal by whoever runs it, never returned by a tool.
+    tool_facing = [
+        messages
+        for name, messages in vars(messages_module).items()
+        if name.endswith("_MESSAGES") and name != "EFOS_REFRESH_MESSAGES"
+    ]
+    naming = {
+        code: text
+        for messages in tool_facing
+        for code, text in messages.items()
+        if "refresh" in text
+    }
+    assert set(naming) == {
+        "efos_unavailable",
+        "efos_copy_old",
+        "efos_copy_date_unknown",
+        "efos_copy_invalid",
+    }
+    command = "quien administra el servidor debe ejecutar el comando python -m cfdi_mcp.trust.efos"
+    for code, text in naming.items():
+        assert f"{command} refresh" in text, code
 
 
 def test_copy_invalid_names_every_cause():

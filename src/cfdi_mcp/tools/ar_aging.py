@@ -6,7 +6,7 @@ files the loader did not load, caps the lists and serializes amounts as exact st
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -25,6 +25,7 @@ from cfdi_mcp.receivables import (
 )
 from cfdi_mcp.tools.common import (
     WarningOut,
+    advertised,
     cap_list,
     cap_warnings,
     clip,
@@ -169,7 +170,9 @@ def _warning(warning: ReceivablesWarning) -> AgingWarningOut:
 
 def ar_aging(
     as_of_date: Annotated[
-        str, Field(description="Cut-off date (fecha de corte), YYYY-MM-DD, inclusive.")
+        Any,
+        advertised(str),
+        Field(description="Cut-off date (fecha de corte), YYYY-MM-DD, inclusive."),
     ],
 ) -> ArAgingResult:
     """Receivables aging (cuentas por cobrar) of the own company (CFDI_OWN_RFC) at as_of_date.

@@ -39,7 +39,8 @@ per-customer credit days to compute due-date aging, multi-currency, substitution
 bank reconciliation; allocation of a credit note that relates several invoices, only as an
 explicit, labeled option (candidate methods: chronological FIFO by issue date; pro rata for a
 stated global discount); an optional alert for PPD invoices with no payment registered after a
-configurable number of days; due-date aging with per-customer credit days.
+configurable number of days; due-date aging with per-customer credit days; Spanish MCP
+prompts (`prompts.py`).
 
 ## 3. Stack
 - Python >= 3.10, virtual environment in `.venv`
@@ -58,8 +59,10 @@ Indented on purpose (no nested code fences in this file).
       server.py        MCPServer instance, tool registration, entry point
       instructions.py  Spanish server instructions (product layer)
       messages.py      Spanish warnings and notes returned by tools (product layer)
-      prompts.py       Spanish MCP prompts (product layer)
-      config.py        settings read from environment variables (CFDI_DATA_DIR, CFDI_OWN_RFC)
+      prompts.py       Spanish MCP prompts (product layer; planned for v0.2, not in v0.1)
+      config.py        settings read from environment variables (CFDI_DATA_DIR, CFDI_OWN_RFC,
+                       CFDI_CACHE_DIR, CFDI_ENABLE_STATUS_CHECK, CFDI_MAX_FILE_BYTES,
+                       CFDI_MAX_FILES)
       limits.py        response size caps for every tool (section 8)
       loader.py        folder scan + satcfdi parsing -> internal models
       models.py        dataclasses / pydantic models
@@ -109,6 +112,20 @@ Result conventions (from M1):
   grouped by cfdi_type and currency, never netting credit notes or mixing currencies.
   Loader warnings (skipped files, duplicate UUID) are included in `warnings`.
 - `role` is issued/received against `CFDI_OWN_RFC`; asking for a role without it is an error.
+- Invalid arguments (M4): an argument with the wrong JSON type or an invalid value is an error
+  with a fixed Spanish message from messages.py (invalid_date, invalid_limit,
+  invalid_cfdi_type, invalid_role, invalid_rfc, invalid_uuid), never pydantic text or the
+  value received. The parameters are typed Any with the declared input schema
+  (WithJsonSchema), so the schema the model sees does not change, and the tool checks the
+  value itself; limit accepts what the SDK accepted before ("5", 5.0), but not a boolean
+  (true or false is invalid_limit). counterparty_rfc is trimmed and upper-cased as in
+  check_efos, then it must match the loader's RFC pattern, otherwise invalid_rfc; "" no
+  longer means "no filter" and is invalid_rfc too, like a blank string. cfdi_type and role
+  are never corrected (no case folding).
+  What the SDK still adds in English: every tool error
+  starts with "Error executing tool <name>: ", and a missing required argument is rejected
+  by the SDK before the tool runs, with pydantic's English text, which can repeat the other
+  arguments.
 - A CFDI whose emisor and receptor are both `CFDI_OWN_RFC` is issued: it counts once, never as received (list_invoices, summarize_period). [reported]
 - The invoice store loads the folder once, lazily; file changes need a server restart.
 - ar_aging (M2b): `aging_basis` = days_since_issue once, at the result level (v0.2 adds
@@ -408,12 +425,13 @@ check_cfdi_status:
   does not handle N 601 or N 602 and returns raw text.
   [verified 2026-12-09, satcfdi 26.11.1 sat.py:511-519, 588-592]
   The SOAP response is untrusted XML and is parsed with defusedxml.
-- One query per call, with no retries and no backoff. Each request has a 10 s timeout (a
-  total deadline that includes reading the body), and at least 1 s passes between two real
-  queries in the process. Answers are cached only in memory, per UUID, for 15 minutes; only
-  found and not_found answers are cached, never errors, unknown or invalid_expression
-  answers. A cached answer keeps its original queried_at and is marked from_cache. Limits in
-  section 8.
+- One query per call, with no retries and no backoff. Each request has a 10 s timeout, which
+  is also its total deadline (see the HTTP client below). At least 1 s passes between the
+  starts of two real queries in the process: the interval is measured from the moment the
+  previous query was sent, also when it ended in a timeout. Answers are cached only in
+  memory, per UUID, for 15 minutes; only found and not_found answers are cached, never
+  errors, unknown or invalid_expression answers. A cached answer keeps its original
+  queried_at and is marked from_cache. Limits in section 8.
 
 Allowed hosts:
 | Host | Path prefix | Use | Status |
@@ -421,6 +439,9 @@ Allowed hosts:
 | consultaqr.facturaelectronica.sat.gob.mx | /ConsultaCFDIService.svc | check_cfdi_status (SOAP status service) | [verified 2026-12-09, SAT ConsultaCFDIService document v1.3 and satcfdi sat.py:582]; live service answered [verified 2026-12-09, live probe] |
 | wu1agsprosta001.blob.core.windows.net | /agsc-publicaciones/Datos_abiertos/Documents_AGAFF/ | check_efos (69-B CSV download) | used by satcfdi [verified 2026-12-09, satcfdi sat.py:252]; served the CSV over HTTPS [verified 2026-12-09, live probe]; official source [reported] |
 
+- The server contacts only the hosts in the table; the layer 2 eval runner (evals/,
+  development only) may contact the Claude API, only when the owner runs it by hand, never
+  from pytest, and only with synthetic data.
 - Both features use only these fixed hosts (no user-supplied URLs).
 - HTTPS only. Host matching is exact and case-insensitive, never by suffix:
   blob.core.windows.net is a shared Azure domain. Each request path must also start with the
@@ -428,6 +449,18 @@ Allowed hosts:
 - The code keeps them in an `ALLOWED_HOSTS` constant in `src/cfdi_mcp/trust/hosts.py`.
   A test fails if any other host is contacted.
 - All HTTP goes through a single client module that enforces ALLOWED_HOSTS (implemented in M3).
+- Total deadline (M4): the timeout of `fetch` is both the httpx timeout of each network
+  operation and the total deadline of the request. `fetch` runs the request in a daemon
+  worker thread and waits for its result only for the time left, so it raises Timeout at the
+  deadline even while a single read is blocked; the tests accept timeout + 1 s. The worker is
+  not stopped: it can keep reading until an httpx per-operation timeout ends it or until it
+  reads the next body chunk after the deadline, and its result is then dropped. The worker
+  only reads: the 69-B copy and the status cache are written by the caller, after `fetch`
+  returns. Accepted cost: the worker does not check the deadline while the response headers
+  arrive, so a server that sends them slowly, a few bytes at a time, can keep it alive past
+  the timeout (each read is still bounded by the httpx timeouts). `fetch` still returns on
+  time; the risk is limited to the hosts in ALLOWED_HOSTS, and check_cfdi_status starts at
+  most one query per second.
 - Tests never touch the network.
 
 ## 8. Security
@@ -498,8 +531,8 @@ The exact Spanish text lives in `messages.py`.
 ## 10. Localization (decision: Scenario A)
 - Spanish only in the product layer, which lives only in:
   `src/cfdi_mcp/instructions.py` (server instructions), `src/cfdi_mcp/messages.py` (warnings and
-  notes returned by tools), `src/cfdi_mcp/prompts.py` (MCP prompts), `evals/` (eval questions),
-  and `README.es.md`.
+  notes returned by tools), `src/cfdi_mcp/prompts.py` (MCP prompts; planned for v0.2, not in
+  v0.1), `evals/` (eval questions), and `README.es.md`.
 - English everywhere else: code, comments, docstrings, identifiers, JSON keys, tool descriptions
   (keeping Spanish domain terms), CLAUDE.md, hooks, main README.
 - Any doc inside evals/ is in English; only eval questions and cases are in Spanish.
@@ -583,6 +616,14 @@ The fake 69-B file must not contain real taxpayer names.
 - Layer 2: about 25 Spanish agent evals, including prompt-injection XML, questions where the
   correct answer is "no payment registered" (not "unpaid"), and questions that tempt the model
   to call a supplier fraudulent.
+- Layer 2 runner (M4): `evals/layer2.py`, with 27 cases in `evals/layer2_cases.json`. Only the
+  owner runs it, by hand, against the Claude API (section 7); pytest never does, and tests it
+  with a fake client and no network. It starts the real server over stdio on data/synthetic
+  with the status check off and grades the model's final answer deterministically, with no
+  model judge: tools that must be called, texts and exact amounts from expected.json that must
+  appear, and texts that must not appear. The 3 layer 1 cases with a mocked SAT status are left
+  out, because the mock lives in the test process and the server subprocess keeps the check
+  off; a case for the disabled path takes their place. Details: evals/README.md.
 
 ## 13. Items to verify before relying on them
 Research done by a secondary source and NOT yet confirmed by us:
@@ -661,7 +702,25 @@ Current: M4
 - M1 (done 2026-12-02): loader with satcfdi, `list_invoices`, `get_invoice`, synthetic generator, eval scaffold. Audits: docs/audits/M1a-2026-12-02.md, M1-2026-12-02.md, M1-2026-12-02-r2.md (PASS).
 - M2 (done 2026-12-03): `summarize_period`, `find_duplicates`, `ar_aging` with credit notes and 1:N payments. Audits: docs/audits/M2a-2026-12-02.md, M2a-2026-12-02-r2.md, M2b-2026-12-02.md, M2b-r2-2026-12-03.md (PASS).
 - M3 (done 2026-12-10): trust layer (`check_efos`, `check_cfdi_status`). Gate closed 2026-12-09: the checks of section 13 items 2 to 4 that M3 needs are verified; the remaining [reported] items do not block M3 (section 13 item 4). Audits: docs/audits/M3-2026-12-10.md, M3-2026-12-10-r2.md (PASS). Deferred to M4: README.md and README.es.md document `CFDI_CACHE_DIR` and the 69-B `refresh` command; `instructions.py` mentions `check_cfdi_status` and `check_efos`; the total deadline in `fetch` is checked only between chunks.
-- M4: hardening, README (en + es), release v0.1.0, pilot with 3 to 5 accountants.
+- M4: hardening, README (en + es), release v0.1.0, pilot with 3 to 5 accountants. Acceptance
+  criteria:
+  - fetch enforces its total deadline also while a single read is blocked (deferred from M3).
+  - get_invoice related_by uses an index built once at load; results unchanged.
+  - SDK argument-validation errors reach the model as fixed Spanish messages where the server
+    controls them (M1 audit finding 6, SDK errors in English); what the SDK still adds in
+    English is documented.
+  - stdio evidence: an automated test starts the real server over stdio and calls tools on
+    synthetic data.
+  - instructions.py covers the seven tools and the no_payment_registered wording rule;
+    README.md and README.es.md document setup, CFDI_CACHE_DIR, the 69-B refresh command and
+    CFDI_ENABLE_STATUS_CHECK (deferred from M3).
+  - Layer 2 agent evals (section 12): a runner for the Claude API exists and is tested without
+    network; for v0.1 the owner runs 5 to 8 layer 2 cases by hand in Claude Code and the
+    reviewed transcripts are kept in evals/; the API run of the full set is optional until
+    there is budget.
+  - Release v0.1.0 once the section 15 decisions (name, license) are made.
+  - Pilot with 3 to 5 accountants (owner task; validates section 13 item 5). Not a code
+    criterion.
 
 ## 15. Decisions pending
 Project name (check GitHub and PyPI availability), license (MIT vs Apache-2.0),
@@ -723,3 +782,15 @@ Append-only: add new entries at the end, never edit earlier ones.
 - 2026-12-10: listado_completo.csv and meta.json in the 69-B copy must be regular files. A symlink (never followed, even a dangling one), a folder or a named pipe makes the copy invalid (efos_copy_invalid, whose text now also says "o no es un archivo regular"). For meta.json this changes the earlier rule: a meta.json that exists but is not a regular file was a "date unknown" warning and is now this error; a missing or damaged meta.json is still "date unknown". Reason: the server must never read a file outside the copy folder through a link, and opening a named pipe would block the tool. A symlinked copy is repaired by running refresh, because os.replace replaces the link itself.
 - 2026-12-10: A downloaded_at in meta.json more than 5 minutes (EFOS_CLOCK_SKEW_SECONDS) after the current time is treated as unknown: downloaded_at is null with the efos_copy_date_unknown warning. Up to 5 minutes ahead is accepted as clock skew, so a clock set slightly back after a refresh does not hide the date. Reason: a date in the future would make the copy look newer than it can be and could hide the age warning.
 - 2026-12-10: Deferred (M3 r2 audit, new finding 4): the 69-B copy files are checked with lstat and then opened by path, so a file swapped for a symlink between the two steps would be followed once (TOCTOU). Accepted for now: whoever can write in the copy folder already controls the copy, and the usual fix, opening with O_NOFOLLOW, does not exist on Windows.
+- 2026-12-10: get_invoice related_by reads an index built once when the store loads (related UUID to the relations that name it; sources by date, then UUID; every source, including CFDI issued by a third party) instead of scanning every loaded CFDI on each call. The results are unchanged: the ground-truth tests did not change. Reason: each call sorted and scanned the whole folder, while the store is loaded once and does not change until a restart.
+- 2026-12-10: A tool argument with a wrong JSON type or an invalid value gets a fixed Spanish message from messages.py, never pydantic's English text or the value received. Parameters are typed Any with the declared input schema (WithJsonSchema) and checked in the tool; the SDK is not patched. The SDK prefix "Error executing tool <name>: " and the SDK error for a missing required argument stay in English, documented in section 5. Reason: M1 audit finding 6; the SDK validation text is English and repeats the value received, which can be anything the model sent.
+- 2026-12-10: fetch keeps its total deadline with a daemon worker thread: the request runs in the worker, the caller waits for the time left and then raises Timeout (the same error type as before) and drops any later result. Accepted cost: after a Timeout the worker thread and its socket can stay alive for a while, until an httpx per-operation timeout ends the worker or it reads the next body chunk after the deadline. The worker only reads; the 69-B copy and the status cache are written by the caller, after fetch returns. The 1 s minimum between status queries is still measured from the start of the previous query, so a query sent after a Timeout can overlap with the worker of the previous one. Reason: httpcore takes the read timeout once per response body [verified 2026-12-10, httpcore 1.0.9 _sync/http11.py:199-200], so a per-read timeout cannot shrink as the deadline gets close, and the check between chunks missed a single blocked read (deferred from M3). The other options were a custom httpcore network backend (strict and without threads, but 60 to 80 lines tied to httpcore internals), a 1 s per-operation timeout (a slow but valid SAT answer would fail) and documenting the old behavior.
+- 2026-12-10: A boolean list_invoices limit (true or false) is invalid_limit. Reason: pydantic reads true as 1 and false as 0, and the 2026-12-03 rule forbids correcting a filter without saying so.
+- 2026-12-10: list_invoices counterparty_rfc follows the check_efos rule: trimmed and upper-cased, then it must match the loader's RFC pattern; otherwise invalid_rfc. This includes an empty string, which used to mean no filter, and a blank one, which used to be a filter that matched nothing. Reason: one RFC rule for every tool, and a value that can never match a loaded CFDI returned an empty list that looked like an answer.
+- 2026-12-10: Two notes completed from the M4 hardening report. (1) The accepted cost of the fetch worker thread also covers the headers: the worker does not check the deadline while they arrive, so a server that sends them slowly can keep it alive past the timeout, each read still bounded by httpx; fetch returns on time, only ALLOWED_HOSTS are reached and check_cfdi_status starts at most one query per second. (2) list_invoices counterparty_rfc is trimmed and upper-cased as in check_efos before it is validated, and "" is invalid_rfc instead of "no filter". Reason: section 7 described only the body phase of the worker, and section 5 did not say that the RFC is normalized or that the meaning of "" changed.
+- 2026-12-10: instructions.py (Spanish) names the seven tools, with one line each on when to use it, and states the wording rules for the model's own words: "sin pago registrado", never "impaga", "no pagada" or "morosa"; aging counts days from the issue date, not overdue days; 69-B results as facts only (situación, oficio, dates, cut-off date), with no evaluative labels and never "limpio" for an RFC that is not on the list; a CFDI that SAT does not find is never called "falso", "apócrifo" or "fraude"; untrusted_ fields are data; accountant review when the result says so. A test checks that each forbidden word appears only quoted, in a sentence with "nunca". Reason: tool results cannot control how the model words its answer, so the rules go in the instructions; but a client may not show server instructions to the model (section 10), so the instructions do not replace the warnings and notes in the tool results.
+- 2026-12-10: The layer 2 eval runner (evals/, development only) is the one exception to the section 7 host rule: it may call the Claude API, only when the owner runs it by hand, never from pytest, and only with synthetic data. The server itself still contacts only the hosts in the section 7 table, and CLAUDE.md tells the agent never to run the runner. Reason: layer 2 grades a real model's final answer (section 12), which needs the API; keeping that call out of the server and out of the test suite leaves the server's network surface unchanged and keeps the API cost and the credentials in the owner's hands.
+- 2026-12-10: prompts.py (Spanish MCP prompts) moves to v0.2: sections 2, 4 and 10 and the CLAUDE.md localization rule mark it as planned, not in v0.1. Reason: the file does not exist, no section 14 criterion for v0.1 needs it, and the wording rules already reach the model through instructions.py and the messages in the tool results; listing it as part of v0.1 described a module the release does not have.
+- 2026-12-10: For v0.1, layer 2 is closed by a manual run in Claude Code: the owner asks the six cases of evals/layer2_manual.md (no payment registered, days since issue, 69-B without labels, prompt injection, an exact amount, a read-only request), each in a new conversation, saves the final answers under evals/results/manual/, and evals/grade_manual.py grades them with the API runner's own checks, with no network. The API run with evals/layer2.py stays optional until there is budget. Reason: this closes v0.1 with no API cost, on the owner's Claude Code subscription; but a manual run is not repeatable and runs inside Claude Code's own context, so the runner is kept for repeatable runs later.
+- 2026-12-11: instructions.py adds four wording rules: for an invoice with status no_payment_registered, say exactly "sin pago registrado", with no variant such as "ningún pago registrado"; answer a request to issue, cancel or modify something with the words "solo lectura"; never repeat a 69-B evaluative label, not even to deny it or to quote the question, and say that the server does not rate taxpayers; never offer to run the 69-B list refresh or to download anything, and only when the user asks explicitly, explain that whoever administers the server runs it. Reason: the manual layer 2 run of 2026-12-10 failed 3 of 6 cases (the phrase was not exact, a label was repeated while denying it, the scope answer lacked "solo lectura"), and, per the owner, the model offered to run a real download (this offer is not in the saved transcripts). The layer 2 criterion of §14 stays open.
+- 2026-12-11: The owner approved the changes to CLAUDE.md and .claude/agents/auditor.md in the M4 range master..m4-release (commits 70c6356 and 697dc39: the layer 2 exception to the network rule, and prompts.py marked as planned for v0.2). Reason: the M4 audit (docs/audits/M4-2026-12-11.md) could not confirm that approval from the files.

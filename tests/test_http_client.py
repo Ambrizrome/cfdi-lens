@@ -1,16 +1,21 @@
-"""The single HTTP client: allowed hosts, HTTPS only, no redirects, decoded size cap. No network."""
+"""The single HTTP client: allowed hosts, HTTPS only, no redirects, size cap, total deadline.
+
+No network.
+"""
 
 import gzip
 import logging
 import socket
+import threading
+import time
 
 import httpx
 import pytest
 from conftest import NetworkDisabledError
 
-from cfdi_mcp.trust import http_client
 from cfdi_mcp.trust.hosts import ALLOWED_HOSTS
 from cfdi_mcp.trust.http_client import (
+    WORKER_THREAD_NAME,
     BadStatus,
     HostNotAllowed,
     Timeout,
@@ -25,6 +30,8 @@ BLOB = "wu1agsprosta001.blob.core.windows.net"
 EFOS_PATH = "/agsc-publicaciones/Datos_abiertos/Documents_AGAFF/"
 STATUS_URL = f"https://{SAT}/ConsultaCFDIService.svc"
 CSV_URL = f"https://{BLOB}{EFOS_PATH}Listado_completo_69-B.csv"
+DEADLINE = 0.3  # a short total deadline for the timing tests (seconds)
+SLACK = 1.0  # fetch must give up within DEADLINE + SLACK
 
 
 def streamed(status: int, content=b"", headers: dict | None = None):
@@ -56,6 +63,23 @@ class Recorder:
 
 def get(url: str, recorder: Recorder, max_bytes: int = 1000, timeout: float = 5) -> bytes:
     return fetch("GET", url, max_bytes=max_bytes, timeout=timeout, transport=recorder.transport)
+
+
+def join_fetch_workers() -> None:
+    """Wait for the worker threads that fetch left running after a Timeout."""
+    for thread in threading.enumerate():
+        if thread.name == WORKER_THREAD_NAME:
+            thread.join(5)
+
+
+def timed_fetch(handler) -> float:
+    """Run fetch with the DEADLINE, expect Timeout and return the seconds it took."""
+    start = time.monotonic()
+    with pytest.raises(Timeout):
+        fetch(
+            "GET", CSV_URL, max_bytes=1000, timeout=DEADLINE, transport=httpx.MockTransport(handler)
+        )
+    return time.monotonic() - start
 
 
 def test_allowed_hosts_are_exact_lowercase_names_with_a_path_prefix():
@@ -189,12 +213,42 @@ def test_timeout_from_the_transport():
     assert len(recorder.requests) == 1  # no retry
 
 
-def test_total_deadline_while_streaming(monkeypatch):
-    ticks = iter([0.0, 1.0, 100.0, 200.0])
-    monkeypatch.setattr(http_client, "_monotonic", lambda: next(ticks))
-    recorder = Recorder(streamed(200, content=[b"a", b"b", b"c"]))
-    with pytest.raises(Timeout):
-        get(CSV_URL, recorder, timeout=10)
+@pytest.mark.parametrize("where", ["before the headers", "in the body"])
+def test_total_deadline_while_a_single_read_blocks(where):
+    release = threading.Event()
+
+    def blocked_body():
+        release.wait(30)  # one read that blocks far longer than the deadline
+        yield b"late"
+
+    def handler(request):
+        if where == "before the headers":
+            release.wait(30)
+            return httpx.Response(200, content=iter([b"late"]))
+        return httpx.Response(200, content=blocked_body())
+
+    try:
+        elapsed = timed_fetch(handler)
+    finally:
+        release.set()  # let the worker finish; its late result is dropped
+        join_fetch_workers()
+    assert elapsed < DEADLINE + SLACK
+
+
+def test_total_deadline_with_spaced_chunks_and_the_worker_stops_reading():
+    produced: list[bytes] = []
+
+    def spaced_body():
+        for _ in range(100):  # 5 s in all, far longer than the deadline
+            time.sleep(0.05)
+            produced.append(b"x")
+            yield b"x"
+
+    elapsed = timed_fetch(lambda request: httpx.Response(200, content=spaced_body()))
+    join_fetch_workers()
+    assert elapsed < DEADLINE + SLACK
+    # The worker checks the deadline after each chunk, so it stops soon after it too.
+    assert len(produced) < 100
 
 
 def test_connection_error_is_a_trust_error_and_is_not_retried():

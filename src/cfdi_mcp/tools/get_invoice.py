@@ -2,23 +2,25 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
 from cfdi_mcp.limits import MAX_CONCEPTS_PER_INVOICE, MAX_RELATED_DOCUMENTS
 from cfdi_mcp.loader import UUID_PATTERN
 from cfdi_mcp.messages import tool_message
-from cfdi_mcp.queries import Link, invoice_role, links_from, links_to
+from cfdi_mcp.queries import Link, invoice_role, links_from
 from cfdi_mcp.tools.common import (
     PartyOut,
     WarningOut,
+    advertised,
     cap_list,
     cap_warnings,
     clip,
     money,
     open_store,
     party_out,
+    string_argument,
     tool_error,
     untrusted_text_note,
     warning_out,
@@ -137,7 +139,8 @@ def _related_by(link: Link) -> RelatedByOut:
 
 def get_invoice(
     uuid: Annotated[
-        str,
+        Any,
+        advertised(str),
         Field(
             description="Folio fiscal (UUID) of the CFDI, e.g. 6F9619FF-8B86-D011-B42D-00C04FC964FF."
         ),
@@ -156,7 +159,7 @@ def get_invoice(
     at 50 (see *_total), and never say whether something was applied to a balance: use
     ar_aging for balances.
     """
-    normalized = uuid.strip().upper()
+    normalized = string_argument(uuid, "invalid_uuid").strip().upper()
     if not UUID_PATTERN.fullmatch(normalized):
         raise tool_error("invalid_uuid")
 
@@ -176,7 +179,7 @@ def get_invoice(
         "related_documents_omitted",
     )
     related_by, related_by_total, related_by_note = cap_list(
-        [_related_by(link) for link in links_to(store.result.invoices, invoice.uuid)],
+        [_related_by(link) for link in store.related_by.get(invoice.uuid, ())],
         MAX_RELATED_DOCUMENTS,
         "related_documents_omitted",
     )

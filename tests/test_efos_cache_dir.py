@@ -131,6 +131,30 @@ def test_without_cfdi_data_dir_only_the_project_is_refused(tmp_path, monkeypatch
         efos.refresh(NEVER_CREATED, transport=httpx.MockTransport(Blob(synthetic_list)))
 
 
+@pytest.mark.parametrize("inside", ["data_dir", "project"])
+def test_tilde_paths_are_expanded_before_the_folder_rule(
+    tmp_path, monkeypatch, synthetic_list, capsys, inside
+):
+    """CFDI_DATA_DIR and CFDI_CACHE_DIR with ~ are checked after expansion (refresh command)."""
+    home = REPO_ROOT if inside == "project" else tmp_path
+    (tmp_path / "facturas").mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    if inside == "project":
+        monkeypatch.setenv("CFDI_DATA_DIR", str(tmp_path / "facturas"))
+        monkeypatch.setenv("CFDI_CACHE_DIR", "~/" + NEVER_CREATED.name)
+    else:
+        monkeypatch.setenv("CFDI_DATA_DIR", "~/facturas")
+        monkeypatch.setenv("CFDI_CACHE_DIR", "~/facturas/cache")
+    blob = Blob(synthetic_list)
+    assert efos.main(["refresh"], transport=httpx.MockTransport(blob)) == 1
+    assert capsys.readouterr().err.strip() == tool_message("efos_cache_dir_not_allowed")
+    assert blob.requests == []
+    assert os.listdir(tmp_path / "facturas") == []
+    assert not NEVER_CREATED.exists()
+    assert not any(path.name.startswith("~") for path in tmp_path.iterdir())
+
+
 def test_message_names_the_variables_but_no_path():
     text = tool_message("efos_cache_dir_not_allowed")
     assert "CFDI_CACHE_DIR" in text and "CFDI_DATA_DIR" in text

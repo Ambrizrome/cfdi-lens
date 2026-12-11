@@ -2,14 +2,22 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import BaseModel, Field
 
 from cfdi_mcp.config import status_check_enabled
 from cfdi_mcp.loader import UUID_PATTERN
 from cfdi_mcp.messages import status_message
-from cfdi_mcp.tools.common import clip, money, open_store, tool_error, untrusted_text_note
+from cfdi_mcp.tools.common import (
+    advertised,
+    clip,
+    money,
+    open_store,
+    string_argument,
+    tool_error,
+    untrusted_text_note,
+)
 from cfdi_mcp.trust.http_client import Timeout, TooLarge, TrustHTTPError
 from cfdi_mcp.trust.status import (
     CodeClass,
@@ -80,7 +88,8 @@ def _out(uuid: str, result: StatusResult) -> CfdiStatusOut:
 
 def check_cfdi_status(
     uuid: Annotated[
-        str,
+        Any,
+        advertised(str),
         Field(
             description="Folio fiscal (UUID) of a CFDI in the loaded folder, "
             "e.g. 6F9619FF-8B86-D011-B42D-00C04FC964FF."
@@ -101,7 +110,7 @@ def check_cfdi_status(
     """
     if not status_check_enabled():
         raise tool_error("status_check_disabled")
-    normalized = uuid.strip().upper()
+    normalized = string_argument(uuid, "invalid_uuid").strip().upper()
     if not UUID_PATTERN.fullmatch(normalized):
         raise tool_error("invalid_uuid")
 

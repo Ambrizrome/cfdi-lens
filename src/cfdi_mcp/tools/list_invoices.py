@@ -2,21 +2,32 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import BaseModel, Field
 
 from cfdi_mcp.limits import DEFAULT_INVOICE_LIMIT, MAX_INVOICE_LIMIT
 from cfdi_mcp.messages import tool_message
-from cfdi_mcp.queries import CfdiType, Role, filter_invoices, totals_by_type_and_currency
+from cfdi_mcp.queries import (
+    CFDI_TYPES,
+    ROLES,
+    CfdiType,
+    Role,
+    filter_invoices,
+    totals_by_type_and_currency,
+)
 from cfdi_mcp.tools.common import (
     InvoiceSummaryOut,
     WarningOut,
+    advertised,
     cap_warnings,
+    choice_argument,
+    integer_argument,
     load_warnings,
     money,
     open_store,
     parse_date,
+    rfc_argument,
     summary_out,
     tool_error,
     untrusted_text_note,
@@ -45,28 +56,37 @@ class ListInvoicesResult(BaseModel):
 
 
 def list_invoices(
-    date_from: Annotated[str, Field(description="First issue date, inclusive (YYYY-MM-DD).")],
-    date_to: Annotated[str, Field(description="Last issue date, inclusive (YYYY-MM-DD).")],
+    date_from: Annotated[
+        Any, advertised(str), Field(description="First issue date, inclusive (YYYY-MM-DD).")
+    ],
+    date_to: Annotated[
+        Any, advertised(str), Field(description="Last issue date, inclusive (YYYY-MM-DD).")
+    ],
     cfdi_type: Annotated[
-        CfdiType | None,
+        Any,
+        advertised(CfdiType | None),
         Field(description="TipoDeComprobante: I (ingreso), E (egreso, nota de crédito), P (pago)."),
     ] = None,
     counterparty_rfc: Annotated[
-        str | None,
+        Any,
+        advertised(str | None),
         Field(
             description="RFC of the other party. With role, the receptor (issued) or emisor "
             "(received); without role, either party."
         ),
     ] = None,
     role: Annotated[
-        Role | None,
+        Any,
+        advertised(Role | None),
         Field(
             description="issued (emitidas by the own company) or received (recibidas). "
             "Requires CFDI_OWN_RFC."
         ),
     ] = None,
     limit: Annotated[
-        int, Field(description=f"Maximum invoices returned, 1 to {MAX_INVOICE_LIMIT}.")
+        Any,
+        advertised(int),
+        Field(description=f"Maximum invoices returned, 1 to {MAX_INVOICE_LIMIT}."),
     ] = DEFAULT_INVOICE_LIMIT,
 ) -> ListInvoicesResult:
     """List CFDI invoices (facturas) issued between date_from and date_to, inclusive.
@@ -83,8 +103,16 @@ def list_invoices(
     end = parse_date("date_to", date_to)
     if start > end:
         raise tool_error("date_range_inverted", date_from=date_from, date_to=date_to)
+    limit = integer_argument(limit, "invalid_limit", max_limit=MAX_INVOICE_LIMIT)
     if not 1 <= limit <= MAX_INVOICE_LIMIT:
         raise tool_error("invalid_limit", max_limit=MAX_INVOICE_LIMIT)
+
+    if cfdi_type is not None:
+        cfdi_type = choice_argument(cfdi_type, CFDI_TYPES, "invalid_cfdi_type")
+    if role is not None:
+        role = choice_argument(role, ROLES, "invalid_role")
+    if counterparty_rfc is not None:
+        counterparty_rfc = rfc_argument(counterparty_rfc)
 
     store = open_store()
     own_rfc = store.settings.own_rfc
@@ -96,7 +124,7 @@ def list_invoices(
         date_from=start,
         date_to=end,
         cfdi_type=cfdi_type,
-        counterparty_rfc=counterparty_rfc.strip().upper() if counterparty_rfc else None,
+        counterparty_rfc=counterparty_rfc,
         role=role,
         own_rfc=own_rfc,
     )

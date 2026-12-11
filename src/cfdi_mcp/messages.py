@@ -68,6 +68,14 @@ TOOL_MESSAGES = {
         "está configurado."
     ),
     "invalid_limit": "El límite debe ser un número entre 1 y {max_limit}.",
+    "invalid_cfdi_type": (
+        "El tipo de comprobante (cfdi_type) debe ser I (ingreso), E (egreso o nota de crédito) "
+        "o P (pago)."
+    ),
+    "invalid_role": (
+        "El rol (role) debe ser issued (facturas emitidas por la empresa) o received (facturas "
+        "recibidas)."
+    ),
     "truncated": (
         "Se muestran {count} de {total_matches} facturas que cumplen los filtros. Los totales "
         "incluyen las {total_matches}. Acota las fechas o los filtros para ver el resto."
@@ -146,8 +154,8 @@ TOOL_MESSAGES = {
     ),
     "efos_copy_invalid": (
         "No se pudo leer la copia local de la lista 69-B: pesa más de lo permitido, no tiene el "
-        "formato esperado o no es un archivo regular. Para reemplazarla, ejecuta "
-        "python -m cfdi_mcp.trust.efos refresh."
+        "formato esperado o no es un archivo regular. Para reemplazarla, quien administra el "
+        "servidor debe ejecutar el comando python -m cfdi_mcp.trust.efos refresh."
     ),
     # check_cfdi_status errors. Never add the exception text, the response or the URL.
     "status_check_disabled": (
@@ -244,11 +252,13 @@ EFOS_MESSAGES = {
     "efos_copy_old": (
         "La copia local de la lista 69-B se descargó hace más de {max_age_days} días (ver "
         "downloaded_at), así que puede no incluir publicaciones recientes. Para actualizarla, "
-        "ejecuta python -m cfdi_mcp.trust.efos refresh."
+        "quien administra el servidor debe ejecutar el comando "
+        "python -m cfdi_mcp.trust.efos refresh."
     ),
     "efos_copy_date_unknown": (
         "La copia local de la lista 69-B no tiene una fecha de descarga válida, así que no se "
-        "sabe qué tan reciente es (downloaded_at va vacío). Para actualizarla, ejecuta "
+        "sabe qué tan reciente es (downloaded_at va vacío). Para actualizarla, quien "
+        "administra el servidor debe ejecutar el comando "
         "python -m cfdi_mcp.trust.efos refresh."
     ),
     "efos_cutoff_unrecognized": (
